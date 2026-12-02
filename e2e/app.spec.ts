@@ -519,6 +519,20 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByRole('button', { name: /^Breite Fenster 1,/ })).toBeVisible();
 
+  // A shaft noticed while measuring: tapped onto the chosen wall, measured right away; Undo takes it out again.
+  await page.getByRole('button', { name: /^Wand 2,/ }).press('Enter');
+  await page.getByRole('button', { name: 'Schacht, auf eine Wand ziehen' }).click();
+  await expect(page.locator('#sk-toast')).toHaveText('Schacht 1 eingesetzt. Miss jetzt Breite und Tiefe.');
+  await expect(page.locator('#sk-what')).toContainText('Schacht 1, Tiefe');
+  await expect(page.getByRole('button', { name: /^Wand 2a,/ })).toBeVisible();
+  await page.getByLabel('Wert in m').fill('0,5');
+  await page.getByLabel('Wert in m').press('Enter');
+  await expect(page.getByRole('button', { name: /^Schacht 1, Tiefe, 0,500 m, gemessen/ })).toBeVisible();
+  await expect(page.locator('#sk-what')).toContainText('Schacht 1, Breite');
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByRole('button', { name: /^Schacht 1/ })).toHaveCount(0);
+
   // Kept over a reload, and the list is one tap away.
   await page.reload();
   await expect(page.getByRole('button', { name: /^Wand 1, 4,998 m, gemessen/ })).toBeVisible();

@@ -14,6 +14,9 @@ import {
   newSketch,
   next,
   placeOpening,
+  placeShaft,
+  shaftPart,
+  wallLabel,
   recognise,
   record,
   recordDiagonal,
@@ -336,5 +339,56 @@ describe('opening in openPlan3D', () => {
   it('names the file as openPlan3D does', () => {
     expect(openPlanFileName('Küche 1')).toBe('K-che-1-openplan3d.json');
     expect(openPlanFileName('')).toBe('plan-openplan3d.json');
+  });
+});
+
+describe('a shaft set into a wall', () => {
+  it('splits the wall around it, keeps what was measured elsewhere, and moves openings along', () => {
+    let s = record(record(room(), key.wall(0), 4), key.wall(1), 3);
+    s = placeOpening(s, 'window', 0, 3.2)!.sketch;
+    const before = area(s);
+    const r = placeShaft(s, 0, 1.5);
+    if (!r || typeof r === 'string') throw new Error('no shaft');
+    const t = r.sketch;
+    expect(t.corners).toHaveLength(8);
+    expect(t.corners.map((_, i) => wallLabel(t, i))).toEqual(['1a', 's1d', 's1w', 's1d2', '1b', '2', '3', '4']);
+    expect(r.first).toBe(1);
+    expect(area(t)).toBeCloseTo(before - 0.6 * 0.45, 6);
+    // The split wall is open again; wall 2 keeps its value under its new index.
+    expect(t.walls[0]).toBeNull();
+    expect(t.walls[4]).toBeNull();
+    expect(t.walls[5]).toBe(3);
+    // The window moved with its piece of the wall and stays where it was in the room.
+    const w = t.openings[0]!;
+    expect(w.wall).toBe(4);
+    expect(w.at).toBeCloseTo(s.openings[0]!.at - 1.2 - 0.6, 6);
+    // Shaft width and depth are measured like any wall.
+    const m = record(t, key.wall(2), 0.8);
+    expect(wallLength(m, 2)).toBeCloseTo(0.8, 6);
+    expect(review(m).measures.find((x) => x.key === key.wall(2))?.state).toBe('measured');
+    expect(shaftPart('s1d2')).toEqual({ shaft: 1, part: 'depth2' });
+    expect(shaftPart('2a')).toBeUndefined();
+  });
+
+  it('goes into the corner when dropped near one', () => {
+    const r = placeShaft(room(), 0, 0.2);
+    if (!r || typeof r === 'string') throw new Error('no shaft');
+    expect(r.sketch.corners).toHaveLength(6);
+    expect(r.sketch.corners.map((_, i) => wallLabel(r.sketch, i))).toEqual(['s1w', 's1d', '1', '2', '3', '4']);
+    expect(area(r.sketch)).toBeCloseTo(area(room()) - 0.6 * 0.45, 6);
+    const e = placeShaft(room(), 0, 3.9);
+    if (!e || typeof e === 'string') throw new Error('no shaft');
+    expect(e.sketch.corners.map((_, i) => wallLabel(e.sketch, i))).toEqual(['1', 's1d', 's1w', '2', '3', '4']);
+  });
+
+  it('refuses where a door is in the way, and reads back what it wrote', () => {
+    const d = placeOpening(room(), 'door', 0, 2)!.sketch;
+    expect(placeShaft(d, 0, 2)).toBe('blocked');
+    const r = placeShaft(room(), 1, 1.5);
+    if (!r || typeof r === 'string') throw new Error('no shaft');
+    const back = sanitizeSketch(JSON.parse(JSON.stringify(r.sketch)));
+    expect(back?.labels).toEqual(r.sketch.labels);
+    expect(back?.shafts).toBe(1);
+    expect(sanitizeSketch({ ...r.sketch, labels: ['<b>'] })?.labels).toBeUndefined();
   });
 });

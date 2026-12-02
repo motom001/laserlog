@@ -25,6 +25,9 @@ import {
   parseKey,
   perimeter,
   placeOpening,
+  placeShaft,
+  shaftPart,
+  wallLabel,
   pointInside,
   recognise,
   record,
@@ -125,7 +128,7 @@ export function createSketchView(host: SketchHost): SketchView {
   let W = 0;
   let H = 0;
   let stroke: Point[] | null = null;
-  let preview: { kind: OpeningKind; wall: number; along: number } | null = null;
+  let preview: { kind: OpeningKind | 'shaft'; wall: number; along: number } | null = null;
   let history: (Sketch | undefined)[] = [];
   let fitted = false;
   let R: Review | undefined;
@@ -156,13 +159,13 @@ export function createSketchView(host: SketchHost): SketchView {
   function nameOf(m: Measure): string {
     switch (m.kind) {
       case 'wall':
-        return t('skWall', { n: m.wall! + 1 });
+        return wallName(m.wall!);
       case 'gap':
         return t('skGap', { name: openingName(m.opening!) });
       case 'width':
         return t('skWidth', { name: openingName(m.opening!) });
       case 'rest':
-        return t('skRest', { n: m.wall! + 1 });
+        return t('skRest', { wall: wallName(m.wall!) });
       case 'height':
         return t('skHeight');
       default:
@@ -201,14 +204,21 @@ export function createSketchView(host: SketchHost): SketchView {
     const own = m.detail!.group === 'depth' || id === 'sill' || id === 'rise';
     return own ? detailShort(m) : `${detailShort(m)}, ${t(GROUP_TEXT[m.detail!.group])}`;
   }
+  /** "Wall 3", "Wall 2a" or "Shaft 1, width". */
+  function wallName(i: number): string {
+    const s = sketch();
+    const label = s ? wallLabel(s, i) : String(i + 1);
+    const sh = shaftPart(label);
+    if (!sh) return t('skWall', { n: label });
+    return t(sh.part === 'width' ? 'skShaftWidth' : sh.part === 'depth' ? 'skShaftDepth' : 'skShaftDepth2', { n: sh.shaft });
+  }
   const measureOf = (k: string | undefined) => (k ? R?.measures.find((m) => m.key === k) : undefined);
 
   function problemText(p: Problem): string {
-    const n = (p.wall ?? 0) + 1;
     const s = sketch()!;
     const v = {
-      n,
-      m: ((p.wall ?? 0) + 1) % s.corners.length + 1,
+      wall: wallName(p.wall ?? 0),
+      wall2: wallName(((p.wall ?? 0) + 1) % s.corners.length),
       dev: cm(p.deviation ?? 0),
       measured: host.length(p.measured ?? 0),
       expected: host.length(p.expected ?? 0),
@@ -311,7 +321,7 @@ export function createSketchView(host: SketchHost): SketchView {
       const wallPx = Math.max(4, WALL_THICKNESS * cam.s);
       h += `<polygon points="${sp.map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--accent-soft)" stroke="var(--text)" stroke-width="${wallPx}" stroke-linejoin="miter"/>`;
       if (preview) {
-        const w = preview.kind === 'door' ? 0.885 : 1.135;
+        const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : 1.135;
         const at = Math.max(0, Math.min(wallLength(s, preview.wall) - w, preview.along - w / 2));
         const A = toS(corner(s, preview.wall));
         const B = toS(corner(s, preview.wall + 1));
@@ -319,6 +329,13 @@ export function createSketchView(host: SketchHost): SketchView {
         const s2 = toS(along(s, preview.wall, at + w));
         h += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="var(--accent)" stroke-opacity=".35" stroke-width="${wallPx + 6}"/>`;
         h += `<line x1="${s1.x}" y1="${s1.y}" x2="${s2.x}" y2="${s2.y}" stroke="var(--accent)" stroke-width="${wallPx + 2}"/>`;
+        if (preview.kind === 'shaft') {
+          const o = outward(s, preview.wall);
+          const depth = (p: Point) => toS({ x: p.x - o.x * 0.45, y: p.y - o.y * 0.45 });
+          const s3 = depth(along(s, preview.wall, at + w));
+          const s4 = depth(along(s, preview.wall, at));
+          h += `<polygon points="${s1.x},${s1.y} ${s2.x},${s2.y} ${s3.x},${s3.y} ${s4.x},${s4.y}" fill="var(--accent)" fill-opacity=".25" stroke="var(--accent)" stroke-dasharray="5 3"/>`;
+        }
       }
       for (const o of s.openings) h += openingSvg(s, o, wallPx);
       h += labels(s, R);
@@ -499,6 +516,7 @@ export function createSketchView(host: SketchHost): SketchView {
     $('sk-zoom-in').setAttribute('aria-label', t('skZoomIn'));
     $('sk-door').setAttribute('aria-label', t('skPiece', { name: t('skDoor') }));
     $('sk-window').setAttribute('aria-label', t('skPiece', { name: t('skWindow') }));
+    $('sk-shaft').setAttribute('aria-label', t('skPiece', { name: t('skShaft') }));
 
     const what = $('sk-what');
     const facts = $('sk-facts');
@@ -580,7 +598,7 @@ export function createSketchView(host: SketchHost): SketchView {
         : t('skPartsStart');
     } else if (mode.type === 'diagonal') {
       const s = sketch()!;
-      text = t('skDiagonalStart', { n: ((wallOfKey(s, mode.key) + 1) % s.corners.length) + 1 });
+      text = t('skDiagonalStart', { wall: wallName((wallOfKey(s, mode.key) + 1) % s.corners.length) });
     } else text = mode.values.length ? t('skIndirect2', { value: host.length(mode.values[0]!) }) : t('skIndirect1');
     $('sk-mode-text').textContent = text;
     $('sk-sum').hidden = mode.type !== 'parts';
@@ -851,7 +869,7 @@ export function createSketchView(host: SketchHost): SketchView {
       sel = `wall:${o}`;
       render();
       focusOn(sel);
-      toast(t('skOppositeToast', { n: o + 1, name: nameOf(m) }));
+      toast(t('skOppositeToast', { wall: wallName(o), name: nameOf(m) }));
     } else {
       mode = { type: h, key: k, values: [] };
       render();
@@ -913,7 +931,7 @@ export function createSketchView(host: SketchHost): SketchView {
       sel = `wall:${j}`;
       render();
       focusOn(sel);
-      toast(t('skNeedNeighbour', { n: j + 1, m: i + 1 }));
+      toast(t('skNeedNeighbour', { wall: wallName(j), wall2: wallName(i) }));
     } else if (res.outcome === 'tooShort') toast(t('skTooShort'));
     else if (res.outcome === 'checked') {
       change(res.sketch);
@@ -969,7 +987,7 @@ export function createSketchView(host: SketchHost): SketchView {
     toast(r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape }));
     // The pieces nod once, so it is clear they can be dragged.
     if (!reduceMotion()) {
-      for (const [k, id] of ['sk-door', 'sk-window'].entries()) {
+      for (const [k, id] of ['sk-door', 'sk-window', 'sk-shaft'].entries()) {
         const b = $(id);
         b.classList.remove('nudge');
         window.setTimeout(() => b.classList.add('nudge'), 600 + k * 250);
@@ -1165,9 +1183,24 @@ export function createSketchView(host: SketchHost): SketchView {
     });
     return best as { wall: number; dist: number; along: number } | null;
   }
-  function place(kind: OpeningKind, wall: number, centre: number) {
+  type Piece = OpeningKind | 'shaft';
+  const pieceName = (k: Piece) => (k === 'shaft' ? t('skShaft') : kindName(k));
+  function place(kind: Piece, wall: number, centre: number) {
     const s = sketch();
     if (!s) return;
+    if (kind === 'shaft') {
+      const r = placeShaft(s, wall, centre);
+      if (!r || typeof r === 'string') {
+        toast(t(r === 'blocked' ? 'skShaftBlocked' : 'skNoSpace'));
+        return;
+      }
+      change(r.sketch);
+      sel = `wall:${r.first}`;
+      render();
+      focusOn(sel);
+      toast(t('skShaftPlaced', { n: r.shaft }));
+      return;
+    }
     const r = placeOpening(s, kind, wall, centre);
     if (!r) {
       toast(t('skNoSpace'));
@@ -1178,9 +1211,9 @@ export function createSketchView(host: SketchHost): SketchView {
     render();
     toast(t('skPlaced', { name: kindName(kind) }));
   }
-  for (const id of ['sk-door', 'sk-window']) {
+  for (const id of ['sk-door', 'sk-window', 'sk-shaft']) {
     const btn = $<HTMLButtonElement>(id);
-    const kind = btn.dataset.kind as OpeningKind;
+    const kind = btn.dataset.kind as Piece;
     let drag: { x: number; y: number; ghost: HTMLElement | null } | null = null;
     let dragged = false;
     btn.addEventListener('pointerdown', (e) => {
@@ -1202,7 +1235,7 @@ export function createSketchView(host: SketchHost): SketchView {
         const w = nearestWall(p);
         drag.ghost.style.left = `${p.x}px`;
         drag.ghost.style.top = `${p.y}px`;
-        drag.ghost.textContent = w ? t('skOnWall', { name: kindName(kind), n: w.wall + 1 }) : kindName(kind);
+        drag.ghost.textContent = w ? t('skOnWall', { name: pieceName(kind), wall: wallName(w.wall) }) : pieceName(kind);
         preview = w ? { kind, wall: w.wall, along: w.along } : null;
         draw();
       }
