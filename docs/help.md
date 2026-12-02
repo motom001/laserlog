@@ -31,9 +31,17 @@ Go through these steps one after another. Each one rules out a cause.
 3. **Bluetooth on the laser:** Many lasers switch Bluetooth off after a while. Switch it on again right before you connect.
 4. **Not paired in the system:** If the laser is paired in the system settings, remove it there and try again.
 5. **Laser supported?** Check [Devices](concept/03-devices.md). If your laser is not listed, laserlog cannot understand it yet, but you can help.
-6. **Narrow it down:** In the Workbench, press **Narrow it down** under *Laser not found?*. The browser then shows *every* Bluetooth device nearby.
-    - Your laser does **not** appear there either: it probably uses old *Bluetooth Classic*, which browsers cannot reach, or Bluetooth on the laser is off.
-    - Your laser **appears**: choose it. laserlog lists what it offers and records for 30 seconds what it sends. Measure a few times meanwhile and note the values on the display. That is exactly what we need to add your laser.
+6. **Narrow it down** in the Workbench, under *Laser not found?*:
+    1. **Switch on the laser** and its Bluetooth.
+    2. **Make it free:** no manufacturer app open, not paired in the system settings.
+    3. Press **Narrow it down**. The browser now shows *every* Bluetooth device nearby.
+    4. **Find your laser:** watch the signal strength where the browser shows it. Hold the laser right next to your phone or computer, then step a few metres away. The entry whose signal follows is your laser. Or switch Bluetooth on the laser off for a moment: its entry disappears.
+    5. **Choose it and connect.** laserlog reads which services and characteristics it offers.
+    6. **Measure:** for 30 seconds laserlog records what the laser sends. Measure a few times and note the values on the display.
+
+    Your laser does **not** appear in the list at all: it probably uses old *Bluetooth Classic*, which browsers cannot reach, or Bluetooth on the laser is off.
+
+    Why no Bluetooth address (MAC)? Browsers do not give it to web pages, on purpose: it would identify a device across all websites. Instead you find the laser by its signal strength, as above.
 
 ## Report a problem
 
