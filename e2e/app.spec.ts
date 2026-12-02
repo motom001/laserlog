@@ -553,7 +553,7 @@ test('checks a calculated wall against a measured one and shows the deviation', 
   await expect(page.getByRole('button', { name: /^Wand 5, .*passt nicht$/ })).toBeVisible();
 
   // With a wider tolerance in the workbench, 2,5 cm is yellow.
-  await page.goto('/#workbench/devices');
+  await page.goto('/#workbench/settings');
   await page.getByLabel('Abweichung, die noch als Messungenauigkeit gilt').selectOption({ label: '3 cm' });
   await page.goto('/#measure/survey');
   await type('Wand 5', String(expected + 0.025).replace('.', ','));
