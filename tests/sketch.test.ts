@@ -299,7 +299,7 @@ describe('stored and exported', () => {
     const h = toHandoff(s, 'Kitchen');
     expect(h.walls).toHaveLength(4);
     // a 4 × 3 room with 12 cm walls: centre lines 4.12 × 3.12
-    expect(h.walls.map((w) => w.dimensions[0]).sort()).toEqual([3.12, 3.12, 4.12, 4.12]);
+    expect(h.walls.map((w) => w.dimensions[0]).sort((a, b) => a - b)).toEqual([3.12, 3.12, 4.12, 4.12]);
     expect(h.windows[0]).toMatchObject({ parentIdentifier: 'wall-1', sillHeight: 0.9, category: { window: {} } });
     for (const b of [...h.walls, ...h.windows]) {
       expect(b.transform).toHaveLength(16);

@@ -18,6 +18,7 @@ laserlog is not affiliated with Bosch, Leica or any other manufacturer.
 ```sh
 npm ci
 npm run dev        # app on http://localhost:5173
+npm run lint       # oxlint; size and complexity limits are warnings
 npm test           # unit tests (protocol, calculations, export, texts)
 npm run test:e2e   # browser tests with a simulated laser and an accessibility check
 ```
