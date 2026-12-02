@@ -29,22 +29,31 @@ interface Saved {
   room: string;
   unit: Unit;
   lang: Lang | null;
-  largeText: boolean;
-  highContrast: boolean;
+  theme: Theme;
+  textSize: TextSize;
 }
 
+/** Display choices as in Ablago: appearance and text size. */
+const THEMES = ['auto', 'light', 'dark', 'contrast'] as const;
+type Theme = (typeof THEMES)[number];
+const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15 } as const;
+type TextSize = keyof typeof TEXT_SIZES;
+
 function load(): Saved {
-  const fallback: Saved = { items: [], room: '', unit: 'm', lang: null, largeText: false, highContrast: false };
+  const fallback: Saved = { items: [], room: '', unit: 'm', lang: null, theme: 'auto', textSize: 'normal' };
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Partial<Saved> | null;
+    // largeText and highContrast are the two switches of the first version.
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as
+      | (Partial<Saved> & { largeText?: unknown; highContrast?: unknown })
+      | null;
     if (!raw) return fallback;
     return {
       items: sanitize(raw.items),
       room: typeof raw.room === 'string' ? raw.room : '',
       unit: UNITS.includes(raw.unit as Unit) ? (raw.unit as Unit) : 'm',
       lang: raw.lang && raw.lang in LANGUAGES ? raw.lang : null,
-      largeText: raw.largeText === true,
-      highContrast: raw.highContrast === true,
+      theme: THEMES.includes(raw.theme as Theme) ? (raw.theme as Theme) : raw.highContrast === true ? 'contrast' : 'auto',
+      textSize: raw.textSize && raw.textSize in TEXT_SIZES ? raw.textSize : raw.largeText === true ? 'large' : 'normal',
     };
   } catch {
     return fallback;
@@ -80,15 +89,63 @@ function applyTexts() {
     el.textContent = t(el.dataset.t as TextKey);
   }
   $<HTMLInputElement>('room').placeholder = t('roomPlaceholder');
-  $<HTMLSelectElement>('lang').value = lang;
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './docs/de/' : './docs/';
   $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './docs/de/concept/03-devices/' : './docs/concept/03-devices/';
-  document.documentElement.classList.toggle('large-text', state.largeText);
-  document.documentElement.classList.toggle('high-contrast', state.highContrast);
-  $('large-text').setAttribute('aria-pressed', String(state.largeText));
-  $('high-contrast').setAttribute('aria-pressed', String(state.highContrast));
-  const unit = $<HTMLSelectElement>('unit');
-  unit.replaceChildren(...UNITS.map((u) => new Option(u, u, false, u === state.unit)));
+  const root = document.documentElement;
+  if (state.theme === 'auto') root.removeAttribute('data-theme');
+  else root.dataset.theme = state.theme;
+  root.style.setProperty('--scale', String(TEXT_SIZES[state.textSize]));
+  renderChoices();
+}
+
+/** One row per choice in the Display menu; a ✓ marks the current one (Ablago's menu). */
+function choiceRows<T extends string>(id: string, options: readonly T[], current: T, label: (o: T) => string, pick: (o: T) => void) {
+  const rows = $(id).querySelectorAll<HTMLButtonElement>('button');
+  if (rows.length === options.length) {
+    // Update in place, so focus and the open menu stay where they are.
+    rows.forEach((row, i) => {
+      row.setAttribute('aria-pressed', String(options[i] === current));
+      row.querySelector('.menu__label')!.textContent = label(options[i]);
+    });
+    return;
+  }
+  $(id).replaceChildren(
+    ...options.map((o) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'menu__item';
+      row.setAttribute('aria-pressed', String(o === current));
+      const check = document.createElement('span');
+      check.className = 'menu__check';
+      check.setAttribute('aria-hidden', 'true');
+      check.textContent = '✓';
+      const text = document.createElement('span');
+      text.className = 'menu__label';
+      text.textContent = label(o);
+      row.append(check, text);
+      row.addEventListener('click', () => {
+        pick(o);
+        save();
+        renderAll();
+      });
+      return row;
+    }),
+  );
+}
+
+function renderChoices() {
+  const languages = Object.keys(LANGUAGES) as Lang[];
+  const names: Record<Lang, string> = { de: 'Deutsch', en: 'English' };
+  choiceRows('language-options', languages, lang, (l) => names[l], (l) => {
+    lang = l;
+    state.lang = l;
+  });
+  choiceRows('unit-options', UNITS, state.unit, (u) => u, (u) => (state.unit = u));
+  const themeText: Record<Theme, TextKey> = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark', contrast: 'themeContrast' };
+  choiceRows('theme-options', THEMES, state.theme, (o) => t(themeText[o]), (o) => (state.theme = o));
+  const sizeText: Record<TextSize, TextKey> = { small: 'textSmall', normal: 'textNormal', large: 'textLarge' };
+  const sizes = Object.keys(TEXT_SIZES) as TextSize[];
+  choiceRows('text-size-options', sizes, state.textSize, (o) => t(sizeText[o]), (o) => (state.textSize = o));
 }
 
 // ---------------------------------------------------------------------------
@@ -247,7 +304,7 @@ function renderItem(m: Measurement): HTMLLIElement {
 
   const del = document.createElement('button');
   del.type = 'button';
-  del.className = 'danger';
+  del.className = 'small';
   del.textContent = t('remove');
   del.setAttribute('aria-label', t('removeItem', { value: len(m.meters) }));
   del.addEventListener('click', () => removeItems([m.id], 'list'));
@@ -316,10 +373,18 @@ function renderCalc() {
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
-    $('export-status').textContent = t('copied');
+    showExportResult(t('copied'), true);
   } catch {
-    $('export-status').textContent = t('copyFailed');
+    showExportResult(t('copyFailed'), false);
   }
+}
+
+/** Feedback right below the menu entry that was pressed. */
+function showExportResult(text: string, good: boolean) {
+  const el = $('export-status');
+  el.textContent = text;
+  el.parentElement?.classList.toggle('result--good', good);
+  el.parentElement?.classList.toggle('result--problem', !good);
 }
 
 function downloadCsv() {
@@ -369,36 +434,16 @@ $('manual-form').addEventListener('submit', (e) => {
   addMeasurement(meters, 'manual');
 });
 
-$<HTMLSelectElement>('unit').addEventListener('change', (e) => {
-  state.unit = (e.target as HTMLSelectElement).value as Unit;
-  save();
-  renderAll();
-});
-$<HTMLSelectElement>('lang').addEventListener('change', (e) => {
-  lang = (e.target as HTMLSelectElement).value as Lang;
-  state.lang = lang;
-  save();
-  renderAll();
-});
 
 $('copy-all').addEventListener('click', () => void copyText(toTsv(state.items, state.unit, locale())));
 $('csv').addEventListener('click', downloadCsv);
 $('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id), 'clear'));
-$('large-text').addEventListener('click', () => {
-  state.largeText = !state.largeText;
-  save();
-  applyTexts();
-});
-$('high-contrast').addEventListener('click', () => {
-  state.highContrast = !state.highContrast;
-  save();
-  applyTexts();
-});
 
-// Close an open menu with Escape or a tap elsewhere.
+// Close an open menu with Escape, a tap elsewhere or a tap on the scrim behind it on a phone.
 document.addEventListener('click', (e) => {
+  const target = e.target as HTMLElement;
   for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
-    if (!menu.contains(e.target as Node)) menu.open = false;
+    if (!menu.contains(target) || target.classList.contains('menu__scrim')) menu.open = false;
   }
 });
 document.addEventListener('keydown', (e) => {
