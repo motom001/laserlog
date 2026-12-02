@@ -735,6 +735,9 @@ button.tile { justify-content: flex-start; }
 .sk-toast { position: absolute; right: 12px; top: 96px; z-index: 4; max-width: calc(100% - 24px); margin: 0; padding: 4px 10px; font-size: 0.9286rem; color: var(--surface); background: var(--text); border-radius: var(--radius); pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .sk-toast.on { opacity: 1; }
 .sk-toast:empty { display: none; }
+.sk-ask { position: absolute; left: 12px; bottom: 12px; z-index: 4; max-width: calc(100% - 24px); margin: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-card); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); }
+.sk-ask p { margin: 0; font-weight: 600; }
+.sk-ask[hidden] { display: none; }
 .sk-ghost { position: absolute; z-index: 5; padding: 4px 10px; border-radius: var(--radius); background: var(--accent); color: var(--accent-text); font-weight: 600; pointer-events: none; transform: translate(-50%, -130%); white-space: nowrap; }
 
 .sk-panel { display: grid; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
@@ -808,3 +811,39 @@ dialog.tour.tour--narrow .tour__card { left: 16px; right: 16px; width: auto; tra
   .tour__pulse.on { animation: tour-pulse 0.9s ease-out 0.2s 2; }
   @keyframes tour-pulse { from { box-shadow: 0 0 0 4px var(--accent); opacity: 1; } to { box-shadow: 0 0 0 18px var(--accent); opacity: 0; } }
 }
+
+/*
+ * Two columns side by side: the open project's panel (its surveys, Rename, Delete and
+ * "+ Survey") below the project in the left column, indented under it; the survey gets
+ * the rest of the width. The project's name is already above, so its title only stays
+ * for screen readers.
+ */
+.project-panel { display: flex; flex-direction: column; gap: 12px; }
+.project-panel-row { margin: 2px 0 8px; }
+.project-panel.nested { gap: 6px; padding-left: 10px; margin-left: 10px; border-left: 2px solid var(--line); }
+.project-panel.nested .column-head { justify-content: flex-start; gap: 4px; }
+.project-panel.nested #project-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.project-panel.nested .head-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.project-panel.nested .entry { padding: 6px 8px; }
+.project-panel.nested .entry-sub { font-size: 0.8214rem; }
+.project-panel.nested .buttons { margin: 0; }
+.project-panel.nested .rename .inline__row { flex-wrap: wrap; }
+/* The survey's head in one line: Sketch | List, then Rename and Delete; side by side its name is on the left already. */
+#survey-column .column-head .view-switch { margin: 0; }
+#survey-column .column-head .head-buttons { margin-left: auto; }
+#survey-column.name-on-left #survey-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The sketch takes the whole width of the survey column. */
+#survey-column.with-sketch > * { max-width: none; }
+
+/* Full screen for the sketch: the drawing fills the screen, the panel stays below it and scrolls. */
+.sk-full { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.sk-hint { right: 140px; }
+.sketch.full {
+  position: fixed; inset: 0; z-index: 40; margin: 0; border: 0; border-radius: 0;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.sketch.full .sk-stage { flex: 1; height: auto; min-height: 0; }
+.sketch.full .sk-panel { max-height: 42vh; max-height: 42dvh; overflow-y: auto; }
+body.sketch-full { overflow: hidden; }
+body.sketch-full .banners { position: fixed; top: 0; left: 0; right: 0; z-index: 41; }

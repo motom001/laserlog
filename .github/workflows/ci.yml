@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - name: Lint (oxlint, warnings show up as annotations)
+        run: npx oxlint --type-aware --format=github
       - run: npm test
 
   browser:

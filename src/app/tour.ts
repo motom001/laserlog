@@ -153,6 +153,8 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
       // The pulse runs anew with each step (none with reduced motion, see style.css).
       const pulse = q('.tour__pulse');
       pulse.classList.remove('on');
+      // Reading offsetWidth forces a reflow so the animation restarts.
+      // oxlint-disable-next-line typescript/no-meaningless-void-operator
       void pulse.offsetWidth;
       pulse.classList.add('on');
     }

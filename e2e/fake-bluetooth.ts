@@ -2,7 +2,7 @@
 // window.__laser.emit(bytes) pushes a notification; writes are recorded in window.__laser.writes.
 // With { nameless: true } the browser reports no device name, as Chrome on Windows does for some lasers.
 // With { noService: true } the chosen device offers no laser service.
-// window.__laser.drop() cuts the link for good, as when the laser switches itself off.
+// window.__laser.drop() cuts the link for good, as when the laser switches itself off; wake() switches it on again.
 // With { remembers: true } the browser lists the laser as allowed before (getDevices) and it advertises soon.
 export function installFakeLaser(options: { nameless?: boolean; noService?: boolean; remembers?: boolean } = {}) {
   const listeners = new Set<(e: Event) => void>();
@@ -59,6 +59,10 @@ export function installFakeLaser(options: { nameless?: boolean; noService?: bool
     device.gatt.connected = false;
     for (const fn of deviceListeners) fn();
   }
+  function wake() {
+    reachable = true;
+    device.gatt.connected = true;
+  }
   const bluetooth = {
     requestDevice: async (o: unknown) => {
       requests.push(o);
@@ -68,5 +72,5 @@ export function installFakeLaser(options: { nameless?: boolean; noService?: bool
     ...(options.remembers ? { getDevices: async () => [device] } : {}),
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth });
-  (window as unknown as { __laser: unknown }).__laser = { emit, writes, requests, drop };
+  (window as unknown as { __laser: unknown }).__laser = { emit, writes, requests, drop, wake };
 }

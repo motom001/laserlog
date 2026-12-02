@@ -12,6 +12,7 @@ import {
   direction,
   derive,
   detail as openDetail,
+  DEFAULT_WIDTH,
   detailMeasures,
   helps,
   indirect,
@@ -24,7 +25,7 @@ import {
   outward,
   parseKey,
   perimeter,
-  placeOpening,
+  placeOpeningAnywhere,
   placeShaft,
   shaftPart,
   wallLabel,
@@ -150,6 +151,8 @@ export function createSketchView(host: SketchHost): SketchView {
   let stroke: Point[] | null = null;
   let preview: { kind: OpeningKind | 'shaft'; wall: number; along: number } | null = null;
   /** Undo steps: this room's sketch, and those of other rooms a step changed (joined doors). */
+  /** The sketch over the whole screen (see setFull). */
+  let full = false;
   let history: { own: Sketch | undefined; others?: Record<string, Sketch | undefined> }[] = [];
   let fitted = false;
   let R: Review | undefined;
@@ -158,7 +161,16 @@ export function createSketchView(host: SketchHost): SketchView {
 
   const tol = () => host.tolerance();
   const sketch = () => host.sketch();
+  /**
+   * Right after drawing, the sketch asks at the room itself whether it fits or should be
+   * drawn again (feedback from the first test: "Draw again" was far below). Any next
+   * change answers it.
+   */
+  const ask = (on: boolean) => {
+    $('sk-ask').hidden = !on;
+  };
   const change = (s: Sketch | undefined, others?: Record<string, Sketch | undefined>) => {
+    ask(false);
     const ids = Object.keys(others ?? {});
     const rooms = host.rooms();
     history.push(ids.length ? { own: sketch(), others: Object.fromEntries(ids.map((id) => [id, rooms.find((r) => r.id === id)?.sketch])) } : { own: sketch() });
@@ -389,7 +401,7 @@ export function createSketchView(host: SketchHost): SketchView {
       h += roomsSvg(wallPx);
       h += `<polygon points="${sp.map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--accent-soft)" stroke="var(--text)" stroke-width="${wallPx}" stroke-linejoin="miter"/>`;
       if (preview) {
-        const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : 1.135;
+        const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : DEFAULT_WIDTH.window;
         const at = Math.max(0, Math.min(wallLength(s, preview.wall) - w, preview.along - w / 2));
         const A = toS(corner(s, preview.wall));
         const B = toS(corner(s, preview.wall + 1));
@@ -594,6 +606,7 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     const has = !!s;
     $('sk-hint').hidden = has;
+    $('sk-full-text').textContent = t(full ? 'skFullEnd' : 'skFull');
     $('sk-tools').hidden = !has;
     $('sk-zoom').hidden = !has;
     $('sk-example').hidden = has;
@@ -1244,7 +1257,9 @@ export function createSketchView(host: SketchHost): SketchView {
     R = review(sketch()!, tol());
     cam = fitView(sketch()!);
     render();
-    toast(r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape }));
+    $('sk-ask-text').textContent = `${r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape })} ${t('skAskFits')}`;
+    ask(true);
+    $('sk-ask-ok').focus({ preventScroll: true });
     // The pieces nod once, so it is clear they can be dragged.
     if (!reduceMotion()) {
       for (const [k, id] of ['sk-door', 'sk-window', 'sk-shaft'].entries()) {
@@ -1283,6 +1298,8 @@ export function createSketchView(host: SketchHost): SketchView {
     };
     step();
   });
+  $('sk-ask-ok').addEventListener('click', () => ask(false));
+  $('sk-ask-redraw').addEventListener('click', () => $('sk-redraw').click());
   $('sk-redraw').addEventListener('click', () => {
     change(undefined);
     sel = undefined;
@@ -1476,15 +1493,16 @@ export function createSketchView(host: SketchHost): SketchView {
       toast(t('skShaftPlaced', { n: r.shaft }));
       return;
     }
-    const r = placeOpening(s, kind, wall, centre);
+    const r = placeOpeningAnywhere(s, kind, wall, centre);
     if (!r) {
       toast(t('skNoSpace'));
       return;
     }
     change(r.sketch);
     sel = `width:${r.id}`;
+    if (r.grown) cam = fitView(sketch()!);
     render();
-    toast(t('skPlaced', { name: kindName(kind) }));
+    toast(t(r.grown ? 'skPlacedGrown' : 'skPlaced', { name: kindName(kind) }));
   }
   for (const id of ['sk-door', 'sk-window', 'sk-shaft']) {
     const btn = $<HTMLButtonElement>(id);
@@ -1575,6 +1593,36 @@ export function createSketchView(host: SketchHost): SketchView {
       el.scrollLeft = 0;
     });
   }
+  /* ---------- full screen: more room to draw and measure ---------- */
+
+  function setFull(on: boolean) {
+    if (on === full) return;
+    full = on;
+    $('sketch').classList.toggle('full', on);
+    document.body.classList.toggle('sketch-full', on);
+    $('sk-full').setAttribute('aria-pressed', String(on));
+    $('sk-full-text').textContent = t(on ? 'skFullEnd' : 'skFull');
+    // The browser's own full screen hides its bars too, where it can; without it the page still fills the window.
+    try {
+      if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      if (!on && document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+    } catch {
+      // not available
+    }
+    requestAnimationFrame(() => {
+      const s = sketch();
+      if (s) cam = fitView(s);
+      render();
+    });
+  }
+  $('sk-full').addEventListener('click', () => setFull(!full));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) setFull(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && full && !e.defaultPrevented) setFull(false);
+  });
+
   new ResizeObserver(() => {
     const was = W;
     const r = stage.getBoundingClientRect();
@@ -1592,6 +1640,7 @@ export function createSketchView(host: SketchHost): SketchView {
 
   return {
     open() {
+      ask(false);
       sel = undefined;
       detailOpen = undefined;
       shared = '';
