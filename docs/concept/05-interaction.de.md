@@ -10,6 +10,8 @@ laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jed
 
 - **Messen** ist die tägliche Arbeit: Projekte, Aufmaße und das Aufmaß selbst.
 - **Werkbank** enthält das Einrichten: Geräte, Einheiten, Sprache und Darstellung, Sichern und Wiederherstellen, Musterprojekt.
+- **Messen** · **Werkbank** ist ein Umschalter (Ablagos Segmentknopf): ein Rahmen, die gewählte Seite gefüllt und umrandet.
+- **Am Handy** ist die Kopfleiste einzeilig wie in Ablago: Logo, der Umschalter und rechts ein **Menü**. Es öffnet sich als Blatt von unten mit Hilfe, Import und Export und Darstellung.
 - Die Kopfleiste zeigt auch **Probleme**: Passen Maße nicht zusammen, erklärt eine rote Zeile, was nicht stimmt („Wand oben: 4,36 + 3,45 ≠ 7,83 gemessen“). Ein Tipp darauf springt zum Wert.
 - Eine **neue Version** meldet sich in einer Leiste unter der Kopfleiste mit dem Knopf „Seite neu laden“, damit niemand hart neu laden muss (wie in Ablago und DomusVox). Die Seite sieht beim Öffnen, alle fünf Minuten und beim Zurückkehren ins Fenster nach. Die Messungen bleiben erhalten.
 
@@ -50,6 +52,10 @@ Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose,
 
 - **Start** ist der Ort, an dem laserlog öffnet. Wie Ablagos Startseite nutzt er Mitte und rechte Spalte zusammen: das Datum, vier Kacheln mit je einer Zahl (Laser, Schnell messen, Projekte, heute gemessen; die ganze Kachel ist ein Link) und die zuletzt gemessenen Aufmaße. Beim ersten Mal, solange nichts gemessen ist, stehen dort Einstiege: Laser verbinden, erstes Projekt anlegen, Hilfe, welche Laser gehen. Ein Messwert, der auf der Startseite ankommt, landet in „Schnell messen“, das sich öffnet.
 - **Schnell messen** ist zum Messen ohne Projekt, wie Ablagos Eingang für neue Post. Die Werte sammeln sich dort; einige auswählen (oder keinen für alle), ein Aufmaß wählen und „Zuordnen“ drücken, mit Rückgängig an Ort und Stelle. Im CSV-Export stehen sie unter „Schnell messen“.
+
+## Projekte und Aufmaße löschen
+
+„Löschen“ steht neben „Umbenennen“ im Kopf eines Projekts und eines Aufmaßes. Am Touchscreen lässt sich ein Eintrag auch wischen: ein Projekt nach links löscht es, nach rechts legt es darin ein Aufmaß an; ein Aufmaß nach links löscht es. Die Handlung zeigt sich hinter dem Eintrag, während er sich bewegt, und geschieht erst ab einem Drittel seiner Breite. Ein kurzer Tipp unter der Liste erklärt das bis zum ersten Wischen. Ablago hat keine Wischgesten; sie sind neu in laserlog, und jede hat ihren Knopf. Was gelöscht ist, kommt mit „Rückgängig“ in der Liste zurück, dort wo der Eintrag stand, nie mit einer Rückfrage.
 
 ## Einen Raum skizzieren
 
