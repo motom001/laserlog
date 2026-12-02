@@ -40,6 +40,10 @@ Vollständige Offenheit: Alles kann laserlog verlassen und wieder zurückkommen.
 | --- | --- | --- |
 | Projekte anlegen, umbenennen, archivieren (z. B. eines je Kunde oder Wohnung). | Die Aufmaße des gewählten Projekts (z. B. eines je Raum oder Geschoss), mit Stand: wie viele Werte gemessen sind, ob es Probleme gibt. | Das Aufmaß selbst: eine schnelle **Liste** von Messungen oder eine **Skizze** mit Maßketten. |
 
+Die Spalten verhalten sich wie in Ablago: Ein Greifer auf jeder Trennlinie ändert beim Ziehen die Breite, ein kurzer Klick klappt die Spalte zu einer beschrifteten Lasche am Rand ein, ein Klick auf die Lasche klappt sie wieder auf. Pfeiltasten verschieben einen Greifer mit Fokus, Pos1 stellt die Standardbreite her; die Breiten merkt sich das Gerät. Am Handy steht eine Spalte nach der anderen da: zuerst das Aufmaß, „‹ Projekt“ führt zu seinen Aufmaßen, „‹ Projekte“ zu allen Projekten.
+
+Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose, Deine Daten, Über laserlog), rechts der gewählte Bereich.
+
 ## Einen Raum skizzieren
 
 1. **Grob einmalen** mit Finger oder Maus. laserlog erkennt die Linien und macht daraus einen Raumumriss. Räume haben meist rechte Winkel, deshalb rasten Winkel auf 90° ein, außer die Zeichnung sagt deutlich etwas anderes; die Wände schließen sich zu einem Vieleck.

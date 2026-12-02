@@ -13,6 +13,85 @@ export interface Measurement {
   at: string;
   /** 'laser' for device readings, 'manual' for typed values. */
   source: 'laser' | 'manual';
+  /** The survey it belongs to (see Survey). */
+  surveyId: string;
+}
+
+/** A project, e.g. one per customer or per flat (left column of Measure). */
+export interface Project {
+  id: string;
+  name: string;
+  /** Creation time, ISO 8601. */
+  at: string;
+}
+
+/** A survey of a project, e.g. one per room or floor (middle column of Measure). */
+export interface Survey {
+  id: string;
+  projectId: string;
+  name: string;
+  /** Creation time, ISO 8601. */
+  at: string;
+}
+
+export interface Structure {
+  projects: Project[];
+  surveys: Survey[];
+  items: Measurement[];
+}
+
+/**
+ * Make sure there is at least one project with one survey, that every survey
+ * belongs to a project and every measurement to a survey. Measurements from the
+ * first version (before projects) and anything orphaned land in the first
+ * survey. `names` gives the names for a project or survey created here.
+ */
+export function ensureStructure(data: Structure, names: { project: string; survey: string }, now = new Date()): Structure {
+  const at = now.toISOString();
+  const projects = data.projects.slice();
+  if (!projects.length) projects.push({ id: newId(), name: names.project, at });
+  const projectIds = new Set(projects.map((p) => p.id));
+  const surveys = data.surveys.filter((s) => projectIds.has(s.projectId));
+  for (const p of projects) {
+    if (!surveys.some((s) => s.projectId === p.id)) surveys.push({ id: newId(), projectId: p.id, name: names.survey, at });
+  }
+  const surveyIds = new Set(surveys.map((s) => s.id));
+  const first = surveys.find((s) => s.projectId === projects[0].id)!.id;
+  const items = data.items.map((m) => (surveyIds.has(m.surveyId) ? m : { ...m, surveyId: first }));
+  return { projects, surveys, items };
+}
+
+/** Validate projects read back from storage; drops anything malformed. */
+export function sanitizeProjects(raw: unknown): Project[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r): Project[] => {
+    const o = (r ?? {}) as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !o.id) return [];
+    return [{ id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString() }];
+  });
+}
+
+/** Validate surveys read back from storage; drops anything malformed. */
+export function sanitizeSurveys(raw: unknown): Survey[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((r): Survey[] => {
+    const o = (r ?? {}) as Record<string, unknown>;
+    if (typeof o.id !== 'string' || !o.id || typeof o.projectId !== 'string') return [];
+    return [{
+      id: o.id,
+      projectId: o.projectId,
+      name: typeof o.name === 'string' ? o.name : '',
+      at: typeof o.at === 'string' ? o.at : new Date().toISOString(),
+    }];
+  });
+}
+
+/** The next free default name: "Survey 1", "Survey 2" … from a pattern with {n}. */
+export function nextName(pattern: string, taken: string[]): string {
+  for (let n = 1; ; n++) {
+    const name = pattern.replace('{n}', String(n));
+    if (!taken.includes(name)) return name;
+  }
 }
 
 export type Unit = 'm' | 'cm' | 'mm';
@@ -99,6 +178,8 @@ function csvCell(value: string): string {
 }
 
 export interface ExportLabels {
+  project: string;
+  survey: string;
   room: string;
   note: string;
   meters: string;
@@ -109,12 +190,18 @@ export interface ExportLabels {
  * CSV for spreadsheets. Uses ";" and a decimal comma when the locale writes
  * numbers with a comma (e.g. German Excel), otherwise "," and a dot.
  */
-export function toCsv(items: Measurement[], labels: ExportLabels, locale: string): string {
+export function toCsv(data: Structure, labels: ExportLabels, locale: string): string {
   const comma = new Intl.NumberFormat(locale).format(1.5).includes(',');
   const sep = comma ? ';' : ',';
   const num = (m: number) => (comma ? m.toFixed(4).replace('.', ',') : m.toFixed(4));
-  const rows = [[labels.room, labels.note, labels.meters, labels.time].map(csvCell).join(sep)];
-  for (const m of items) rows.push([csvCell(m.room), csvCell(m.note), num(m.meters), m.at].join(sep));
+  const survey = new Map(data.surveys.map((s) => [s.id, s]));
+  const project = new Map(data.projects.map((p) => [p.id, p]));
+  const rows = [[labels.project, labels.survey, labels.room, labels.note, labels.meters, labels.time].map(csvCell).join(sep)];
+  for (const m of data.items) {
+    const s = survey.get(m.surveyId);
+    const p = s && project.get(s.projectId);
+    rows.push([csvCell(p?.name ?? ''), csvCell(s?.name ?? ''), csvCell(m.room), csvCell(m.note), num(m.meters), m.at].join(sep));
+  }
   return '﻿' + rows.join('\r\n') + '\r\n';
 }
 
@@ -145,6 +232,7 @@ export function sanitize(raw: unknown): Measurement[] {
       note: typeof o.note === 'string' ? o.note : '',
       at: typeof o.at === 'string' ? o.at : new Date().toISOString(),
       source: o.source === 'manual' ? 'manual' : 'laser',
+      surveyId: typeof o.surveyId === 'string' ? o.surveyId : '',
     }];
   });
 }

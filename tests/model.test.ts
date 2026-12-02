@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { calculate, formatLength, formatPower, groupByRoom, parseLength, roomsOf, sanitize, toCsv, toTsv, type Measurement } from '../src/app/model';
+import {
+  calculate,
+  ensureStructure,
+  formatLength,
+  formatPower,
+  groupByRoom,
+  nextName,
+  parseLength,
+  roomsOf,
+  sanitize,
+  sanitizeProjects,
+  sanitizeSurveys,
+  toCsv,
+  toTsv,
+  type Measurement,
+} from '../src/app/model';
 
-const m = (meters: number, room = '', note = ''): Measurement => ({ id: String(meters), meters, room, note, at: '2026-12-02T10:00:00.000Z', source: 'laser' });
+const m = (meters: number, room = '', note = ''): Measurement => ({ id: String(meters), meters, room, note, at: '2026-12-02T10:00:00.000Z', source: 'laser', surveyId: 's1' });
 
 describe('formatting', () => {
   it('formats lengths per unit and locale', () => {
@@ -43,14 +58,19 @@ describe('rooms', () => {
 });
 
 describe('export', () => {
-  const labels = { room: 'Raum', note: 'Notiz', meters: 'Länge (m)', time: 'Zeit' };
+  const labels = { project: 'Projekt', survey: 'Aufmaß', room: 'Raum', note: 'Notiz', meters: 'Länge (m)', time: 'Zeit' };
+  const data = (items: Measurement[]) => ({
+    projects: [{ id: 'p1', name: 'Altbau', at: '' }],
+    surveys: [{ id: 's1', projectId: 'p1', name: 'EG', at: '' }],
+    items,
+  });
   it('writes German CSV with semicolons and decimal commas', () => {
-    const csv = toCsv([m(3.4567, 'Küche', 'Breite; links')], labels, 'de-DE');
-    expect(csv).toBe('﻿Raum;Notiz;Länge (m);Zeit\r\nKüche;"Breite; links";3,4567;2026-12-02T10:00:00.000Z\r\n');
+    const csv = toCsv(data([m(3.4567, 'Küche', 'Breite; links')]), labels, 'de-DE');
+    expect(csv).toBe('﻿Projekt;Aufmaß;Raum;Notiz;Länge (m);Zeit\r\nAltbau;EG;Küche;"Breite; links";3,4567;2026-12-02T10:00:00.000Z\r\n');
   });
   it('writes English CSV and defuses formulas', () => {
-    const csv = toCsv([m(2, 'Hall', '=SUM(A1)')], labels, 'en');
-    expect(csv.split('\r\n')[1]).toBe("Hall,'=SUM(A1),2.0000,2026-12-02T10:00:00.000Z");
+    const csv = toCsv(data([m(2, 'Hall', '=SUM(A1)')]), labels, 'en');
+    expect(csv.split('\r\n')[1]).toBe("Altbau,EG,Hall,'=SUM(A1),2.0000,2026-12-02T10:00:00.000Z");
   });
   it('writes tab-separated text for pasting', () => {
     expect(toTsv([m(2, 'Hall', 'a\tb')], 'cm', 'en')).toBe('Hall\ta b\t200.0 cm');
@@ -63,5 +83,38 @@ describe('sanitize', () => {
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ meters: 2, room: 'A', note: '', source: 'laser' });
     expect(sanitize('nope')).toEqual([]);
+  });
+});
+
+describe('projects and surveys', () => {
+  const names = { project: 'Projekt 1', survey: 'Aufmaß 1' };
+  it('puts measurements of the first version into a new project and survey', () => {
+    const old = sanitize([{ meters: 2, room: 'A' }]);
+    const out = ensureStructure({ projects: [], surveys: [], items: old }, names);
+    expect(out.projects.map((p) => p.name)).toEqual(['Projekt 1']);
+    expect(out.surveys).toHaveLength(1);
+    expect(out.surveys[0]).toMatchObject({ projectId: out.projects[0].id, name: 'Aufmaß 1' });
+    expect(out.items[0].surveyId).toBe(out.surveys[0].id);
+  });
+  it('gives every project a survey, drops orphaned surveys and keeps what fits', () => {
+    const out = ensureStructure(
+      {
+        projects: [{ id: 'p1', name: 'A', at: '' }, { id: 'p2', name: 'B', at: '' }],
+        surveys: [{ id: 's1', projectId: 'p1', name: 'EG', at: '' }, { id: 'sx', projectId: 'gone', name: 'X', at: '' }],
+        items: [m(1), { ...m(2), surveyId: 'sx' }],
+      },
+      names,
+    );
+    expect(out.surveys.map((s) => [s.projectId, s.name])).toEqual([['p1', 'EG'], ['p2', 'Aufmaß 1']]);
+    expect(out.items.map((i) => i.surveyId)).toEqual(['s1', 's1']);
+  });
+  it('reads back only well-formed projects and surveys', () => {
+    expect(sanitizeProjects([{ id: 'p', name: 'A' }, { name: 'no id' }, null])).toHaveLength(1);
+    expect(sanitizeSurveys([{ id: 's', projectId: 'p' }, { id: 't' }, 'x'])).toHaveLength(1);
+    expect(sanitizeProjects('nope')).toEqual([]);
+  });
+  it('finds the next free default name', () => {
+    expect(nextName('Aufmaß {n}', [])).toBe('Aufmaß 1');
+    expect(nextName('Aufmaß {n}', ['Aufmaß 1', 'Aufmaß 2'])).toBe('Aufmaß 3');
   });
 });

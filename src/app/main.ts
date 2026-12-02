@@ -13,20 +13,27 @@ import {
 import { version } from '../../package.json';
 import { describeBrowser, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
+import { setupColumns } from './columns';
 import { LANGUAGES, format, pickLanguage, type Lang, type TextKey } from './i18n';
 import {
   UNITS,
   calculate,
+  ensureStructure,
   formatLength,
   formatPower,
   groupByRoom,
   newId,
+  nextName,
   parseLength,
   roomsOf,
   sanitize,
+  sanitizeProjects,
+  sanitizeSurveys,
   toCsv,
   toTsv,
   type Measurement,
+  type Project,
+  type Survey,
   type Unit,
 } from './model';
 
@@ -34,7 +41,11 @@ const STORE_KEY = 'laserlog.v1';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 interface Saved {
+  projects: Project[];
+  surveys: Survey[];
   items: Measurement[];
+  /** The survey open on the right. */
+  surveyId: string;
   room: string;
   unit: Unit;
   lang: Lang | null;
@@ -49,7 +60,7 @@ const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15 } as const;
 type TextSize = keyof typeof TEXT_SIZES;
 
 function load(): Saved {
-  const fallback: Saved = { items: [], room: '', unit: 'm', lang: null, theme: 'auto', textSize: 'normal' };
+  const fallback: Saved = { projects: [], surveys: [], items: [], surveyId: '', room: '', unit: 'm', lang: null, theme: 'auto', textSize: 'normal' };
   try {
     // largeText and highContrast are the two switches of the first version.
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as
@@ -57,7 +68,10 @@ function load(): Saved {
       | null;
     if (!raw) return fallback;
     return {
+      projects: sanitizeProjects(raw.projects),
+      surveys: sanitizeSurveys(raw.surveys),
       items: sanitize(raw.items),
+      surveyId: typeof raw.surveyId === 'string' ? raw.surveyId : '',
       room: typeof raw.room === 'string' ? raw.room : '',
       unit: UNITS.includes(raw.unit as Unit) ? (raw.unit as Unit) : 'm',
       lang: raw.lang && raw.lang in LANGUAGES ? raw.lang : null,
@@ -71,6 +85,12 @@ function load(): Saved {
 
 const state = load();
 let lang: Lang = state.lang ?? pickLanguage(navigator.languages ?? [navigator.language]);
+// Measurements of the first version (before projects) go into a first project and survey.
+Object.assign(
+  state,
+  ensureStructure(state, { project: format(LANGUAGES[lang].projectDefault, { n: 1 }), survey: format(LANGUAGES[lang].surveyDefault, { n: 1 }) }),
+);
+if (!state.surveys.some((x) => x.id === state.surveyId)) state.surveyId = state.surveys[0].id;
 let status: LaserMeterStatus = isWebBluetoothAvailable() ? 'idle' : 'unsupported';
 let connection: LaserMeterConnection | null = null;
 let lastMeters: number | null = null;
@@ -90,6 +110,14 @@ function save() {
 const t = (key: TextKey, vars?: Record<string, string | number>) => format(LANGUAGES[lang][key], vars);
 const locale = () => (lang === 'de' ? 'de-DE' : 'en');
 const len = (m: number) => formatLength(m, state.unit, locale());
+const count = (n: number, one: TextKey, many: TextKey) => (n === 1 ? t(one) : t(many, { count: n }));
+
+/** The open survey, its project and its measurements. */
+const survey = () => state.surveys.find((x) => x.id === state.surveyId) ?? state.surveys[0];
+const project = () => state.projects.find((p) => p.id === survey().projectId) ?? state.projects[0];
+const surveysOf = (projectId: string) => state.surveys.filter((x) => x.projectId === projectId);
+const itemsOf = (surveyId: string) => state.items.filter((m) => m.surveyId === surveyId);
+const shown = () => itemsOf(state.surveyId);
 
 // ---------------------------------------------------------------------------
 // Static texts and preferences
@@ -281,33 +309,44 @@ document.addEventListener('visibilitychange', () => {
 // Measurements
 
 function addMeasurement(meters: number, source: Measurement['source']) {
-  const item: Measurement = { id: newId(), meters, room: state.room.trim(), note: '', at: new Date().toISOString(), source };
+  const item: Measurement = {
+    id: newId(),
+    meters,
+    room: state.room.trim(),
+    note: '',
+    at: new Date().toISOString(),
+    source,
+    surveyId: state.surveyId,
+  };
   state.items.push(item);
   lastMeters = meters;
   save();
   if (source === 'laser') navigator.vibrate?.(30);
   renderLive();
   renderList();
+  renderColumns();
   // Focus the new note field only for typed values; laser readings must not steal focus.
   if (source === 'manual') return;
   document.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function renderLive() {
-  const value = lastMeters ?? state.items.at(-1)?.meters ?? null;
+  const value = lastMeters ?? shown().at(-1)?.meters ?? null;
   $('live').textContent = value === null ? t('noReading') : len(value);
   $('live').classList.toggle('empty', value === null);
 }
 
 function renderList() {
   const list = $('list');
-  $('empty').hidden = state.items.length > 0;
-  for (const b of ['copy-all', 'csv', 'clear']) $<HTMLButtonElement>(b).disabled = state.items.length === 0;
+  const items = shown();
+  $('empty').hidden = items.length > 0;
+  $<HTMLButtonElement>('copy-all').disabled = items.length === 0;
+  for (const b of ['csv', 'clear']) $<HTMLButtonElement>(b).disabled = state.items.length === 0;
   const datalist = $('rooms');
-  datalist.replaceChildren(...roomsOf(state.items).map((r) => new Option(r)));
+  datalist.replaceChildren(...roomsOf(items).map((r) => new Option(r)));
 
   list.replaceChildren(
-    ...groupByRoom(state.items).map(({ room, items }) => {
+    ...groupByRoom(items).map(({ room, items }) => {
       const section = document.createElement('section');
       section.className = 'group';
       const h = document.createElement('h3');
@@ -378,11 +417,13 @@ function removeItems(ids: string[], where: 'list' | 'clear') {
   ids.forEach((id) => selected.delete(id));
   save();
   renderList();
+  renderColumns();
   const text = where === 'list' ? t('deleted', { value: len(removed[0].meters) }) : t('cleared');
   showUndo(where, text, () => {
     state.items = before;
     save();
     renderList();
+    renderColumns();
   });
 }
 
@@ -401,7 +442,7 @@ function showUndo(where: 'list' | 'clear', text: string, undo: () => void) {
 function renderCalc() {
   const values = state.items.filter((m) => selected.has(m.id)).map((m) => m.meters);
   const calc = calculate(values);
-  const show = calc.count > 0 && location.hash !== '#workbench';
+  const show = calc.count > 0 && !location.hash.startsWith('#workbench');
   $('calc').hidden = !show;
   document.body.classList.toggle('with-calc', show);
   $('calc-count').textContent = t('selected', { count: calc.count });
@@ -445,7 +486,7 @@ function showExportResult(text: string, good: boolean) {
 }
 
 function downloadCsv() {
-  const csv = toCsv(state.items, { room: t('csvRoom'), note: t('csvNote'), meters: t('csvMeters'), time: t('csvTime') }, locale());
+  const csv = toCsv(state, { project: t('csvProject'), survey: t('csvSurvey'), room: t('csvRoom'), note: t('csvNote'), meters: t('csvMeters'), time: t('csvTime') }, locale());
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
@@ -637,7 +678,7 @@ $('manual-form').addEventListener('submit', (e) => {
 });
 
 
-$('copy-all').addEventListener('click', () => void copyText(toTsv(state.items, state.unit, locale())));
+$('copy-all').addEventListener('click', () => void copyText(toTsv(shown(), state.unit, locale())));
 $('csv').addEventListener('click', downloadCsv);
 $('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id), 'clear'));
 
@@ -661,21 +702,213 @@ for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu')
   });
 }
 
-// Areas: Measure and Workbench, as links in the header bar.
+// ---------------------------------------------------------------------------
+// Projects and surveys: three columns as in Ablago
+
+const measureColumns = setupColumns({
+  root: $('page-measure'),
+  place: 'measure',
+  middle: true,
+  names: () => ({ left: t('projects'), right: t('survey') }),
+  texts: columnTexts,
+  title: () => survey().name,
+});
+const workbenchColumns = setupColumns({
+  root: $('page-workbench'),
+  place: 'workbench',
+  middle: false,
+  // As in Ablago's workbench: side by side from 768 px (iPad upright).
+  narrowUpTo: 767,
+  names: () => ({ left: t('wbAreas'), right: t('areaWorkbench') }),
+  texts: columnTexts,
+});
+
+function columnTexts() {
+  return {
+    collapse: (name: string) => t('columnCollapse', { name }),
+    drag: (name: string) => t('columnDrag', { name }),
+    expand: (name: string) => t('columnExpand', { name }),
+    expandTitle: (name: string, title: string) => t('columnExpandTitle', { name, title }),
+  };
+}
+
+/** One entry of a list in a column: a link with name and a quiet line or number below. */
+function entry(href: string, name: string, sub: string, current: boolean, cls: 'view' | 'entry', number?: number): HTMLLIElement {
+  const li = document.createElement('li');
+  const a = document.createElement('a');
+  a.className = cls;
+  a.href = href;
+  if (current) a.setAttribute('aria-current', 'true');
+  const title = document.createElement('span');
+  title.className = 'entry-name';
+  title.textContent = name;
+  const below = document.createElement('span');
+  below.className = 'entry-sub';
+  if (number === undefined) below.textContent = sub;
+  else {
+    // A number behind the entry (Ablago "Zahl"), said in words to screen readers.
+    const digits = document.createElement('span');
+    digits.setAttribute('aria-hidden', 'true');
+    digits.textContent = String(number);
+    const words = document.createElement('span');
+    words.className = 'visually-hidden';
+    words.textContent = `, ${sub}`;
+    below.append(digits, words);
+  }
+  a.append(title, below);
+  li.append(a);
+  return li;
+}
+
+function renderColumns() {
+  const p = project();
+  const sv = survey();
+  $('project-list').replaceChildren(
+    ...state.projects.map((x) =>
+      entry(`#measure/p/${x.id}`, x.name, count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'), x.id === p.id, 'view', surveysOf(x.id).length),
+    ),
+  );
+  $('project-title').textContent = p.name;
+  $('survey-list').replaceChildren(
+    ...surveysOf(p.id).map((x) => {
+      const items = itemsOf(x.id);
+      const rooms = roomsOf(items).length;
+      const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'roomsOne', 'roomsMany') : '']
+        .filter(Boolean)
+        .join(' · ');
+      return entry(`#measure/s/${x.id}`, x.name, sub, x.id === sv.id, 'entry');
+    }),
+  );
+  $('survey-title').textContent = sv.name;
+  $('back-surveys-text').textContent = p.name;
+  $<HTMLAnchorElement>('back-surveys').href = `#measure/p/${p.id}`;
+  measureColumns.render();
+  workbenchColumns.render();
+}
+
+function openSurvey(id: string) {
+  if (id === state.surveyId) return;
+  state.surveyId = id;
+  selected.clear();
+  lastMeters = null;
+  $('list-status-text').textContent = '';
+  $('undo').hidden = true;
+  save();
+  renderLive();
+  renderList();
+}
+
+/** Rename in place: the heading with a small button, which turns into a field with "Done". */
+function setupRename(kind: 'project' | 'survey') {
+  const form = $<HTMLFormElement>(`${kind}-name-form`);
+  const input = $<HTMLInputElement>(`${kind}-name`);
+  const button = $<HTMLButtonElement>(`rename-${kind}`);
+  const target = () => (kind === 'project' ? project() : survey());
+  button.addEventListener('click', () => {
+    input.value = target().name;
+    form.hidden = false;
+    button.hidden = true;
+    input.focus();
+    input.select();
+  });
+  const done = (focus: boolean) => {
+    if (form.hidden) return;
+    const name = input.value.trim();
+    if (name) target().name = name;
+    form.hidden = true;
+    button.hidden = false;
+    save();
+    renderColumns();
+    if (focus) button.focus();
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    done(true);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      input.value = target().name;
+      done(true);
+    }
+  });
+  form.addEventListener('focusout', (e) => {
+    if (!form.contains(e.relatedTarget as Node | null)) done(false);
+  });
+}
+setupRename('project');
+setupRename('survey');
+
+$('add-project').addEventListener('click', () => {
+  const at = new Date().toISOString();
+  const p: Project = { id: newId(), name: nextName(t('projectDefault'), state.projects.map((x) => x.name)), at };
+  const sv: Survey = { id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at };
+  state.projects.push(p);
+  state.surveys.push(sv);
+  save();
+  location.hash = `#measure/p/${p.id}`;
+});
+$('add-survey').addEventListener('click', () => {
+  const p = project();
+  const sv: Survey = {
+    id: newId(),
+    projectId: p.id,
+    name: nextName(t('surveyDefault'), surveysOf(p.id).map((x) => x.name)),
+    at: new Date().toISOString(),
+  };
+  state.surveys.push(sv);
+  save();
+  location.hash = `#measure/s/${sv.id}`;
+});
+
+// Areas: Measure and Workbench, as links in the header bar. The address says
+// which column a phone shows: #measure/projects, #measure/p/<project> (its
+// surveys), #measure/s/<survey> or #measure (the open survey); #workbench (the
+// areas) and #workbench/<area>.
+const WB_AREAS = ['laser', 'data', 'about'] as const;
+let wbArea: (typeof WB_AREAS)[number] = 'laser';
+
 function route() {
-  const workbench = location.hash === '#workbench';
+  const [area, kind, id] = location.hash.slice(1).split('/');
+  const workbench = area === 'workbench';
   $('page-measure').hidden = workbench;
   $('page-workbench').hidden = !workbench;
   $('area-measure').toggleAttribute('aria-current', false);
   $('area-workbench').toggleAttribute('aria-current', false);
   $(workbench ? 'area-workbench' : 'area-measure').setAttribute('aria-current', 'page');
+
+  if (workbench) {
+    if ((WB_AREAS as readonly string[]).includes(kind)) wbArea = kind as typeof wbArea;
+    $('page-workbench').dataset.level = kind ? 'page' : 'areas';
+    for (const a of WB_AREAS) $(`wb-${a}`).hidden = a !== wbArea;
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('#page-workbench .view')) {
+      if (link.dataset.area === wbArea) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  } else {
+    let level = 'survey';
+    if (kind === 'projects') level = 'projects';
+    else if (kind === 'p' && state.projects.some((p) => p.id === id)) {
+      level = 'surveys';
+      // Side by side the right column shows a survey of the chosen project: the last one used there.
+      if (project().id !== id) openSurvey(surveysOf(id).at(-1)!.id);
+    } else if (kind === 's' && state.surveys.some((x) => x.id === id)) {
+      openSurvey(id);
+      measureColumns.openRight();
+    }
+    $('page-measure').dataset.level = level;
+  }
+  renderColumns();
   document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
   $('calc').hidden = workbench || selected.size === 0;
   $('diag-status').textContent = '';
   if (workbench) void checkBluetooth();
   else if (!probeAbort) $('probe-status').textContent = '';
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => {
+  route();
+  // A step on a phone starts at the top of its column, and focus follows to the new heading.
+  if (!measureColumns.wide()) window.scrollTo(0, 0);
+});
 $('calc-clear').addEventListener('click', () => {
   selected.clear();
   renderList();
