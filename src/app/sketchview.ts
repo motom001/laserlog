@@ -150,6 +150,8 @@ export function createSketchView(host: SketchHost): SketchView {
   let stroke: Point[] | null = null;
   let preview: { kind: OpeningKind | 'shaft'; wall: number; along: number } | null = null;
   /** Undo steps: this room's sketch, and those of other rooms a step changed (joined doors). */
+  /** The sketch over the whole screen (see setFull). */
+  let full = false;
   let history: { own: Sketch | undefined; others?: Record<string, Sketch | undefined> }[] = [];
   let fitted = false;
   let R: Review | undefined;
@@ -603,6 +605,7 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     const has = !!s;
     $('sk-hint').hidden = has;
+    $('sk-full-text').textContent = t(full ? 'skFullEnd' : 'skFull');
     $('sk-tools').hidden = !has;
     $('sk-zoom').hidden = !has;
     $('sk-example').hidden = has;
@@ -1589,6 +1592,36 @@ export function createSketchView(host: SketchHost): SketchView {
       el.scrollLeft = 0;
     });
   }
+  /* ---------- full screen: more room to draw and measure ---------- */
+
+  function setFull(on: boolean) {
+    if (on === full) return;
+    full = on;
+    $('sketch').classList.toggle('full', on);
+    document.body.classList.toggle('sketch-full', on);
+    $('sk-full').setAttribute('aria-pressed', String(on));
+    $('sk-full-text').textContent = t(on ? 'skFullEnd' : 'skFull');
+    // The browser's own full screen hides its bars too, where it can; without it the page still fills the window.
+    try {
+      if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+      if (!on && document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
+    } catch {
+      // not available
+    }
+    requestAnimationFrame(() => {
+      const s = sketch();
+      if (s) cam = fitView(s);
+      render();
+    });
+  }
+  $('sk-full').addEventListener('click', () => setFull(!full));
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) setFull(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && full && !e.defaultPrevented) setFull(false);
+  });
+
   new ResizeObserver(() => {
     const was = W;
     const r = stage.getBoundingClientRect();

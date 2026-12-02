@@ -834,3 +834,16 @@ dialog.tour.tour--narrow .tour__card { left: 16px; right: 16px; width: auto; tra
 #survey-column.name-on-left #survey-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The sketch takes the whole width of the survey column. */
 #survey-column.with-sketch > * { max-width: none; }
+
+/* Full screen for the sketch: the drawing fills the screen, the panel stays below it and scrolls. */
+.sk-full { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.sk-hint { right: 140px; }
+.sketch.full {
+  position: fixed; inset: 0; z-index: 40; margin: 0; border: 0; border-radius: 0;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.sketch.full .sk-stage { flex: 1; height: auto; min-height: 0; }
+.sketch.full .sk-panel { max-height: 42vh; max-height: 42dvh; overflow-y: auto; }
+body.sketch-full { overflow: hidden; }
+body.sketch-full .banners { position: fixed; top: 0; left: 0; right: 0; z-index: 41; }

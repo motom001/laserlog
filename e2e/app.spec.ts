@@ -502,6 +502,19 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   await expect(page.getByText('Zum Beginnen skizziere den Raum')).toBeVisible();
   await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
   await expect(page.locator('#sk-ask-text')).toHaveText('Erkannt: L-Form. Passt das so?');
+  await page.getByRole('button', { name: 'Passt', exact: true }).click();
+  await expect(page.locator('#sk-ask')).toBeHidden();
+
+  // Full screen: the sketch fills the window, the panel stays below it; Esc ends it.
+  await page.getByRole('button', { name: 'Vollbild' }).click();
+  const box = (await page.locator('#sketch').boundingBox())!;
+  const size = page.viewportSize()!;
+  expect(Math.round(box.width)).toBe(size.width);
+  expect(Math.round(box.height)).toBe(size.height);
+  await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#sketch')).not.toHaveClass(/full/);
   await expect(page.locator('#sk-what')).toContainText('Noch 7 von 7 Maßen offen.');
 
   // The laser: a reading goes to the chosen wall, then laserlog takes the next one.
