@@ -45,11 +45,12 @@ Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] bere
 Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.
 
 1. **Browser:** Nimm Chrome oder Edge. In der **Werkbank** zeigt die Karte *Diagnose*, ob *Web Bluetooth* verfügbar und Bluetooth eingeschaltet ist.
-2. **Laser frei:** Schließ die Hersteller-App auf allen Handys und Tablets in der Nähe. Ein Laser nimmt nur eine Verbindung gleichzeitig an.
-3. **Bluetooth am Laser:** Viele Laser schalten Bluetooth nach einer Weile ab. Schalte es direkt vor dem Verbinden wieder ein.
-4. **Nicht im System gekoppelt:** Ist der Laser in den Systemeinstellungen gekoppelt, entferne ihn dort und versuche es erneut.
-5. **Laser unterstützt?** Schau unter [Geräte](concept/03-devices.md). Steht dein Laser nicht dort, versteht laserlog ihn noch nicht, aber du kannst helfen.
-6. **Eingrenzen** in der Werkbank unter *Laser nicht gefunden?*:
+2. **Android: Chrome darf suchen:** Zeigt Chrome beim Koppeln „Chrome benötigt die Berechtigung, nach Geräten in der Nähe zu suchen“, tipp dort auf *Berechtigungen aktualisieren* und erlaube **Geräte in der Nähe** (bei älterem Android heißt das **Standort**). Dauerhaft geht es unter *Einstellungen → Apps → Chrome → Berechtigungen*. Außerdem muss Bluetooth am Tablet oder Handy eingeschaltet sein.
+3. **Laser frei:** Schließ die Hersteller-App auf allen Handys und Tablets in der Nähe. Ein Laser nimmt nur eine Verbindung gleichzeitig an.
+4. **Bluetooth am Laser:** Viele Laser schalten Bluetooth nach einer Weile ab. Schalte es direkt vor dem Verbinden wieder ein.
+5. **Nicht im System gekoppelt:** Ist der Laser in den Systemeinstellungen gekoppelt, entferne ihn dort und versuche es erneut.
+6. **Laser unterstützt?** Schau unter [Geräte](concept/03-devices.md). Steht dein Laser nicht dort, versteht laserlog ihn noch nicht, aber du kannst helfen.
+7. **Eingrenzen** in der Werkbank unter *Laser nicht gefunden?*:
     1. **Laser einschalten** und sein Bluetooth aktivieren.
     2. **Frei machen:** keine Hersteller-App offen, nicht in den Systemeinstellungen gekoppelt.
     3. **Eingrenzen** drücken. Der Browser zeigt jetzt *alle* Bluetooth-Geräte in der Nähe.
