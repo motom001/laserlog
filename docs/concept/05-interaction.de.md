@@ -1,0 +1,63 @@
+# Aufbau und Bedienung
+
+laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jeder Seite und darunter drei Spalten. Auf dem Handy werden die Spalten zu Bildschirmen, durch die man sich bewegt.
+
+## Kopfleiste
+
+| Links | Mitte | Rechts |
+| --- | --- | --- |
+| Logo, dann der Wechsel **Messen** · **Werkbank** | **Suche** über Projekte, Aufmaße, Räume und Notizen | Laser-Status, **Menü** mit Import und Export |
+
+- **Messen** ist die tägliche Arbeit: Projekte, Aufmaße und das Aufmaß selbst.
+- **Werkbank** enthält das Einrichten: Geräte, Einheiten, Sprache und Darstellung, Sichern und Wiederherstellen, Musterprojekt.
+- Die Kopfleiste zeigt auch **Probleme**: Passen Maße nicht zusammen, erklärt eine rote Zeile, was nicht stimmt („Wand oben: 4,36 + 3,45 ≠ 7,83 gemessen“). Ein Tipp darauf springt zum Wert.
+
+## Werkbank
+
+- **Gerät suchen**: Laser in der Nähe suchen, verbinden, Name, Akku und Firmware sehen, soweit das Gerät sie meldet.
+- **Gerät beisteuern**: mitschneiden, was ein unbekannter Laser sendet, und daraus ein fertiges GitHub-Issue machen.
+- **Fehler oder Wunsch melden** auf GitHub, mit App-Version, Browser und Gerät schon ausgefüllt (und nichts Persönlichem).
+- **Einstellungen**: als Datei exportieren und importieren.
+- **Projekte**: einzelne Projekte oder alles exportieren und importieren.
+- **Deine Daten**: belegter Speicher, Sichern und Wiederherstellen, Löschen mit Rückgängig.
+
+## Export und Import
+
+Vollständige Offenheit: Alles kann laserlog verlassen und wieder zurückkommen.
+
+| Format | Enthält |
+| --- | --- |
+| laserlog-JSON | Alles, verlustfrei: Projekte, Aufmaße, Skizzen, Messungen, Einstellungen. Der Import stellt es genau wieder her. |
+| CSV | Messungen als Tabelle (Raum, Notiz, Länge, Zustand, Zeit). |
+| openPlan3D-Projekt | Skizzierte Räume mit Wänden, Türen und Fenstern. |
+| SVG und PDF | Die Aufmaß-Skizze mit ihren Maßen, zum Drucken und für Angebote. |
+| DXF | Die Skizze für CAD-Programme. |
+
+## Drei Spalten in „Messen“
+
+| Links: Projekte | Mitte: Aufmaße | Rechts: das Aufmaß |
+| --- | --- | --- |
+| Projekte anlegen, umbenennen, archivieren (z. B. eines je Kunde oder Wohnung). | Die Aufmaße des gewählten Projekts (z. B. eines je Raum oder Geschoss), mit Stand: wie viele Werte gemessen sind, ob es Probleme gibt. | Das Aufmaß selbst: eine schnelle **Liste** von Messungen oder eine **Skizze** mit Maßketten. |
+
+## Einen Raum skizzieren
+
+1. **Grob einmalen** mit Finger oder Maus. laserlog erkennt die Linien und macht daraus einen Raumumriss. Räume haben meist rechte Winkel, deshalb rasten Winkel auf 90° ein, außer die Zeichnung sagt deutlich etwas anderes; die Wände schließen sich zu einem Vieleck.
+2. **Türen und Fenster einsetzen**, indem man sie aus einer kleinen Palette auf eine Wand zieht.
+3. laserlog zeichnet **Maßketten** für jede Wand, Öffnung und jeden Versatz, wie eine Aufmaß-Skizze von Hand.
+4. **Wert antippen, dann messen** mit dem Laser. Der Wert wird eingetragen und als gemessen markiert.
+5. **Mit zwei Fingern zoomen** und verschieben; am Rechner Mausrad und Ziehen.
+
+## Zustände eines Maßes
+
+| Aussehen | Bedeutung |
+| --- | --- |
+| **✓ 4,36**, grün | Mit dem Laser gemessen (oder eingetippt und bestätigt). |
+| **≈ 3,35**, grau | Aus der Skizze geschätzt, noch nicht gemessen. |
+| **[2,51]**, grau in Klammern | Aus anderen Werten berechnet (z. B. Wand minus Fenster und Abstände). |
+| **! 7,83**, rot | Passt nicht zu den anderen Werten. Die Kopfleiste erklärt, warum. |
+
+Farbe ist nie das einzige Signal: Jeder Zustand hat auch sein Zeichen, und Screenreader sagen ihn an („4,36 Meter, gemessen“).
+
+## Pläne und 3D mit openPlan3D
+
+Ein skizzierter Raum wird im Projektformat von openPlan3D gespeichert (Wände, Türen, Fenster). Die eigene Ansicht von laserlog ist zum Messen und Prüfen gemacht; **In openPlan3D öffnen** zeigt denselben Raum in openPlan3D, zuerst in 2D, 3D ist verfügbar. Änderungen kommen zu laserlog zurück. Dafür dient der Einbettmodus des openPlan3D-Forks, wie bei DomusVox.

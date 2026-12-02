@@ -1,0 +1,75 @@
+site_name: laserlog
+site_description: Free web app for Bluetooth laser distance meters.
+site_url: https://motom001.github.io/laserlog/docs/
+repo_url: https://github.com/motom001/laserlog
+repo_name: motom001/laserlog
+edit_uri: edit/main/docs/
+copyright: laserlog contributors · Apache-2.0 · not affiliated with any manufacturer
+
+theme:
+  name: material
+  logo: assets/logo/laserlog-mark.svg
+  favicon: assets/logo/favicon.svg
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.action.edit
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: de
+          name: Deutsch
+          build: true
+          site_description: Kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth.
+          nav_translations:
+            Home: Start
+            Concept: Konzept
+            Vision: Zielbild
+            Personas and use cases: Personas und Anwendungsfälle
+            Devices: Geräte
+            Decision log: Entscheidungslog
+            Layout and interaction: Aufbau und Bedienung
+
+markdown_extensions:
+  - attr_list
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Concept:
+      - Vision: concept/01-vision.md
+      - Personas and use cases: concept/02-personas-use-cases.md
+      - Devices: concept/03-devices.md
+      - Layout and interaction: concept/05-interaction.md
+      - Decision log: concept/04-decision-log.md

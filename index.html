@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f4e79">
+  <meta name="description" content="Free web app for Bluetooth laser distance meters: measure, list by room, export as CSV.">
+  <title>laserlog</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./src/app/style.css">
+</head>
+<body>
+  <header class="appbar">
+    <a class="appbar__brand" href="#measure">
+      <img src="./icon.svg" alt="" width="28" height="28">
+      <span>laserlog</span>
+    </a>
+    <nav class="appbar__areas" aria-labelledby="areas-label">
+      <span id="areas-label" class="visually-hidden" data-t="areas"></span>
+      <a id="area-measure" href="#measure" data-t="areaMeasure"></a>
+      <a id="area-workbench" href="#workbench" data-t="areaWorkbench"></a>
+    </nav>
+    <div class="appbar__menus">
+      <details class="menu" id="menu-export">
+        <summary data-t="menuExport"></summary>
+        <div class="menu__panel">
+          <button id="copy-all" type="button" data-t="copy"></button>
+          <button id="csv" type="button" data-t="csv"></button>
+          <p id="export-status" class="menu__status" role="status"></p>
+        </div>
+      </details>
+      <details class="menu" id="menu-display">
+        <summary data-t="menuDisplay"></summary>
+        <div class="menu__panel">
+          <label for="lang" data-t="language"></label>
+          <select id="lang">
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+          <label for="unit" data-t="unit"></label>
+          <select id="unit"></select>
+          <button id="large-text" type="button" aria-pressed="false" data-t="largeText"></button>
+          <button id="high-contrast" type="button" aria-pressed="false" data-t="highContrast"></button>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main id="page-measure">
+    <h1 class="visually-hidden" data-t="areaMeasure"></h1>
+    <section class="card" aria-labelledby="live-label">
+      <h2 id="live-label" data-t="laser"></h2>
+      <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
+      <p id="unsupported" class="note" hidden data-t="unsupported"></p>
+      <p id="error" class="problem" hidden role="alert"></p>
+      <output id="live" class="live" aria-live="polite"></output>
+      <div class="buttons">
+        <button id="connect" class="primary" type="button" data-t="connect"></button>
+        <button id="measure" class="primary" type="button" data-t="measure" hidden></button>
+        <button id="disconnect" type="button" data-t="disconnect" hidden></button>
+      </div>
+      <details id="pairhint">
+        <summary data-t="pairHintTitle"></summary>
+        <p data-t="pairHint"></p>
+      </details>
+    </section>
+
+    <section class="card">
+      <label for="room" data-t="room"></label>
+      <input id="room" list="rooms" autocomplete="off" enterkeyhint="done">
+      <datalist id="rooms"></datalist>
+      <details id="manual">
+        <summary data-t="manualTitle"></summary>
+        <form id="manual-form" class="inline" novalidate>
+          <label for="manual-value" data-t="manualLabel"></label>
+          <div class="inline__row">
+            <input id="manual-value" inputmode="decimal" autocomplete="off" aria-describedby="manual-hint manual-error">
+            <button type="submit" data-t="add"></button>
+          </div>
+          <p id="manual-hint" class="hint" data-t="manualPlaceholder"></p>
+          <p id="manual-error" class="problem" hidden></p>
+        </form>
+      </details>
+    </section>
+
+    <section aria-labelledby="list-title">
+      <div class="list-head">
+        <h2 id="list-title" data-t="listTitle"></h2>
+        <p id="list-status" class="list-status" role="status">
+          <span id="list-status-text"></span>
+          <button id="undo" type="button" hidden data-t="undo"></button>
+        </p>
+      </div>
+      <p id="empty" class="hint" data-t="empty"></p>
+      <div id="list"></div>
+    </section>
+  </main>
+
+  <main id="page-workbench" hidden>
+    <h1 data-t="areaWorkbench"></h1>
+    <section class="card">
+      <h2 data-t="devicesTitle"></h2>
+      <p data-t="worksWith"></p>
+      <p><a id="devices-link" href="./docs/concept/03-devices/" data-t="devicesLink"></a></p>
+    </section>
+    <section class="card">
+      <h2 data-t="dataTitle"></h2>
+      <p data-t="privacy"></p>
+      <div class="buttons">
+        <button id="clear" type="button" class="danger" data-t="clearAll"></button>
+      </div>
+      <p id="clear-status" class="list-status" role="status">
+        <span id="clear-status-text"></span>
+        <button id="clear-undo" type="button" hidden data-t="undo"></button>
+      </p>
+    </section>
+    <section class="card">
+      <h2 data-t="aboutTitle"></h2>
+      <p><a id="about" href="./docs/" data-t="about"></a></p>
+      <p><a href="https://github.com/motom001/laserlog" data-t="source"></a> · Apache-2.0</p>
+    </section>
+  </main>
+
+  <aside id="calc" class="calc" hidden aria-live="polite">
+    <div class="calc-head">
+      <strong id="calc-count"></strong>
+      <button id="calc-clear" type="button" data-t="clearSelection"></button>
+    </div>
+    <dl id="calc-values"></dl>
+    <p id="calc-hint" class="hint" data-t="calcHint"></p>
+  </aside>
+
+  <script type="module" src="./src/app/main.ts"></script>
+</body>
+</html>

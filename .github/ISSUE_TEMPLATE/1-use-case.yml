@@ -1,0 +1,52 @@
+name: "Use case: I want ..."
+description: "As a persona, I want something so that I can reach a goal. (Als ... wünsche ich mir ..., damit ich ...)"
+title: "<short title, e.g. Wall area minus windows>"
+labels: ["type:feature", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the wish from the point of view of a **persona** (see [Personas and use cases](https://motom001.github.io/laserlog/docs/concept/02-personas-use-cases/)).
+        **As** <persona>, **I want** <...>, **so that I** <...>.
+        *Deutsch:* **Als** <Persona> **wünsche ich mir** <...>, **damit ich** <...>. German is fine.
+  - type: dropdown
+    id: persona
+    attributes:
+      label: As ...
+      multiple: true
+      options:
+        - Mara, the resident
+        - Hannah, the craftswoman
+        - Viktor, the landlord
+        - Ben, the tinkerer
+        - Renate, 68
+        - Jonas, who is blind
+        - Sam, with another laser
+        - Pia, the contributor
+    validations:
+      required: true
+  - type: textarea
+    id: want
+    attributes:
+      label: I want ...
+      placeholder: to see the wall area without doors and windows
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: so that I ...
+      placeholder: can order the right amount of paint
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Done when ... (optional)
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no personal data (no addresses, names, photos, serial numbers or Bluetooth addresses).
+          required: true
