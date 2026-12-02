@@ -22,6 +22,18 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 5. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 6. **Import und Export** kopiert die Liste als Tabelle oder lädt eine CSV-Datei herunter.
 
+## Raum skizzieren
+
+Im Aufmaß macht **Zeigen als: Skizze** aus der Liste einen Grundriss.
+
+1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
+2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück).
+3. **Wert für Wert messen.** Einen Wert antippen, dann mit dem Laser messen oder eintippen. laserlog geht zum nächsten offenen Wert, rund um den Raum, und zoomt dorthin. **Alles zeigen** zeigt wieder den ganzen Raum. Zwei Finger oder das Mausrad zoomen, ein Finger auf freier Fläche schiebt.
+4. **Komme nicht ran?** neben dem gewählten Wert bietet die Wege, die passen: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
+5. **Prüfen.** Sind alle offenen Werte da, führt laserlog durch die berechneten als Kontrollmaße. Ein Kontrollmaß verschiebt nichts, es zeigt die Abweichung: in der Toleranz gelb (±), darüber rot (!), mit der Abweichung in cm über dem Grundriss. Die Toleranz stellst du in der **Werkbank** unter *Deine Geräte*, *Skizzen prüfen* ein.
+
+Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
+
 ## Der Laser wird nicht gefunden
 
 Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.

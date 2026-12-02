@@ -17,6 +17,7 @@ import { describeBrowser, isAppleMobile, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
 import { swipeable } from './swipe';
+import { createSketchView } from './sketchview';
 import {
   BackupError,
   LOGO_MAX,
@@ -26,6 +27,8 @@ import {
   readSaved,
   rememberDevice,
   safeLogo,
+  TOLERANCES,
+  PER_METRE,
   toBackup,
   type Saved,
   type TextSize,
@@ -209,7 +212,7 @@ function renderStatus() {
   if (status === 'error') ($('pairhint') as HTMLDetailsElement).open = true;
   $<HTMLButtonElement>('connect').hidden = live || status === 'unsupported';
   $<HTMLButtonElement>('connect').disabled = busy;
-  $<HTMLButtonElement>('measure').hidden = !live || !connection?.canMeasure;
+  $<HTMLButtonElement>('measure').hidden = !live || !connection?.canMeasure || sketchShown();
   $<HTMLButtonElement>('measure').disabled = status !== 'connected';
   $<HTMLButtonElement>('disconnect').hidden = !live;
   if (status === 'unsupported') ($('manual') as HTMLDetailsElement).open = true;
@@ -230,6 +233,7 @@ function renderStatus() {
   if ($('laser-announce').textContent !== texts[status]) $('laser-announce').textContent = texts[status];
   renderDiagnostics();
   renderStart();
+  if (sketchShown()) sketchView.render();
 }
 
 /** A laser problem, said in the person's language; the English details go to the diagnostics log. */
@@ -356,6 +360,13 @@ document.addEventListener('visibilitychange', () => {
 // Measurements
 
 function addMeasurement(meters: number, source: Measurement['source']) {
+  // With the sketch shown, a laser reading is the next value of the sketch.
+  if (source === 'laser' && sketchShown() && sketchView.reading(meters)) {
+    lastMeters = meters;
+    navigator.vibrate?.(30);
+    renderLive();
+    return;
+  }
   // A reading on the start page goes to Quick measure, which opens, so the value is never out of sight.
   if (page === 'start' && !location.hash.startsWith('#workbench')) {
     openSurvey(QUICK);
@@ -875,6 +886,8 @@ function openSurvey(id: string) {
   save();
   renderLive();
   renderList();
+  renderSurveyView();
+  sketchView.open();
 }
 
 // ---------------------------------------------------------------------------
@@ -1120,7 +1133,7 @@ function removedRow(r: Removed): HTMLLIElement {
 
 /** Take back to a saved state: projects, surveys, measurements and the open survey. */
 function snapshot() {
-  const before = structuredClone({ projects: state.projects, surveys: state.surveys, items: state.items, surveyId: state.surveyId });
+  const before = structuredClone({ projects: state.projects, surveys: state.surveys, items: state.items, surveyId: state.surveyId, sketches: state.sketches });
   return () => {
     Object.assign(state, before);
     settle();
@@ -1137,6 +1150,8 @@ function settle() {
   renderLive();
   renderList();
   renderColumns();
+  renderSurveyView();
+  sketchView.open();
 }
 
 function deleteProject(id: string) {
@@ -1148,6 +1163,7 @@ function deleteProject(id: string) {
   state.projects = state.projects.filter((x) => x.id !== id);
   state.surveys = state.surveys.filter((x) => !gone.has(x.id));
   state.items = state.items.filter((m) => !gone.has(m.surveyId));
+  for (const x of gone) delete state.sketches[x];
   removed = { kind: 'project', projectId: id, index, text: t('deletedProject', { name: p.name }), undo };
   settle();
 }
@@ -1159,6 +1175,7 @@ function deleteSurvey(id: string) {
   const index = surveysOf(sv.projectId).indexOf(sv);
   state.surveys = state.surveys.filter((x) => x.id !== id);
   state.items = state.items.filter((m) => m.surveyId !== id);
+  delete state.sketches[id];
   // The project stays open: the next survey of it, if there is one.
   if (state.surveyId === id) state.surveyId = surveysOf(sv.projectId)[0]?.id ?? '';
   removed = { kind: 'survey', projectId: sv.projectId, index, text: t('deletedSurvey', { name: sv.name }), undo };
@@ -1258,6 +1275,7 @@ function renderWorkbench() {
   word.textContent = state.autoConnect && can ? t('on') : t('off');
   sw.append(word);
   $('auto-hint').textContent = can ? t('autoYes') : t('autoNo');
+  renderCheckSettings();
   // The steps for the flag only in Chromium browsers that have Web Bluetooth but not the new backend yet.
   $('auto-howto').hidden = can || !isWebBluetoothAvailable();
 
@@ -1332,6 +1350,41 @@ $('auto-flag-copy').addEventListener('click', async () => {
     el.parentElement?.classList.remove('result--good');
   }
 });
+// ---------------------------------------------------------------------------
+// Checking sketches: tolerance and checks (src/sketch, judge)
+
+function setSwitch(id: string, on: boolean) {
+  const sw = $<HTMLButtonElement>(id);
+  sw.setAttribute('aria-checked', String(on));
+  sw.querySelector('.switch__state')?.remove();
+  const word = document.createElement('span');
+  word.className = 'switch__state';
+  word.textContent = on ? t('on') : t('off');
+  sw.append(word);
+}
+function renderCheckSettings() {
+  const select = $<HTMLSelectElement>('check-tolerance');
+  const cm = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
+  select.replaceChildren(...TOLERANCES.map((v) => new Option(`${cm.format(v * 100)} cm`, String(v), false, Math.abs(v - state.tolerance.base) < 1e-9)));
+  if (!TOLERANCES.some((v) => Math.abs(v - state.tolerance.base) < 1e-9)) select.append(new Option(`${cm.format(state.tolerance.base * 100)} cm`, String(state.tolerance.base), false, true));
+  setSwitch('check-grow', state.tolerance.perMetre > 0);
+  setSwitch('check-checks', state.checks);
+}
+$('check-tolerance').addEventListener('change', (e) => {
+  state.tolerance = { ...state.tolerance, base: Number((e.target as HTMLSelectElement).value) };
+  save();
+});
+$('check-grow').addEventListener('click', () => {
+  state.tolerance = { ...state.tolerance, perMetre: state.tolerance.perMetre > 0 ? 0 : PER_METRE };
+  save();
+  renderCheckSettings();
+});
+$('check-checks').addEventListener('click', () => {
+  state.checks = !state.checks;
+  save();
+  renderCheckSettings();
+});
+
 $('auto-connect').addEventListener('click', () => {
   state.autoConnect = !state.autoConnect;
   save();
@@ -1502,8 +1555,54 @@ $('calc-clear').addEventListener('click', () => {
   renderList();
 });
 
+// ---------------------------------------------------------------------------
+// The survey as a list or as a room sketch (src/app/sketchview.ts)
+
+const sketchView = createSketchView({
+  t,
+  locale,
+  unit: () => state.unit,
+  length: len,
+  parse: (text) => parseLength(text, state.unit),
+  sketch: () => state.sketches[state.surveyId],
+  keep: (s) => {
+    if (s) state.sketches[state.surveyId] = s;
+    else delete state.sketches[state.surveyId];
+    save();
+  },
+  tolerance: () => state.tolerance,
+  checks: () => state.checks,
+  canMeasure: () => status === 'connected' && !!connection?.canMeasure,
+  measure: () => $('measure').click(),
+});
+/** Quick measure has no room, so no sketch. */
+function sketchShown() {
+  return state.sketchView && !isQuick() && page === 'survey';
+}
+function renderSurveyView() {
+  const sketch = state.sketchView && !isQuick();
+  $('view-switch').hidden = isQuick();
+  $('view-list').setAttribute('aria-pressed', String(!sketch));
+  $('view-sketch').setAttribute('aria-pressed', String(sketch));
+  $('sketch').hidden = !sketch;
+  $('entry-card').hidden = sketch;
+  $('list-section').hidden = sketch;
+  $('survey-column').classList.toggle('with-sketch', sketch);
+  $<HTMLButtonElement>('measure').hidden = sketch || !(status === 'connected' || status === 'reconnecting') || !connection?.canMeasure;
+}
+for (const [id, on] of [['view-list', false], ['view-sketch', true]] as const) {
+  $(id).addEventListener('click', () => {
+    if (state.sketchView === on) return;
+    state.sketchView = on;
+    save();
+    renderSurveyView();
+    if (on) sketchView.open();
+  });
+}
+
 function renderAll() {
   applyTexts();
+  renderSurveyView();
   renderStatus();
   renderProblem();
   renderLive();
@@ -1513,6 +1612,7 @@ function renderAll() {
 }
 
 renderAll();
+sketchView.open();
 void autoConnect();
 
 // A new version: say so below the header and offer to reload, so nobody needs a forced reload.
