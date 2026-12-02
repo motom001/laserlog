@@ -109,6 +109,7 @@ function applyTexts() {
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('auto-help').href = `${docs}guide/#${lang === 'de' ? 'laser-von-selbst-verbinden' : 'connect-the-laser-by-itself'}`;
   $<HTMLAnchorElement>('diag-help').href = `${docs}guide/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
   $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
   const root = document.documentElement;
@@ -956,6 +957,8 @@ function renderWorkbench() {
   word.textContent = state.autoConnect && can ? t('on') : t('off');
   sw.append(word);
   $('auto-hint').textContent = can ? t('autoYes') : t('autoNo');
+  // The steps for the flag only in Chromium browsers that have Web Bluetooth but not the new backend yet.
+  $('auto-howto').hidden = can || !isWebBluetoothAvailable();
 
   const nameField = $<HTMLInputElement>('profile-name');
   if (document.activeElement !== nameField) nameField.value = state.profile.title;
@@ -1001,6 +1004,19 @@ function showUndoAt(where: 'known' | 'backup', text: string, undo: (() => void) 
   };
 }
 
+$('auto-flag-copy').addEventListener('click', async () => {
+  const el = $('auto-flag-status');
+  try {
+    await navigator.clipboard.writeText($('auto-flag').textContent ?? '');
+    el.textContent = t('addressCopied');
+    el.parentElement?.classList.add('result--good');
+    el.parentElement?.classList.remove('result--problem');
+  } catch {
+    el.textContent = t('copyFailed');
+    el.parentElement?.classList.add('result--problem');
+    el.parentElement?.classList.remove('result--good');
+  }
+});
 $('auto-connect').addEventListener('click', () => {
   state.autoConnect = !state.autoConnect;
   save();
