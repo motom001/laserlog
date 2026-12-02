@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { BackupError, EMPTY, parseBackup, readSaved, rememberDevice, safeLogo, toBackup } from '../src/app/store';
+import { newSketch, recognise, type Point } from '../src/sketch';
+
+/** A plain 4 × 3 m room, drawn straight. */
+const room = () => {
+  const pts: Point[] = [];
+  for (const [ax, ay, bx, by] of [[0, 0, 4, 0], [4, 0, 4, 3], [4, 3, 0, 3], [0, 3, 0, 0]])
+    for (let t = 0; t < 1; t += 0.05) pts.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t });
+  pts.push({ x: 0.1, y: 0.08 });
+  return newSketch(recognise(pts)!);
+};
 
 const full = () => ({
   ...structuredClone(EMPTY),
@@ -41,6 +51,14 @@ describe('backup', () => {
   it('drops a logo that is not a small image', () => {
     expect(readSaved({ profile: { title: 'A', logo: 'javascript:alert(1)' } }).profile).toEqual({ title: 'A', logo: '' });
     expect(readSaved({ profile: { logo: 'data:text/html;base64,AAAA' } }).profile.logo).toBe('');
+  });
+  it('keeps sketches only under ids that cannot reach the prototype', () => {
+    const sketch = JSON.parse(JSON.stringify(room()));
+    const raw = JSON.parse(`{"sketches":{"__proto__":${JSON.stringify(sketch)},"constructor":${JSON.stringify(sketch)},"toString":${JSON.stringify(sketch)},"a b":${JSON.stringify(sketch)},"s1":${JSON.stringify(sketch)}}}`);
+    const { sketches } = readSaved(raw);
+    expect(Object.keys(sketches)).toEqual(['s1']);
+    expect(Object.getPrototypeOf(sketches)).toBe(Object.prototype);
+    expect(typeof sketches.toString).toBe('function');
   });
   it('reads the first version and anything broken as defaults', () => {
     expect(readSaved(null)).toEqual(EMPTY);

@@ -5,8 +5,10 @@ import {
   formatLength,
   formatPower,
   groupByRoom,
+  isSafeId,
   measuredToday,
   moveItems,
+  newId,
   nextName,
   parseLength,
   QUICK,
@@ -82,6 +84,15 @@ describe('export', () => {
   });
   it('writes tab-separated text for pasting', () => {
     expect(toTsv([m(2, 'Hall', 'a\tb')], 'cm', 'en')).toBe('Hall\ta b\t200.0 cm');
+  });
+});
+
+describe('isSafeId', () => {
+  it('takes the ids laserlog makes and nothing that names the prototype', () => {
+    expect(isSafeId(newId())).toBe(true);
+    expect(isSafeId('quick')).toBe(true);
+    for (const bad of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', '', 'a/b', 'a b', 'x'.repeat(65), 42, null])
+      expect(isSafeId(bad)).toBe(false);
   });
 });
 

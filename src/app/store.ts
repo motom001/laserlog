@@ -4,6 +4,7 @@
 import { LANGUAGES, type Lang } from './i18n';
 import {
   UNITS,
+  isSafeId,
   sanitize,
   sanitizeProjects,
   sanitizeSurveys,
@@ -128,8 +129,9 @@ function sanitizeSketches(raw: unknown): Record<string, Sketch> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, Sketch> = {};
   for (const [id, v] of Object.entries(raw)) {
+    if (!isSafeId(id)) continue;
     const s = sanitizeSketch(v);
-    if (id && s) out[id] = s;
+    if (s) out[id] = s;
   }
   return out;
 }
