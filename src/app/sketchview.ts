@@ -405,13 +405,9 @@ export function createSketchView(host: SketchHost): SketchView {
       for (const m of chain) tags.push(tagOf(m, dimLine(i, m.from!, m.to!, base, m.state), o, true));
       const wall = r.measures.find((m) => m.key === `wall:${i}`)!;
       const mid = dimLine(i, 0, wall.value, off, wall.state);
-      if (sel === wall.key) {
-        const a = toS(corner(s, i));
-        const b = toS(corner(s, i + 1));
-        h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--accent)" stroke-width="${Math.max(6, WALL_THICKNESS * cam.s + 3)}"/>`;
-      }
       tags.push(tagOf(wall, mid, o, false));
     });
+    h += focusMark(s, measureOf(sel));
     // No label may hide another: a colliding one moves outwards, with a thin leader.
     const placed: Tag[] = [];
     const width = (tg: Tag) => tg.text.length * (tg.small ? 7.4 : 8.2) + 14;
@@ -433,14 +429,44 @@ export function createSketchView(host: SketchHost): SketchView {
     for (const tg of placed) h += tagSvg(tg);
     return h;
   }
+  /**
+   * The measure being taken, so it stands out among many: the stretch drawn over
+   * in the accent colour, a dot where the laser goes and an arrow to the end.
+   */
+  function focusMark(s: Sketch, m: Measure | undefined): string {
+    if (!m || m.wall === undefined || m.from === undefined || m.to === undefined || m.to - m.from < 0.01) return '';
+    const i = m.wall;
+    const out = outward(s, i);
+    const inn = { x: -out.x, y: -out.y };
+    const A = toS(along(s, i, m.from));
+    const B = toS(along(s, i, m.to));
+    const L = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    const u = { x: (B.x - A.x) / L, y: (B.y - A.y) / L };
+    const k = Math.min(28, Math.max(16, L * 0.15));
+    const A2 = { x: A.x + inn.x * k, y: A.y + inn.y * k };
+    const B2 = { x: B.x + inn.x * k, y: B.y + inn.y * k };
+    const head = `M${B2.x},${B2.y} L${B2.x - u.x * 11 + u.y * 6},${B2.y - u.y * 11 - u.x * 6} L${B2.x - u.x * 11 - u.y * 6},${B2.y - u.y * 11 + u.x * 6} Z`;
+    return `<g class="sk-focus" pointer-events="none" aria-hidden="true">`
+      + `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="var(--accent)" stroke-width="${Math.max(6, WALL_THICKNESS * cam.s + 3)}"/>`
+      + `<line x1="${A.x}" y1="${A.y}" x2="${A2.x}" y2="${A2.y}" stroke="var(--accent)" stroke-width="2"/><line x1="${B.x}" y1="${B.y}" x2="${B2.x}" y2="${B2.y}" stroke="var(--accent)" stroke-width="2"/>`
+      + (L > 24 ? `<line x1="${A2.x}" y1="${A2.y}" x2="${B2.x - u.x * 4}" y2="${B2.y - u.y * 4}" stroke="var(--accent)" stroke-width="3"/><path d="${head}" fill="var(--accent)"/>` : '')
+      + `<circle cx="${A2.x}" cy="${A2.y}" r="7" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></g>`;
+  }
+  /** While a measure along a wall is chosen, the other labels step back. */
+  const quiet = (k: string) => {
+    const m = measureOf(sel);
+    return !!m && m.wall !== undefined && k !== sel;
+  };
   function tagSvg(tg: Tag): string {
     const w = tg.w ?? tg.text.length * (tg.small ? 7.4 : 8.2) + 14;
     const hh = tg.small ? 24 : 28;
     const on = tg.key === sel;
-    const bold = tg.st === 'measured' || tg.st === 'conflict';
-    return `<g data-key="${esc(tg.key)}" role="button" tabindex="0" aria-label="${esc(tg.aria)}" aria-pressed="${on}" class="sk-tag">`
-      + `<rect x="${tg.x - w / 2}" y="${tg.y - hh / 2}" width="${w}" height="${hh}" rx="6" fill="${on ? 'var(--accent)' : 'var(--surface)'}" stroke="${on ? 'var(--accent)' : tg.st === 'conflict' ? 'var(--problem)' : 'var(--line-strong)'}"/>`
-      + `<text x="${tg.x}" y="${tg.y + 5}" text-anchor="middle" font-size="${tg.small ? 13 : 14}" font-weight="${bold ? 700 : 500}" fill="${on ? 'var(--accent-text)' : COLOUR[tg.st]}">${esc(tg.text)}</text></g>`;
+    // Quiet: grey and thin, but still readable (contrast) and still a button.
+    const q = quiet(tg.key);
+    const bold = !q && (tg.st === 'measured' || tg.st === 'conflict');
+    return `<g data-key="${esc(tg.key)}" role="button" tabindex="0" aria-label="${esc(tg.aria)}" aria-pressed="${on}" class="sk-tag${q ? ' sk-tag--quiet' : ''}">`
+      + `<rect x="${tg.x - w / 2}" y="${tg.y - hh / 2}" width="${w}" height="${hh}" rx="6" fill="${on ? 'var(--accent)' : 'var(--surface)'}" stroke="${on ? 'var(--accent)' : q ? 'var(--line)' : tg.st === 'conflict' ? 'var(--problem)' : 'var(--line-strong)'}"/>`
+      + `<text x="${tg.x}" y="${tg.y + 5}" text-anchor="middle" font-size="${tg.small ? 13 : 14}" font-weight="${bold ? 700 : q ? 400 : 500}" fill="${on ? 'var(--accent-text)' : q ? 'var(--muted)' : COLOUR[tg.st]}">${esc(tg.text)}</text></g>`;
   }
 
   function stateText(m: Measure): string {

@@ -44,3 +44,6 @@ Jedes Issue nennt mindestens eine Persona. Anwendungsfälle folgen dem Muster *�
 | M24 | Renate | Als Renate wünsche ich mir, einen Fehler oder Wunsch aus der App zu melden, damit ich nicht wissen muss, wie GitHub funktioniert. | Every laser | offen |
 | M25 | Viktor | Als Viktor wünsche ich mir, alles (Projekte, Einstellungen) in gängigen Formaten zu exportieren und zu importieren, damit meine Daten nie eingesperrt sind. | Room by room | offen |
 | M26 | Ben | Als Ben wünsche ich mir, einen skizzierten Raum in openPlan3D zu öffnen, in 2D und 3D, damit ich dort weiterplanen kann. | Later | offen |
+| M27 | Hannah | Als Hannah wünsche ich mir, dass das gerade gewählte Maß in der Skizze von Anfang bis Ende hervorgehoben ist, damit ich auch bei vielen Maßen auf engem Raum weiß, wo ich den Laser anlege. | Room by room | offen |
+| M28 | Hannah | Als Hannah wünsche ich mir, beim Messen einen Schacht oder Vorsprung in eine Wand zu setzen und gleich mitzumessen, damit ich den Raum nicht neu zeichnen muss. | Room by room | offen |
+| M29 | Viktor | Als Viktor wünsche ich mir, jeden Raum als eigenes Aufmaß zu messen und dann zu sagen, welche Tür im Nachbarraum dieselbe ist, damit laserlog die Räume zu einer Wohnung zusammensetzt. | Room by room | offen |

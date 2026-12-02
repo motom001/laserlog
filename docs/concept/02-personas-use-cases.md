@@ -44,3 +44,6 @@ Every issue names at least one persona. Use cases are written as *"As <persona>,
 | M24 | Renate | As Renate, I want to report a problem or a wish from the app, so that I do not need to know how GitHub works. | Every laser | open |
 | M25 | Viktor | As Viktor, I want to export and import everything (projects, settings) in common formats, so that my data is never locked in. | Room by room | open |
 | M26 | Ben | As Ben, I want to open a sketched room in openPlan3D, in 2D and 3D, so that I can keep planning there. | Later | open |
+| M27 | Hannah | As Hannah, I want the measure being taken to stand out in the sketch, from start to end, so that I know where to put the laser even when many measures are close together. | Room by room | open |
+| M28 | Hannah | As Hannah, I want to set a shaft or projection into a wall while measuring and measure it right away, so that I do not have to draw the room again. | Room by room | open |
+| M29 | Viktor | As Viktor, I want to measure each room as its own survey and then say which door in the next room is the same door, so that laserlog puts the rooms together into one flat. | Room by room | open |

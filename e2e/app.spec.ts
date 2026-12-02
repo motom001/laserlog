@@ -497,6 +497,9 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
   await page.getByRole('button', { name: /^Wand 1,/ }).click();
   await expect(page.locator('#sk-what')).toContainText('Wand 1');
+  // The chosen measure stands out (dot where the laser goes, arrow to the end); the others step back.
+  await expect(page.locator('#sk-svg .sk-focus')).toHaveCount(1);
+  await expect(page.locator('#sk-svg .sk-tag--quiet').first()).toBeVisible();
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_4998);
   await expect(page.getByRole('button', { name: /^Wand 1, 4,998 m, gemessen/ })).toBeVisible();
   await expect(page.locator('#sk-what')).toContainText('Wand 2');
