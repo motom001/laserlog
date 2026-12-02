@@ -27,4 +27,8 @@
 - [Aufbau und Bedienung](concept/05-interaction.md): Kopfleiste, Projekte, Skizzen, Werkbank, Export
 - [Entscheidungslog](concept/04-decision-log.md)
 
+## Projekt unterstützen
+
+laserlog ist und bleibt kostenlos. Wer die Entwicklung freiwillig unterstützen möchte, kann das über [GitHub Sponsors](https://github.com/sponsors/motom001) tun, einmalig oder monatlich, mit frei gewähltem Betrag. In der App steht der Hinweis nur in der Werkbank.
+
 laserlog steht in keiner Verbindung zu Bosch, Leica oder anderen Herstellern. Markennamen nennen wir nur, um zu sagen, welche Geräte funktionieren.

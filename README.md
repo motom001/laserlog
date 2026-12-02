@@ -28,7 +28,11 @@ npm run test:e2e   # browser tests with a simulated laser and an accessibility c
 
 ## Deutsch
 
-laserlog ist eine kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth: messen, nach Raum sammeln, Notizen, Fläche und Volumen, Kopieren und CSV. Ohne Installation, ohne Konto, die Daten bleiben auf deinem Gerät. [Zur Doku auf Deutsch](https://motom001.github.io/laserlog/docs/de/).
+laserlog ist eine kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth: messen, nach Raum sammeln, Notizen, Fläche und Volumen, Kopieren und CSV. Ohne Installation, ohne Konto, die Daten bleiben auf deinem Gerät. [Zur Doku auf Deutsch](https://motom001.github.io/laserlog/docs/de/). Unterstützen kannst du das Projekt freiwillig über [GitHub Sponsors](https://github.com/sponsors/motom001).
+
+## Support
+
+laserlog is and remains free to use. If you would like to support development voluntarily, you can do so via [GitHub Sponsors](https://github.com/sponsors/motom001), once or monthly, with an amount of your choice. In the app, the note appears only in the workbench.
 
 ## Licence
 
