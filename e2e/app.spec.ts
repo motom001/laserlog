@@ -737,11 +737,25 @@ test.describe('on a first visit', () => {
     await page.getByRole('button', { name: 'Fertig' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Seen: it does not come again by itself; a survey shows as a sketch.
+    // Seen: it does not come again by itself; a survey shows as a sketch, and an empty
+    // sketch explains itself once.
     await page.goto('/#measure/survey');
     await expect(page.locator('#sketch')).toBeVisible();
     await expect(page.locator('#list-section')).toBeHidden();
+    const sketchTour = page.getByRole('dialog', { name: 'Den Raum zeichnen' });
+    await expect(sketchTour).toBeVisible();
+    await expect(sketchTour).toContainText('Rundgang: die Skizze');
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('dialog', { name: 'Mehr Platz' })).toBeVisible();
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Again from below the sketch.
+    await page.getByRole('button', { name: 'Skizze erklären' }).click();
+    await expect(sketchTour).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Again from the start page, without "Later"; Esc ends it.

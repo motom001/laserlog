@@ -1593,6 +1593,7 @@ function route() {
     void checkBluetooth();
   }
   else if (!probeAbort) $('probe-status').textContent = '';
+  if (!workbench && page === 'survey') maybeSketchTour();
 }
 // Crossing between one column at a time and side by side moves the project's surveys.
 let wasWide = measureColumns.wide();
@@ -1683,7 +1684,10 @@ for (const [id, on] of [['view-list', false], ['view-sketch', true]] as const) {
     state.surveyView = view;
     save();
     renderSurveyView();
-    if (on) sketchView.open();
+    if (on) {
+      sketchView.open();
+      maybeSketchTour();
+    }
   });
 }
 
@@ -1750,6 +1754,56 @@ function startTour(auto: boolean) {
     },
   );
 }
+// The sketch explains itself the first time an empty one opens (feedback from the first test:
+// the tour did not say how to get to the sketch and how to draw), once and skippable; again
+// with "Explain the sketch" below it.
+const SKETCH_TOUR_KEY = 'laserlog.sketchTour';
+function startSketchTour(auto: boolean) {
+  const step = (target: string, key: 'Draw' | 'Pieces' | 'Measure' | 'Full') => ({
+    target,
+    title: t(`skTour${key}Title`),
+    text: t(`skTour${key}Text`),
+    where: t(`skTour${key}Where`),
+  });
+  runTour(
+    [step('#sk-stage', 'Draw'), step('#sk-stage', 'Pieces'), step('#sk-what', 'Measure'), step('#sk-full', 'Full')],
+    {
+      heading: t('skTourHeading'),
+      step: (n, of) => t('tourStep', { n, count: of }),
+      next: t('tourNext'),
+      back: t('tourBack'),
+      done: t('tourDone'),
+      skip: t('tourSkip'),
+      skipTitle: t('tourSkipTitle'),
+      later: t('tourLater'),
+      laterTitle: t('tourLaterTitle'),
+      end: t('skTourEnd'),
+    },
+    auto,
+    (how) => {
+      try {
+        localStorage.setItem(SKETCH_TOUR_KEY, how);
+      } catch {
+        // without storage it may come again next time
+      }
+    },
+  );
+}
+function maybeSketchTour() {
+  setTimeout(() => {
+    let seen: string | null = 'seen';
+    try {
+      seen = localStorage.getItem(SKETCH_TOUR_KEY);
+    } catch {
+      // no storage: do not push it
+    }
+    if (seen === 'seen' || tourState() !== 'seen' || $('sketch').hidden || $('page-measure').hidden || state.surveyView !== 'sketch') return;
+    if (state.sketches[state.surveyId]) return;
+    startSketchTour(true);
+  }, 400);
+}
+$('sk-tour').addEventListener('click', () => startSketchTour(false));
+
 // #tour starts it from a link (start page, workbench, the help pages); the address goes back to where it was.
 function tourFromAddress(back = '#measure') {
   if (location.hash !== '#tour') return false;
