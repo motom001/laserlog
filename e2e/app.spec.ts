@@ -644,7 +644,7 @@ test.describe('on a first visit', () => {
 
     // Through every step to the sketch, which opens a survey on the way, then done.
     // Each click waits for the next step to show, so a step is never passed by.
-    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Die Skizze' }).isVisible()); i++) {
+    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Jedes Aufmaß als Skizze' }).isVisible()); i++) {
       const count = await page.locator('.tour__count').textContent();
       await page.getByRole('button', { name: 'Weiter' }).click();
       await expect(page.locator('.tour__count')).not.toHaveText(count ?? '');
