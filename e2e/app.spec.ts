@@ -611,3 +611,16 @@ test('measures a window in detail and opens the room in openPlan3D', async ({ pa
   expect(plan.windows).toHaveLength(1);
   expect(plan.windows[0].sillHeight).toBe(0.9);
 });
+
+test('says which version runs, with its commit linked on GitHub, also in the diagnostics report', async ({ page }) => {
+  await page.goto('/#workbench/about');
+  await expect(page.locator('#app-version')).toContainText(/Version vom \d+\. \S+ \d{4} um \d\d:\d\d Uhr/);
+  const commit = page.locator('#app-commit');
+  await expect(commit).toHaveText(/^[0-9a-f]{7}$/);
+  await expect(commit).toHaveAttribute('href', /^https:\/\/github\.com\/motom001\/laserlog\/commit\/[0-9a-f]{40}$/);
+  const short = await commit.textContent();
+  await page.goto('/#workbench/diagnostics');
+  await expect(page.locator('#diag-facts')).toContainText(`commit ${short}`);
+  const issue = new URL((await page.locator('#report-problem').getAttribute('href'))!);
+  expect(issue.searchParams.get('diagnostics')).toContain(`App:              laserlog 0.1.0, commit ${short} of `);
+});

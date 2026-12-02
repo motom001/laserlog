@@ -80,6 +80,8 @@ In the Workbench, the *Diagnostics* card has links under **Report a problem**:
 
 Both open a new GitHub issue with the diagnostics report already filled in. You only add brand, model, the values from the display and what happened. You can also press **Copy report** and paste the report anywhere.
 
+The report names the version of laserlog you use: its date and commit. You also find them under **Workbench → About laserlog**; the commit links to exactly that state of the code on GitHub.
+
 The report contains the browser, the device name, the services and the frames the laser sent. It contains **no** Bluetooth address, **no** serial number and **not** your measurements list. Please check it before you send it anyway.
 
 Without a GitHub account, use **Send by e-mail** in the Workbench: it opens your mail program with the report addressed to devices@laserlog.de.

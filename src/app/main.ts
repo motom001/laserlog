@@ -13,6 +13,7 @@ import {
   type LaserMeterStatus,
 } from '../laser';
 import { version } from '../../package.json';
+import { build, buildDate, buildForReport, commitUrl, shortCommit } from './build';
 import { describeBrowser, isAppleMobile, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
@@ -121,6 +122,7 @@ function applyTexts() {
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
+  renderVersion();
   $<HTMLAnchorElement>('way-help').href = `${docs}guide/`;
   $<HTMLAnchorElement>('start-guide').href = `${docs}guide/`;
   $<HTMLAnchorElement>('way-devices').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
@@ -560,12 +562,22 @@ function downloadCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** "Version of 2 December 2026, 19:30 · abc1234" under About laserlog, the commit linked to GitHub. */
+function renderVersion() {
+  const date = buildDate(build, locale());
+  $('app-version-text').textContent = date ? t('versionOf', { date }) : t('versionDev', { version });
+  $('app-commit-wrap').hidden = !build.commit;
+  const commit = $<HTMLAnchorElement>('app-commit');
+  commit.textContent = shortCommit(build);
+  if (build.commit) commit.href = commitUrl(build);
+}
+
 // ---------------------------------------------------------------------------
 // Diagnostics (Workbench)
 
 function environment(): Environment {
   return {
-    app: `laserlog ${version}`,
+    app: buildForReport(`laserlog ${version}`, build),
     userAgent: navigator.userAgent,
     secureContext: window.isSecureContext,
     webBluetooth: isWebBluetoothAvailable(),
@@ -590,6 +602,7 @@ function renderDiagnostics() {
   const yn = (v: boolean | null) => t(v === null ? 'unknown' : v ? 'yes' : 'no');
   const env = environment();
   const facts: [TextKey, string][] = [
+    ['diagVersion', env.app],
     ['diagBrowser', env.userAgent],
     ['diagSecure', yn(env.secureContext)],
     ['diagWebBluetooth', yn(env.webBluetooth)],

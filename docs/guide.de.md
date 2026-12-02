@@ -80,6 +80,8 @@ In der Werkbank stehen auf der Karte *Diagnose* unter **Problem melden** zwei Li
 
 Beide öffnen ein neues GitHub-Issue, in dem der Diagnose-Bericht schon steht. Du ergänzt nur Marke, Modell, die Werte vom Display und was passiert ist. Du kannst auch **Bericht kopieren** drücken und den Bericht irgendwo einfügen.
 
+Der Bericht nennt die Version von laserlog, die du nutzt: Datum und Commit. Beides steht auch unter **Werkbank → Über laserlog**; der Commit führt auf GitHub genau zu diesem Stand des Codes.
+
 Der Bericht enthält Browser, Gerätenamen, Dienste und die Rohdaten, die der Laser gesendet hat. Er enthält **keine** Bluetooth-Adresse, **keine** Seriennummer und **nicht** deine Messliste. Schau ihn trotzdem kurz an, bevor du ihn abschickst.
 
 Ohne GitHub-Konto nimm in der Werkbank **Per E-Mail senden**: Dein Mailprogramm öffnet sich mit dem Bericht an devices@laserlog.de.
