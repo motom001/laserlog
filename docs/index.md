@@ -29,4 +29,8 @@ Stuck? The [help](help.md) explains how laserlog works, how to start and what to
 - [Layout and interaction](concept/05-interaction.md): header bar, projects, sketches, workbench, export
 - [Decision log](concept/04-decision-log.md)
 
+## Support the project
+
+laserlog is and remains free. If you would like to support development voluntarily, you can do so via [GitHub Sponsors](https://github.com/sponsors/motom001), once or monthly, with an amount of your choice. In the app, the note appears only in the workbench.
+
 laserlog is not affiliated with Bosch, Leica or any other manufacturer. Brand names are only used to say which devices work.

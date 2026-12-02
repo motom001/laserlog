@@ -4,7 +4,7 @@ site_url: https://laserlog.de/docs/
 repo_url: https://github.com/motom001/laserlog
 repo_name: motom001/laserlog
 edit_uri: edit/main/docs/
-copyright: laserlog contributors · Apache-2.0 · not affiliated with any manufacturer
+copyright: laserlog contributors · Apache-2.0 · not affiliated with any manufacturer · <a href="https://github.com/sponsors/motom001">Support the project</a>
 
 theme:
   name: material
@@ -49,6 +49,7 @@ plugins:
           name: Deutsch
           build: true
           site_description: Kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth.
+          copyright: laserlog-Mitwirkende · Apache-2.0 · keine Verbindung zu Herstellern · <a href="https://github.com/sponsors/motom001">Projekt unterstützen</a>
           nav_translations:
             Home: Start
             Help: Hilfe
@@ -75,3 +76,12 @@ nav:
       - Devices: concept/03-devices.md
       - Layout and interaction: concept/05-interaction.md
       - Decision log: concept/04-decision-log.md
+
+extra:
+  social:
+    - icon: fontawesome/solid/heart
+      link: https://github.com/sponsors/motom001
+      name: Support the project (GitHub Sponsors)
+    - icon: fontawesome/brands/github
+      link: https://github.com/motom001/laserlog
+      name: Source code on GitHub
