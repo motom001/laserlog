@@ -68,6 +68,7 @@ test('has Measure and Workbench in the header bar, with display options and dele
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Werkbank' }).click();
   await expect(page.getByRole('heading', { name: 'Werkbank', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Deine Daten' }).click();
   await page.getByRole('button', { name: 'Alle Messungen löschen' }).click();
   await expect(page.getByText('Alle Messungen gelöscht.')).toBeVisible();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
@@ -101,6 +102,7 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_1887);
   await page.getByRole('link', { name: 'Werkbank' }).click();
+  await page.getByRole('link', { name: 'Geräte und Diagnose' }).click();
 
   const facts = page.locator('#diag-facts');
   await expect(facts).toContainText('Bluetooth eingeschaltet');
@@ -122,7 +124,7 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
 
 test('narrows down an unknown laser: lists its services and records what it sends', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/#workbench');
+  await page.goto('/#workbench/laser');
   await page.getByRole('button', { name: 'Eingrenzen' }).click();
   await expect(page.getByText('Aufnahme läuft')).toBeVisible();
   await expect(page.locator('#probe-steps li[aria-current="step"]')).toContainText('Messen und melden');
@@ -155,6 +157,70 @@ test('notices a new version and reloads under a fresh address', async ({ page })
 
   await page.getByRole('button', { name: 'Seite neu laden' }).click();
   await expect(page).toHaveURL(/\?v=next#workbench$/);
+});
+
+test('keeps projects and surveys in three columns, as in Ablago', async ({ page, isMobile }) => {
+  await page.goto('/');
+  await page.getByLabel('Länge', { exact: true }).fill('2,5');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+
+  // A second survey in the same project starts empty; the first keeps its value.
+  if (isMobile) await page.getByRole('link', { name: 'Projekt 1' }).click();
+  await page.getByRole('button', { name: '+ Aufmaß' }).click();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
+  await expect(page.getByText('Noch keine Messungen')).toBeVisible();
+  await page.getByRole('button', { name: 'Umbenennen' }).last().click();
+  await page.getByLabel('Name des Aufmaßes').fill('Obergeschoss');
+  await page.getByLabel('Name des Aufmaßes').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Obergeschoss', level: 2 })).toBeVisible();
+
+  if (isMobile) {
+    // One column at a time, with the way back at the top.
+    await page.getByRole('link', { name: 'Projekt 1' }).click();
+    await expect(page.getByRole('heading', { name: 'Obergeschoss', level: 2 })).toBeHidden();
+  }
+  await page.getByRole('link', { name: /^Aufmaß 1/ }).click();
+  await expect(page.locator('#live')).toHaveText('2,500 m');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('moves and collapses the columns with the grips', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'On a phone there is one column at a time, without grips.');
+  await page.goto('/');
+  const left = page.getByRole('separator', { name: 'Projekte einklappen' });
+  const width = async () => (await page.locator('#page-measure .column.left').boundingBox())!.width;
+  const before = await width();
+  await left.focus();
+  await page.keyboard.press('ArrowRight');
+  expect(await width()).toBe(before + 20);
+  await page.keyboard.press('Home');
+  expect(await width()).toBe(before);
+
+  // Dragging changes the width, a short click collapses; the tab opens the column again.
+  const box = (await left.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await width()).toBe(before + 60);
+  await left.click();
+  await expect(page.getByRole('button', { name: 'Projekte aufklappen' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Projekte' })).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Projekte aufklappen' }).click();
+  await expect(page.getByRole('heading', { name: 'Projekte' })).toBeVisible();
+
+  // The survey on the right collapses into a tab with its name and opens again with a new survey.
+  await page.getByRole('separator', { name: 'Aufmaß einklappen' }).click();
+  await expect(page.getByRole('button', { name: 'Aufmaß „Aufmaß 1“ aufklappen' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Aufmaß' }).click();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
 });
 
 test('shows a lost laser as a red banner below the header bar, in German, with Connect again', async ({ page }) => {

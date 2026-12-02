@@ -59,7 +59,7 @@
       <button id="update-reload" class="small" type="button" data-t="updateReload"></button>
     </div>
     <div id="laser-problem" class="banner banner--problem" role="alert" hidden>
-      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench" data-t="problemDetails"></a></p>
+      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench/laser" data-t="problemDetails"></a></p>
       <span class="banner__buttons">
         <button id="laser-reconnect" class="small" type="button" data-t="reconnect"></button>
         <button id="laser-problem-ok" class="small" type="button" data-t="ok"></button>
@@ -67,114 +67,174 @@
     </div>
   </div>
 
-  <main id="page-measure">
+  <!--
+    Measure and Workbench in three columns, as in Ablago (src/app/columns.ts):
+    grips between the columns to move and collapse them; on a phone one column
+    at a time, chosen by data-level, with a way back at the top.
+  -->
+  <main id="page-measure" data-level="survey">
     <h1 class="visually-hidden" data-t="areaMeasure"></h1>
-    <section class="card" aria-labelledby="live-label">
-      <h2 id="live-label" data-t="laser"></h2>
-      <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
-      <p id="unsupported" class="note" hidden data-t="unsupported"></p>
-      <output id="live" class="live" aria-live="polite"></output>
+    <nav class="column left" aria-labelledby="projects-title">
+      <h2 id="projects-title" class="column-title" data-t="projects"></h2>
+      <ul id="project-list" class="views"></ul>
       <div class="buttons">
-        <button id="connect" class="primary" type="button" data-t="connect"></button>
-        <button id="measure" class="primary" type="button" data-t="measure" hidden></button>
-        <button id="disconnect" type="button" data-t="disconnect" hidden></button>
+        <button id="add-project" class="create" type="button" data-t="addProject"></button>
       </div>
-      <details id="pairhint">
-        <summary data-t="pairHintTitle"></summary>
-        <p data-t="pairHint"></p>
-      </details>
-    </section>
-
-    <section class="card">
-      <label for="room" data-t="room"></label>
-      <input id="room" list="rooms" autocomplete="off" enterkeyhint="done">
-      <datalist id="rooms"></datalist>
-      <details id="manual">
-        <summary data-t="manualTitle"></summary>
-        <form id="manual-form" class="inline" novalidate>
-          <label for="manual-value" data-t="manualLabel"></label>
-          <div class="inline__row">
-            <input id="manual-value" inputmode="decimal" autocomplete="off" aria-describedby="manual-hint manual-error">
-            <button type="submit" data-t="add"></button>
-          </div>
-          <p id="manual-hint" class="hint" data-t="manualPlaceholder"></p>
-          <p id="manual-error" class="problem" hidden></p>
-        </form>
-      </details>
-    </section>
-
-    <section aria-labelledby="list-title">
-      <div class="list-head">
-        <h2 id="list-title" data-t="listTitle"></h2>
-        <p id="list-status" class="result" role="status">
-          <span id="list-status-text"></span>
-          <button id="undo" class="small" type="button" hidden data-t="undo"></button>
-        </p>
+    </nav>
+    <section class="column middle" aria-labelledby="project-title">
+      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
+      <div class="column-head">
+        <h2 id="project-title"></h2>
+        <button id="rename-project" class="small" type="button" data-t="rename" aria-describedby="project-title"></button>
       </div>
-      <p id="empty" class="empty" data-t="empty"></p>
-      <div id="list"></div>
+      <form id="project-name-form" class="rename" hidden>
+        <label for="project-name" data-t="projectName"></label>
+        <div class="inline__row">
+          <input id="project-name" autocomplete="off" enterkeyhint="done">
+          <button type="submit" data-t="renameDone"></button>
+        </div>
+      </form>
+      <ul id="survey-list" class="entries" aria-labelledby="project-title"></ul>
+      <div class="buttons">
+        <button id="add-survey" class="create" type="button" data-t="addSurvey"></button>
+      </div>
+    </section>
+    <section class="column right" aria-labelledby="survey-title">
+      <a id="back-surveys" class="back" href="#measure"><span class="back-arrow" aria-hidden="true">‹</span> <span id="back-surveys-text"></span></a>
+      <div class="column-head">
+        <h2 id="survey-title"></h2>
+        <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
+      </div>
+      <form id="survey-name-form" class="rename" hidden>
+        <label for="survey-name" data-t="surveyName"></label>
+        <div class="inline__row">
+          <input id="survey-name" autocomplete="off" enterkeyhint="done">
+          <button type="submit" data-t="renameDone"></button>
+        </div>
+      </form>
+      <section class="card" aria-labelledby="live-label">
+        <h2 id="live-label" data-t="laser"></h2>
+        <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
+        <p id="unsupported" class="note" hidden data-t="unsupported"></p>
+        <output id="live" class="live" aria-live="polite"></output>
+        <div class="buttons">
+          <button id="connect" class="primary" type="button" data-t="connect"></button>
+          <button id="measure" class="primary" type="button" data-t="measure" hidden></button>
+          <button id="disconnect" type="button" data-t="disconnect" hidden></button>
+        </div>
+        <details id="pairhint">
+          <summary data-t="pairHintTitle"></summary>
+          <p data-t="pairHint"></p>
+        </details>
+      </section>
+
+      <section class="card">
+        <label for="room" data-t="room"></label>
+        <input id="room" list="rooms" autocomplete="off" enterkeyhint="done">
+        <datalist id="rooms"></datalist>
+        <details id="manual">
+          <summary data-t="manualTitle"></summary>
+          <form id="manual-form" class="inline" novalidate>
+            <label for="manual-value" data-t="manualLabel"></label>
+            <div class="inline__row">
+              <input id="manual-value" inputmode="decimal" autocomplete="off" aria-describedby="manual-hint manual-error">
+              <button type="submit" data-t="add"></button>
+            </div>
+            <p id="manual-hint" class="hint" data-t="manualPlaceholder"></p>
+            <p id="manual-error" class="problem" hidden></p>
+          </form>
+        </details>
+      </section>
+
+      <section aria-labelledby="list-title">
+        <div class="list-head">
+          <h2 id="list-title" data-t="listTitle"></h2>
+          <p id="list-status" class="result" role="status">
+            <span id="list-status-text"></span>
+            <button id="undo" class="small" type="button" hidden data-t="undo"></button>
+          </p>
+        </div>
+        <p id="empty" class="empty" data-t="empty"></p>
+        <div id="list"></div>
+      </section>
     </section>
   </main>
 
-  <main id="page-workbench" hidden>
-    <h1 data-t="areaWorkbench"></h1>
-    <section class="card">
-      <h2 data-t="devicesTitle"></h2>
-      <p data-t="worksWith"></p>
-      <p><a id="devices-link" href="./docs/concept/03-devices/" data-t="devicesLink"></a></p>
-    </section>
-    <section class="card" aria-labelledby="diag-title">
-      <h2 id="diag-title" data-t="diagTitle"></h2>
-      <p class="hint" data-t="diagIntro"></p>
-      <dl id="diag-facts" class="facts"></dl>
-      <h3 id="diag-log-title" class="subhead" data-t="diagLog"></h3>
-      <pre id="diag-log" class="log" role="region" tabindex="0" aria-labelledby="diag-log-title"></pre>
-      <div class="buttons">
-        <button id="diag-copy" type="button" data-t="diagCopy"></button>
-      </div>
-      <p class="result" role="status"><span id="diag-status"></span></p>
-
-      <h3 class="subhead" data-t="probeTitle"></h3>
-      <p data-t="probeIntro"></p>
-      <ol id="probe-steps" class="steps">
-        <li><strong data-t="probeStep1Title"></strong> <span data-t="probeStep1"></span></li>
-        <li><strong data-t="probeStep2Title"></strong> <span data-t="probeStep2"></span></li>
-        <li><strong data-t="probeStep3Title"></strong> <span data-t="probeStep3"></span></li>
-        <li><strong data-t="probeStep4Title"></strong> <span data-t="probeStep4"></span></li>
-        <li><strong data-t="probeStep5Title"></strong> <span data-t="probeStep5"></span></li>
-        <li><strong data-t="probeStep6Title"></strong> <span data-t="probeStep6"></span></li>
-      </ol>
-      <div class="buttons">
-        <button id="probe" type="button" data-t="probeStart"></button>
-        <button id="probe-stop" type="button" data-t="probeStop" hidden></button>
-      </div>
-      <p class="result" role="status"><span id="probe-status"></span></p>
-
-      <h3 class="subhead" data-t="reportTitle"></h3>
-      <p data-t="reportIntro"></p>
-      <ul class="links">
-        <li><a id="report-device" href="https://github.com/motom001/laserlog/issues/new?template=2-device.yml" data-t="reportDevice"></a></li>
-        <li><a id="report-problem" href="https://github.com/motom001/laserlog/issues/new?template=3-problem.yml" data-t="reportProblem"></a></li>
-        <li id="report-mail-item" hidden><a id="report-mail" href="mailto:" data-t="reportMail"></a></li>
+  <main id="page-workbench" data-level="page" hidden>
+    <nav class="column left" aria-labelledby="workbench-title">
+      <h1 id="workbench-title" class="column-title" data-t="areaWorkbench"></h1>
+      <ul class="views">
+        <li><a class="view" href="#workbench/laser" data-area="laser"><span data-t="wbLaser"></span></a></li>
+        <li><a class="view" href="#workbench/data" data-area="data"><span data-t="dataTitle"></span></a></li>
+        <li><a class="view" href="#workbench/about" data-area="about"><span data-t="aboutTitle"></span></a></li>
       </ul>
-      <p class="hint"><span data-t="diagPrivacy"></span> <a id="diag-help" href="./docs/help/#report-a-problem" data-t="diagHelp"></a></p>
-    </section>
-    <section class="card">
-      <h2 data-t="dataTitle"></h2>
-      <p data-t="privacy"></p>
-      <div class="buttons">
-        <button id="clear" type="button" data-t="clearAll"></button>
+    </nav>
+    <div class="column right">
+      <a class="back" href="#workbench"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="areaWorkbench"></span></a>
+      <div id="wb-laser" class="wb-area">
+      <section class="card">
+        <h2 data-t="devicesTitle"></h2>
+        <p data-t="worksWith"></p>
+        <p><a id="devices-link" href="./docs/concept/03-devices/" data-t="devicesLink"></a></p>
+      </section>
+      <section class="card" aria-labelledby="diag-title">
+        <h2 id="diag-title" data-t="diagTitle"></h2>
+        <p class="hint" data-t="diagIntro"></p>
+        <dl id="diag-facts" class="facts"></dl>
+        <h3 id="diag-log-title" class="subhead" data-t="diagLog"></h3>
+        <pre id="diag-log" class="log" role="region" tabindex="0" aria-labelledby="diag-log-title"></pre>
+        <div class="buttons">
+          <button id="diag-copy" type="button" data-t="diagCopy"></button>
+        </div>
+        <p class="result" role="status"><span id="diag-status"></span></p>
+
+        <h3 class="subhead" data-t="probeTitle"></h3>
+        <p data-t="probeIntro"></p>
+        <ol id="probe-steps" class="steps">
+          <li><strong data-t="probeStep1Title"></strong> <span data-t="probeStep1"></span></li>
+          <li><strong data-t="probeStep2Title"></strong> <span data-t="probeStep2"></span></li>
+          <li><strong data-t="probeStep3Title"></strong> <span data-t="probeStep3"></span></li>
+          <li><strong data-t="probeStep4Title"></strong> <span data-t="probeStep4"></span></li>
+          <li><strong data-t="probeStep5Title"></strong> <span data-t="probeStep5"></span></li>
+          <li><strong data-t="probeStep6Title"></strong> <span data-t="probeStep6"></span></li>
+        </ol>
+        <div class="buttons">
+          <button id="probe" type="button" data-t="probeStart"></button>
+          <button id="probe-stop" type="button" data-t="probeStop" hidden></button>
+        </div>
+        <p class="result" role="status"><span id="probe-status"></span></p>
+
+        <h3 class="subhead" data-t="reportTitle"></h3>
+        <p data-t="reportIntro"></p>
+        <ul class="links">
+          <li><a id="report-device" href="https://github.com/motom001/laserlog/issues/new?template=2-device.yml" data-t="reportDevice"></a></li>
+          <li><a id="report-problem" href="https://github.com/motom001/laserlog/issues/new?template=3-problem.yml" data-t="reportProblem"></a></li>
+          <li id="report-mail-item" hidden><a id="report-mail" href="mailto:" data-t="reportMail"></a></li>
+        </ul>
+        <p class="hint"><span data-t="diagPrivacy"></span> <a id="diag-help" href="./docs/help/#report-a-problem" data-t="diagHelp"></a></p>
+      </section>
       </div>
-      <p id="clear-status" class="result" role="status">
-        <span id="clear-status-text"></span>
-        <button id="clear-undo" class="small" type="button" hidden data-t="undo"></button>
-      </p>
-    </section>
-    <section class="card">
-      <h2 data-t="aboutTitle"></h2>
-      <p><a id="about" href="./docs/" data-t="about"></a></p>
-      <p><a href="https://github.com/motom001/laserlog" data-t="source"></a> · Apache-2.0</p>
-    </section>
+      <div id="wb-data" class="wb-area">
+      <section class="card">
+        <h2 data-t="dataTitle"></h2>
+        <p data-t="privacy"></p>
+        <div class="buttons">
+          <button id="clear" type="button" data-t="clearAll"></button>
+        </div>
+        <p id="clear-status" class="result" role="status">
+          <span id="clear-status-text"></span>
+          <button id="clear-undo" class="small" type="button" hidden data-t="undo"></button>
+        </p>
+      </section>
+      </div>
+      <div id="wb-about" class="wb-area">
+      <section class="card">
+        <h2 data-t="aboutTitle"></h2>
+        <p><a id="about" href="./docs/" data-t="about"></a></p>
+        <p><a href="https://github.com/motom001/laserlog" data-t="source"></a> · Apache-2.0</p>
+      </section>
+      </div>
+    </div>
   </main>
 
   <aside id="calc" class="calc" hidden aria-live="polite">
