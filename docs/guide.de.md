@@ -45,7 +45,7 @@ Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] bere
 Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.
 
 1. **Browser:** Nimm Chrome oder Edge. In der **Werkbank** zeigt die Karte *Diagnose*, ob *Web Bluetooth* verfügbar und Bluetooth eingeschaltet ist.
-2. **Android: Chrome darf suchen:** Zeigt Chrome beim Koppeln „Chrome benötigt die Berechtigung, nach Geräten in der Nähe zu suchen“, tipp dort auf *Berechtigungen aktualisieren* und erlaube **Geräte in der Nähe** (bei älterem Android heißt das **Standort**). Dauerhaft geht es unter *Einstellungen → Apps → Chrome → Berechtigungen*. Außerdem muss Bluetooth am Tablet oder Handy eingeschaltet sein.
+2. **Android: Chrome darf suchen:** Zeigt Chrome beim Koppeln „Chrome benötigt die Berechtigung, nach Geräten in der Nähe zu suchen“, tipp dort auf *Berechtigungen aktualisieren* und erlaube **Geräte in der Nähe** (bei älterem Android heißt das **Standort**). Dauerhaft geht es unter *Einstellungen → Apps → Chrome → Berechtigungen*. Außerdem muss Bluetooth am Tablet oder Handy eingeschaltet sein. Danach erscheint der Laser unter Android oft ohne Namen als *Unbekanntes oder nicht unterstütztes Gerät*. Die Liste zeigt nur Geräte, die zu einem unterstützten Laser passen; wähl ihn aus und tipp auf *Koppeln*.
 3. **Laser frei:** Schließ die Hersteller-App auf allen Handys und Tablets in der Nähe. Ein Laser nimmt nur eine Verbindung gleichzeitig an.
 4. **Bluetooth am Laser:** Viele Laser schalten Bluetooth nach einer Weile ab. Schalte es direkt vor dem Verbinden wieder ein.
 5. **Nicht im System gekoppelt:** Ist der Laser in den Systemeinstellungen gekoppelt, entferne ihn dort und versuche es erneut.
