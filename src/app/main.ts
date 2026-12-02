@@ -220,6 +220,20 @@ function renderStatus() {
   $<HTMLButtonElement>('measure').disabled = status !== 'connected';
   $<HTMLButtonElement>('disconnect').hidden = !live;
   if (status === 'unsupported') ($('manual') as HTMLDetailsElement).open = true;
+  // The laser entry on the left: what a press does as its name, the state as a dot and in words.
+  const connected = status === 'connected';
+  $('laser-entry-name').textContent = connected ? name : live || busy || status === 'unsupported' ? t('laser') : t('connect');
+  $('laser-entry-state').textContent = status === 'unsupported' ? t('statusUnsupported') : texts[status];
+  // A problem (e.g. the laser was lost) shows red until it is dealt with, as the banner does.
+  $('laser-entry-dot').dataset.state = problem && !connected ? 'error' : status;
+  const entry = $<HTMLButtonElement>('laser-entry');
+  entry.disabled = busy;
+  if (live) entry.setAttribute('aria-expanded', String(!$('laser-panel').hidden));
+  else {
+    entry.removeAttribute('aria-expanded');
+    $('laser-panel').hidden = true;
+  }
+  if ($('laser-announce').textContent !== texts[status]) $('laser-announce').textContent = texts[status];
   renderDiagnostics();
 }
 
@@ -239,6 +253,7 @@ function problemOf(e: unknown, fallback: Problem): Problem {
 function showProblem(p: Problem | null) {
   problem = p;
   renderProblem();
+  renderStatus();
 }
 
 function renderProblem() {
@@ -641,6 +656,17 @@ $('probe-stop').addEventListener('click', () => probeAbort?.abort());
 $('diag-copy').addEventListener('click', () => void copyReport());
 
 $('connect').addEventListener('click', () => void connect());
+$('laser-entry').addEventListener('click', () => {
+  if (status === 'unsupported') location.hash = '#workbench/laser';
+  else if (status === 'connected' || status === 'reconnecting') {
+    $('laser-panel').hidden = !$('laser-panel').hidden;
+    renderStatus();
+  } else void connect();
+});
+$('laser-entry-disconnect').addEventListener('click', () => {
+  $<HTMLButtonElement>('disconnect').click();
+  $('laser-entry').focus();
+});
 $('disconnect').addEventListener('click', () => {
   void connection?.disconnect();
   void wakeLock?.release().catch(() => undefined);
