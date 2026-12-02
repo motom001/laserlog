@@ -303,3 +303,18 @@ describe('stored and exported', () => {
     expect(centreLine(s)).toHaveLength(4);
   });
 });
+
+describe('measuring a check again', () => {
+  it('keeps the plan and only shows the new deviation', () => {
+    let s = room();
+    s = record(s, key.wall(0), 4.2);
+    s = record(s, key.wall(1), 3.1);
+    const before = structuredClone(s.corners);
+    s = record(s, key.wall(2), 4.21);
+    s = record(s, key.wall(2), 4.5);
+    expect(s.corners).toEqual(before);
+    const r2 = review(s);
+    expect(r2.measures.find((m) => m.key === key.wall(2))!.state).toBe('conflict');
+    expect(r2.measures.find((m) => m.key === key.wall(0))!.state).toBe('measured');
+  });
+});

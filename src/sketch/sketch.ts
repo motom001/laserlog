@@ -367,7 +367,11 @@ export function record(s0: Sketch, k: string, value: number, t: Tolerance = DEFA
   const p = parseKey(k);
   if (!p || !(value > 0) || !Number.isFinite(value)) return s0;
   if ((p.kind === 'wall' || p.kind === 'rest') && p.index! >= s0.corners.length) return s0;
-  const was = review(s0, t).measures.find((m) => m.key === k)?.state;
+  // Whether it follows from the others: judged without its own earlier value, so measuring a check again stays a check.
+  const without = clone(s0);
+  if (p.kind === 'wall') without.walls[p.index!] = null;
+  if (p.kind === 'rest') delete without.rests[p.index!];
+  const was = review(without, t).measures.find((m) => m.key === k)?.state;
   const s = clone(s0);
   s.later = s.later.filter((x) => x !== k);
   if (p.kind === 'wall') {
