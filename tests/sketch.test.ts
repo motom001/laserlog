@@ -22,6 +22,9 @@ import {
   sanitizeSketch,
   setLintel,
   toHandoff,
+  openPlanLink,
+  openPlanFileName,
+  sortedJson,
   wallLength,
   type Point,
   type Sketch,
@@ -316,5 +319,22 @@ describe('measuring a check again', () => {
     const r2 = review(s);
     expect(r2.measures.find((m) => m.key === key.wall(2))!.state).toBe('conflict');
     expect(r2.measures.find((m) => m.key === key.wall(0))!.state).toBe('measured');
+  });
+});
+
+describe('opening in openPlan3D', () => {
+  it('builds a link openPlan3D can read back', async () => {
+    const plan = toHandoff(room(), 'Küche');
+    const link = (await openPlanLink(plan))!;
+    expect(link.startsWith('https://app.openplan3d.com/#/import/v1/')).toBe(true);
+    const payload = link.split('/import/v1/')[1]!;
+    const bytes = Uint8Array.from(atob(payload.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    const json = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    expect(json).toBe(sortedJson(plan));
+    expect(JSON.parse(json).walls).toHaveLength(4);
+  });
+  it('names the file as openPlan3D does', () => {
+    expect(openPlanFileName('Küche 1')).toBe('K-che-1-openplan3d.json');
+    expect(openPlanFileName('')).toBe('plan-openplan3d.json');
   });
 });

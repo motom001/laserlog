@@ -154,6 +154,12 @@
           <button type="submit" data-t="renameDone"></button>
         </div>
       </form>
+      <!-- A survey as a list of measurements or as a room sketch (src/app/sketchview.ts). -->
+      <div id="view-switch" class="view-switch" role="group" aria-labelledby="view-label">
+        <span id="view-label" class="view-switch__label" data-t="viewLabel"></span>
+        <button id="view-list" type="button" aria-pressed="true" data-t="viewList"></button>
+        <button id="view-sketch" type="button" aria-pressed="false" data-t="viewSketch"></button>
+      </div>
       <section class="card" aria-labelledby="live-label">
         <h2 id="live-label" data-t="laser"></h2>
         <p class="status-row only-narrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="status"></span></p>
@@ -181,7 +187,7 @@
         </details>
       </section>
 
-      <section class="card">
+      <section id="entry-card" class="card">
         <label for="room" data-t="room"></label>
         <input id="room" list="rooms" autocomplete="off" enterkeyhint="done">
         <datalist id="rooms"></datalist>
@@ -199,7 +205,88 @@
         </details>
       </section>
 
-      <section aria-labelledby="list-title">
+      <!-- The room sketch: draw, drag doors and windows onto walls, measure value by value, check. -->
+      <section id="sketch" class="sketch" aria-labelledby="sk-title" hidden>
+        <h2 id="sk-title" class="visually-hidden" data-t="viewSketch"></h2>
+        <p id="sk-problem" class="sk-problem" role="status" hidden></p>
+        <div id="sk-stage" class="sk-stage">
+          <svg id="sk-svg" class="sk-svg" role="group" aria-labelledby="sk-canvas-label"></svg>
+          <span id="sk-canvas-label" class="visually-hidden" data-t="skCanvas"></span>
+          <div id="sk-tools" class="sk-tools" role="group" aria-labelledby="sk-tools-label" hidden>
+            <span id="sk-tools-label" class="sk-tools__label" data-t="skPieces"></span>
+            <div class="sk-pieces">
+              <button id="sk-door" class="sk-piece" type="button" data-kind="door"><span class="sk-piece__grip" aria-hidden="true">⋮⋮</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21H21" stroke="currentColor" stroke-width="3"/><path d="M5 21V5" stroke="currentColor" stroke-width="2"/><path d="M5 5A16 16 0 0 1 21 21" fill="none" stroke="currentColor" stroke-dasharray="3 2"/></svg><span data-t="skDoor"></span></button>
+              <button id="sk-window" class="sk-piece" type="button" data-kind="window"><span class="sk-piece__grip" aria-hidden="true">⋮⋮</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 12H22" stroke="currentColor" stroke-width="1.5"/></svg><span data-t="skWindow"></span></button>
+            </div>
+          </div>
+          <div id="sk-zoom" class="sk-zoom" role="group" aria-labelledby="sk-zoom-label" hidden>
+            <span id="sk-zoom-label" class="visually-hidden" data-t="skZoom"></span>
+            <button id="sk-zoom-out" type="button">−</button>
+            <button id="sk-all" type="button" data-t="skShowAll"></button>
+            <button id="sk-zoom-in" type="button">+</button>
+          </div>
+          <p id="sk-hint" class="sk-hint" data-t="skStart"></p>
+          <p id="sk-toast" class="sk-toast" role="status"></p>
+          <!-- A window or door measured in detail: its view from the front and its values. -->
+          <div id="sk-detail" class="sk-detail" role="group" aria-labelledby="sk-detail-title" hidden>
+            <div class="sk-detail__head">
+              <h3 id="sk-detail-title"></h3>
+              <button id="sk-detail-close" type="button" data-t="skBackToSketch"></button>
+            </div>
+            <svg id="sk-elevation" class="sk-elevation" role="img" aria-labelledby="sk-elevation-label"></svg>
+            <span id="sk-elevation-label" class="visually-hidden"></span>
+            <div id="sk-lintel-box" hidden>
+              <p id="sk-lintel-label" class="sk-detail__group" data-t="lintel"></p>
+              <div id="sk-lintel" class="view-switch" role="group" aria-labelledby="sk-lintel-label">
+                <button type="button" data-lintel="straight" data-t="lintelStraight"></button>
+                <button type="button" data-lintel="segmental" data-t="lintelSegmental"></button>
+                <button type="button" data-lintel="round" data-t="lintelRound"></button>
+              </div>
+            </div>
+            <div id="sk-detail-rows"></div>
+          </div>
+        </div>
+        <p id="sk-facts" class="sk-facts" hidden></p>
+        <div class="sk-panel">
+          <div class="sk-row sk-row--what">
+            <p id="sk-what" class="sk-what" aria-live="polite"></p>
+            <button id="sk-cant" class="sk-quiet" type="button" aria-expanded="false" aria-controls="sk-helps" data-t="skCant" hidden></button>
+          </div>
+          <div id="sk-oprow" class="sk-row" hidden>
+            <button id="sk-detail-open" type="button"></button>
+            <button id="sk-remove" type="button"></button>
+          </div>
+          <div id="sk-helps" class="sk-helps" hidden></div>
+          <div id="sk-mode" class="sk-mode" aria-live="polite" hidden>
+            <p id="sk-mode-text"></p>
+            <div class="sk-row">
+              <button id="sk-sum" type="button" data-t="skTakeSum"></button>
+              <button id="sk-stop" type="button" data-t="skCancel"></button>
+            </div>
+          </div>
+          <form id="sk-form" class="sk-row" novalidate>
+            <label id="sk-value-label" for="sk-value" class="visually-hidden"></label>
+            <input id="sk-value" class="sk-value" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+            <button id="sk-take" type="submit" data-t="skTake"></button>
+            <button id="sk-measure" class="primary sk-main" type="button" data-t="measure"></button>
+          </form>
+          <div class="sk-row">
+            <button id="sk-example" type="button" data-t="skExample"></button>
+            <button id="sk-undo" type="button" data-t="undo"></button>
+            <button id="sk-redraw" type="button" data-t="skRedraw"></button>
+          </div>
+          <!-- On to openPlan3D (handoff format v1): by link, nothing uploaded, or as a file. -->
+          <div id="sk-share" class="sk-share" hidden>
+            <div class="sk-row">
+              <a id="sk-openplan" href="https://app.openplan3d.com/" target="_blank" rel="noopener" data-t="skOpenPlan"></a>
+              <button id="sk-openplan-file" type="button" data-t="skOpenPlanFile"></button>
+            </div>
+            <p class="hint" data-t="skOpenPlanHint"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="list-section" aria-labelledby="list-title">
         <div class="list-head">
           <h2 id="list-title" data-t="listTitle"></h2>
           <p id="list-status" class="result" role="status">
@@ -301,6 +388,25 @@
             <h3 class="subhead" id="text-size-label" data-t="textSize"></h3>
             <div role="group" aria-labelledby="text-size-label" id="text-size-options" class="choices"></div>
           </div>
+        </div>
+      </section>
+      <!-- How strictly a sketch is checked (src/sketch: judge, allowed). -->
+      <section class="card" aria-labelledby="check-title">
+        <h2 id="check-title" data-t="checkTitle"></h2>
+        <label for="check-tolerance" data-t="checkTolerance"></label>
+        <select id="check-tolerance"></select>
+        <div class="switch-row">
+          <button id="check-grow" class="switch" type="button" role="switch" aria-checked="true">
+            <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+            <span data-t="checkGrow"></span>
+          </button>
+        </div>
+        <p class="hint" data-t="checkExplain"></p>
+        <div class="switch-row">
+          <button id="check-checks" class="switch" type="button" role="switch" aria-checked="true">
+            <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+            <span data-t="checkChecks"></span>
+          </button>
         </div>
       </section>
       </div>

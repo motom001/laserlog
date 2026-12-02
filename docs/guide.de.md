@@ -22,6 +22,21 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 5. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 6. **Import und Export** kopiert die Liste als Tabelle oder lädt eine CSV-Datei herunter.
 
+## Raum skizzieren
+
+Im Aufmaß macht **Zeigen als: Skizze** aus der Liste einen Grundriss.
+
+1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
+2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück).
+3. **Wert für Wert messen.** Einen Wert antippen, dann mit dem Laser messen oder eintippen. laserlog geht zum nächsten offenen Wert, rund um den Raum, und zoomt dorthin. **Alles zeigen** zeigt wieder den ganzen Raum. Zwei Finger oder das Mausrad zoomen, ein Finger auf freier Fläche schiebt.
+4. **Komme nicht ran?** neben dem gewählten Wert bietet die Wege, die passen: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
+5. **Prüfen.** Sind alle offenen Werte da, führt laserlog durch die berechneten als Kontrollmaße. Ein Kontrollmaß verschiebt nichts, es zeigt die Abweichung: in der Toleranz gelb (±), darüber rot (!), mit der Abweichung in cm über dem Grundriss. Die Toleranz stellst du in der **Werkbank** unter *Einstellungen*, *Skizzen prüfen* ein.
+
+6. **Fenster und Türen genauer:** antippen, dann **… genauer messen**. Es zeigt sich von vorn, mit Leibung, Rahmen und Glas in Breite und Höhe, Brüstungshöhe, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett; bei einer Tür Leibung, Zarge außen, lichtes Innenmaß und Wandstärke. Der gewählte Wert leuchtet in der Ansicht auf. Ist das Glas nicht kleiner als der Rahmen oder der Rahmen nicht kleiner als die Leibung, wird es rot.
+7. **Weiter in openPlan3D:** **In openPlan3D öffnen** nimmt den Raum mit, um in 2D und 3D weiterzuplanen. Der Raum steckt nur im Link, nichts wird hochgeladen. **Als openPlan3D-Datei sichern** gibt dasselbe als Datei. Die ganze Skizze mit allen Werten steckt in der laserlog-Datei (Werkbank, *Deine Daten*).
+
+Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
+
 ## Der Laser wird nicht gefunden
 
 Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.

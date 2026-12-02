@@ -22,6 +22,21 @@ The price for this: Bluetooth from a web page only works in **Chrome or Edge** (
 5. Tick two values for area and perimeter, three for volume.
 6. **Import and export** copies the list as a table or downloads a CSV file.
 
+## Sketch a room
+
+In a survey, **Show as: Sketch** turns the list into a floor plan.
+
+1. **Draw roughly.** Once round the room with a finger or the mouse. laserlog finds the corners, makes nearly square corners square and closes the room. Walls drawn clearly slanted stay slanted. **Draw an example** shows how it works.
+2. **Doors and windows:** drag them from *Drag onto a wall* onto a wall. The wall lights up and the opening shows in place while you drag. A tap puts it on the chosen wall. Afterwards slide it along the wall; tap it to remove it (Undo brings it back).
+3. **Measure value by value.** Tap a value, then measure with the laser or type it in. laserlog goes on to the next open value, round the room, and zooms there. **Show all** shows the whole room again. Two fingers or the mouse wheel zoom, one finger on an empty spot moves the plan.
+4. **Can't reach it?** next to the chosen value offers the ways that fit: measure in parts, across the diagonal, the opposite wall, indirectly (Pythagoras), or estimate it for now.
+5. **Check.** When every open value is there, laserlog leads you through the calculated ones as checks. A check does not move the plan; it shows the deviation: within the tolerance yellow (±), beyond it red (!), with the deviation in cm above the plan. Set the tolerance in the **Workbench** under *Settings*, *Checking sketches*.
+
+6. **Windows and doors in detail:** tap one, then **Measure … in detail**. It shows from the front, with reveal, frame and glass in width and height, sill height, lintel (straight, segmental or round arch), reveal depth and window board; for a door the reveal, the frame outside, the clear opening and the wall thickness. The chosen value lights up in the view. Glass not smaller than the frame, or a frame not smaller than the reveal, turns red.
+7. **On to openPlan3D:** **Open in openPlan3D** takes the room there to plan on in 2D and 3D. The room travels in the link only; nothing is uploaded. **Save as openPlan3D file** gives the same as a file. The full sketch with every value is in the laserlog file (Workbench, *Your data*).
+
+States of a value: ✓ measured · ≈ estimated from the sketch · [ ] calculated · ± measured, small deviation · ! does not fit.
+
 ## The laser is not found
 
 Go through these steps one after another. Each one rules out a cause.

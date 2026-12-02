@@ -12,6 +12,7 @@ import {
   type Survey,
   type Unit,
 } from './model';
+import { DEFAULT_TOLERANCE, sanitizeSketch, type Sketch, type Tolerance } from '../sketch';
 
 /** Display choices as in Ablago: appearance and text size. */
 export const THEMES = ['auto', 'light', 'dark', 'contrast'] as const;
@@ -52,6 +53,14 @@ export interface Saved {
   /** Connect a known laser by itself where the browser allows it. */
   autoConnect: boolean;
   profile: Profile;
+  /** Room sketches by survey id (src/sketch; openPlan3D's handoff format on export). */
+  sketches: Record<string, Sketch>;
+  /** A survey shows its sketch rather than its list. */
+  sketchView: boolean;
+  /** Deviation that still counts as measuring inaccuracy when checking a sketch. */
+  tolerance: Tolerance;
+  /** After the open measures, guidance also leads to the calculated ones as checks. */
+  checks: boolean;
 }
 
 export const EMPTY: Saved = {
@@ -67,6 +76,10 @@ export const EMPTY: Saved = {
   devices: [],
   autoConnect: false,
   profile: { title: '', logo: '' },
+  sketches: {},
+  sketchView: false,
+  tolerance: { ...DEFAULT_TOLERANCE },
+  checks: true,
 };
 
 /** Largest logo kept (as data: URL); local storage holds about 5 MB in all. */
@@ -100,6 +113,27 @@ function sanitizeProfile(raw: unknown): Profile {
   return { title: str(o.title).slice(0, 200), logo: safeLogo(o.logo) };
 }
 
+/** The tolerances on offer (metres) and the growth with length. */
+export const TOLERANCES = [0.005, 0.01, 0.02, 0.03] as const;
+export const PER_METRE = 0.001;
+
+function sanitizeTolerance(raw: unknown): Tolerance {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const base = typeof o.base === 'number' && o.base >= 0 && o.base <= 0.1 ? o.base : DEFAULT_TOLERANCE.base;
+  const perMetre = typeof o.perMetre === 'number' && o.perMetre >= 0 && o.perMetre <= 0.01 ? o.perMetre : DEFAULT_TOLERANCE.perMetre;
+  return { base, perMetre };
+}
+
+function sanitizeSketches(raw: unknown): Record<string, Sketch> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, Sketch> = {};
+  for (const [id, v] of Object.entries(raw)) {
+    const s = sanitizeSketch(v);
+    if (id && s) out[id] = s;
+  }
+  return out;
+}
+
 /** Read what was stored (or imported); anything malformed falls back to the default. */
 export function readSaved(raw: unknown): Saved {
   if (!raw || typeof raw !== 'object') return structuredClone(EMPTY);
@@ -119,6 +153,10 @@ export function readSaved(raw: unknown): Saved {
     devices: sanitizeDevices(o.devices),
     autoConnect: o.autoConnect === true,
     profile: sanitizeProfile(o.profile),
+    sketches: sanitizeSketches(o.sketches),
+    sketchView: o.sketchView === true,
+    tolerance: sanitizeTolerance(o.tolerance),
+    checks: o.checks !== false,
   };
 }
 

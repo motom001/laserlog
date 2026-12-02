@@ -475,3 +475,139 @@ test('shows the way to Bluetooth on an iPhone: Bluefy and this address, in two t
   expect(result.violations).toEqual([]);
   await context.close();
 });
+
+/** The room sketch (milestone "Sketch and check"), as in the mockup Thomas tried. */
+const tagValue = async (page: import('@playwright/test').Page, name: string) => {
+  const label = (await page.getByRole('button', { name: new RegExp(`^${name},`) }).getAttribute('aria-label')) ?? '';
+  return Number(label.split(', ')[1]!.replace(' m', '').replace(',', '.'));
+};
+
+test('sketches a room, measures it wall by wall with the laser and by hand, and places a window', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(installFakeLaser);
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await expect(page.getByText('Zum Beginnen skizziere den Raum')).toBeVisible();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await expect(page.locator('#sk-toast')).toHaveText('Erkannt: L-Form.');
+  await expect(page.locator('#sk-what')).toContainText('Noch 7 von 7 Maßen offen.');
+
+  // The laser: a reading goes to the chosen wall, then laserlog takes the next one.
+  await page.locator('#laser-entry, #connect').filter({ visible: true }).first().click();
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
+  await page.getByRole('button', { name: /^Wand 1,/ }).click();
+  await expect(page.locator('#sk-what')).toContainText('Wand 1');
+  await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_4998);
+  await expect(page.getByRole('button', { name: /^Wand 1, 4,998 m, gemessen/ })).toBeVisible();
+  await expect(page.locator('#sk-what')).toContainText('Wand 2');
+  // By hand: the value goes to the next one.
+  await page.getByLabel('Wert in m').fill('3,1');
+  await page.getByLabel('Wert in m').press('Enter');
+  await expect(page.getByRole('button', { name: /^Wand 2, 3,100 m, gemessen/ })).toBeVisible();
+  await expect(page.locator('#sk-what')).toContainText('Wand 3');
+  // The list shows nothing of it: the readings belong to the sketch.
+  await expect(page.locator('#list-section')).toBeHidden();
+
+  // A window by tapping: it lands on the longest wall without openings; remove it, and Undo brings it back.
+  await page.getByRole('button', { name: 'Fenster, auf eine Wand ziehen' }).click();
+  await expect(page.locator('#sk-what')).toContainText('Breite Fenster 1');
+  await page.getByRole('button', { name: 'Fenster 1 entfernen' }).click();
+  await expect(page.getByRole('button', { name: /^Breite Fenster 1,/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByRole('button', { name: /^Breite Fenster 1,/ })).toBeVisible();
+
+  // Kept over a reload, and the list is one tap away.
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Wand 1, 4,998 m, gemessen/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Liste', exact: true }).click();
+  await expect(page.locator('#sketch')).toBeHidden();
+  await expect(page.locator('#list-section')).toBeVisible();
+});
+
+test('checks a calculated wall against a measured one and shows the deviation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  // Chosen by keyboard: a label may lie outside the part of the drawing in view.
+  const type = async (wall: string, value: string) => {
+    await page.getByRole('button', { name: new RegExp(`^${wall},`) }).focus();
+    await page.keyboard.press('Enter');
+    await page.getByLabel('Wert in m').fill(value);
+    await page.getByLabel('Wert in m').press('Enter');
+  };
+  // In an L the walls along one axis add up: with two of three measured, the third is calculated.
+  await type('Wand 1', '7,05');
+  await type('Wand 3', '2,7');
+  const calculated = page.getByRole('button', { name: /^Wand 5, .*berechnet, zur Kontrolle messen$/ });
+  await expect(calculated).toBeVisible();
+  const expected = await tagValue(page, 'Wand 5');
+  // Off by 6 mm: within the tolerance (1 cm + 1 mm per metre), so yellow with the deviation in cm.
+  await type('Wand 5', String(expected + 0.006).replace('.', ','));
+  await expect(page.locator('#sk-problem')).toHaveClass(/sk-problem--warn/);
+  await expect(page.locator('#sk-problem')).toContainText('Wand 5 weicht um 0,6 cm ab');
+  // Off by 20 cm: red.
+  await type('Wand 5', String(expected + 0.2).replace('.', ','));
+  await expect(page.locator('#sk-problem')).not.toHaveClass(/sk-problem--warn/);
+  await expect(page.locator('#sk-problem')).toContainText('Wand 5: 20,0 cm Abweichung');
+  await expect(page.getByRole('button', { name: /^Wand 5, .*passt nicht$/ })).toBeVisible();
+
+  // With a wider tolerance in the workbench, 2,5 cm is yellow.
+  await page.goto('/#workbench/settings');
+  await page.getByLabel('Abweichung, die noch als Messungenauigkeit gilt').selectOption({ label: '3 cm' });
+  await page.goto('/#measure/survey');
+  await type('Wand 5', String(expected + 0.025).replace('.', ','));
+  await expect(page.locator('#sk-problem')).toHaveClass(/sk-problem--warn/);
+  await expect(page.locator('#sk-problem')).toContainText('Wand 5 weicht um 2,5 cm ab');
+});
+
+test('has no accessibility violations in the sketch', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: /^Wand 2,/ }).click();
+  await page.getByRole('button', { name: 'Komme nicht ran?' }).click();
+  await expect(page.getByRole('button', { name: /In Teilen messen/ })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('measures a window in detail and opens the room in openPlan3D', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Fenster, auf eine Wand ziehen' }).click();
+  await page.getByRole('button', { name: 'Fenster 1 genauer messen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fenster 1 genauer' })).toBeVisible();
+  await expect(page.locator('#sk-what')).toContainText('Fenster 1, Leibung, Breite');
+  // The values go in one after the other; glass wider than the frame does not fit.
+  const value = page.getByLabel('Wert in m');
+  for (const v of ['1,135', '1,10', '1,20']) {
+    await value.fill(v);
+    await value.press('Enter');
+  }
+  await expect(page.locator('#sk-problem')).toContainText('Fenster 1: Ein inneres Maß ist nicht kleiner als das äußere');
+  await expect(page.getByRole('button', { name: /^Glasfläche.*passt nicht/ })).toBeVisible();
+  // A round arch: its rise follows from the width.
+  await page.getByRole('button', { name: 'Rundbogen' }).click();
+  await expect(page.getByRole('button', { name: 'Rundbogen' })).toHaveAttribute('aria-pressed', 'true');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Zur Skizze' }).click();
+  await expect(page.locator('#sk-detail')).toBeHidden();
+
+  // openPlan3D: a link with the room in it, and the same as a file.
+  const link = page.getByRole('link', { name: 'In openPlan3D öffnen' });
+  await expect(link).toHaveAttribute('href', /^https:\/\/app\.openplan3d\.com\/#\/import\/v1\/[A-Za-z0-9_-]+$/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Als openPlan3D-Datei sichern' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Aufma-1-openplan3d.json');
+  const plan = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8'));
+  expect(plan.openplanHandoffVersion).toBe(1);
+  expect(plan.walls).toHaveLength(6);
+  expect(plan.windows).toHaveLength(1);
+  expect(plan.windows[0].sillHeight).toBe(0.9);
+});
