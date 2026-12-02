@@ -47,6 +47,11 @@ import {
   flatArea,
   joinDoors,
   flatHandoff,
+  floorForDomusVox,
+  looseRooms,
+  tripLink,
+  TO_DOMUSVOX,
+  type DomusVoxLink,
   partner,
   place as placeIn,
   unplace,
@@ -88,7 +93,9 @@ export interface SketchHost {
   /** The open survey. */
   current: () => string;
   /** The surveys of the open project, in order, with their sketches. */
-  rooms: () => { id: string; name: string; sketch: Sketch | undefined }[];
+  rooms: () => { id: string; name: string; sketch: Sketch | undefined; domusvoxRoom?: string }[];
+  /** Where the open project came from in DomusVox, to send it back; undefined for others. */
+  domusvox: () => DomusVoxLink | undefined;
   /** Keeps the sketches of other surveys (undefined removes one). */
   keepMany: (changed: Record<string, Sketch | undefined>) => void;
   /** Opens another survey of the project. */
@@ -905,6 +912,23 @@ export function createSketchView(host: SketchHost): SketchView {
       const a = $<HTMLAnchorElement>('sk-openplan');
       a.hidden = !link;
       if (link) a.href = link;
+    });
+    backToDomusVox(json);
+  }
+  /** "Back to DomusVox on <host>": the whole floor, with the room ids, after the # of DomusVox's address. */
+  function backToDomusVox(json: string) {
+    const link = host.domusvox();
+    const back = link?.returnTo;
+    $('sk-domusvox-box').hidden = !back;
+    if (!link || !back) return;
+    const rooms = host.rooms();
+    const a = $<HTMLAnchorElement>('sk-domusvox');
+    a.textContent = t('skBackToDomusVox', { host: new URL(back).host });
+    const loose = looseRooms(rooms);
+    $('sk-domusvox-hint').textContent = loose.length ? t('skBackLoose', { rooms: loose.map((r) => r.name).join(', ') }) : t('skBackHint');
+    void tripLink(floorForDomusVox(link, rooms), back, TO_DOMUSVOX).then((made) => {
+      if (shared !== json || !made) return;
+      a.href = made;
     });
   }
   $('sk-openplan-file').addEventListener('click', () => {

@@ -65,6 +65,17 @@ export interface Sketch {
   labels?: string[];
   /** Shafts set so far (their numbers count up). */
   shafts?: number;
+  /**
+   * Thickness per wall, metres, when known from elsewhere (a plan from DomusVox); only
+   * used while it has one value per wall. Without it every wall is WALL_THICKNESS.
+   */
+  thicknesses?: number[];
+}
+
+/** The thickness of wall i: known from elsewhere, else `fallback`. */
+export function thicknessOf(s: Sketch, i: number, fallback = WALL_THICKNESS): number {
+  const n = s.corners.length;
+  return s.thicknesses?.length === n ? (s.thicknesses[((i % n) + n) % n] ?? fallback) : fallback;
 }
 
 export type State = 'measured' | 'tolerance' | 'conflict' | 'estimated' | 'calculated';
@@ -885,5 +896,6 @@ export function sanitizeSketch(raw: unknown): Sketch | undefined {
   if (o.diagonal && num(o.diagonal.wall) && o.diagonal.wall < n && num(o.diagonal.value)) sketch.diagonal = { wall: o.diagonal.wall, value: o.diagonal.value };
   if (Array.isArray(o.labels) && o.labels.length === n && o.labels.every((l) => typeof l === 'string' && /^(\d{1,3}[a-z]{0,6}|s\d{1,3}(w|d|d2))$/.test(l))) sketch.labels = [...o.labels];
   if (num(o.shafts) && o.shafts > 0) sketch.shafts = Math.floor(o.shafts);
+  if (Array.isArray(o.thicknesses) && o.thicknesses.length === n && o.thicknesses.every((v) => num(v) && v > 0 && v < 2)) sketch.thicknesses = [...o.thicknesses];
   return sketch;
 }

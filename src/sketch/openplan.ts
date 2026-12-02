@@ -5,7 +5,7 @@
 // centre lines, so every wall moves out by half its thickness.
 
 import { add, intersect, pointInside, scale, type Point } from './geometry';
-import { DETAILS, WALL_THICKNESS, corner, direction, openingsOn, outward, wallLength, type Opening, type Sketch } from './sketch';
+import { DETAILS, WALL_THICKNESS, corner, direction, openingsOn, outward, thicknessOf, wallLength, type Opening, type Sketch } from './sketch';
 
 export interface HandoffBlock {
   identifier: string;
@@ -42,8 +42,8 @@ export function centreLine(s: Sketch, thickness = WALL_THICKNESS): Point[] {
   const n = s.corners.length;
   return s.corners.map((_, i) => {
     const before = (i - 1 + n) % n;
-    const p1 = add(corner(s, before), scale(outward(s, before), thickness / 2));
-    const p2 = add(corner(s, i), scale(outward(s, i), thickness / 2));
+    const p1 = add(corner(s, before), scale(outward(s, before), thicknessOf(s, before, thickness) / 2));
+    const p2 = add(corner(s, i), scale(outward(s, i), thicknessOf(s, i, thickness) / 2));
     return intersect(p1, direction(s, before), p2, direction(s, i)) ?? p2;
   });
 }
@@ -64,17 +64,18 @@ export function toHandoff(s: Sketch, name: string, thickness = WALL_THICKNESS): 
     const b = line[(i + 1) % n]!;
     const d = direction(s, i);
     const length = Math.hypot(b.x - a.x, b.y - a.y);
-    return { identifier: `wall-${i + 1}`, dimensions: [r6(length), r6(height), thickness], transform: transform(scale(add(a, b), 0.5), d, height / 2), category: { wall: {} }, story: 0 };
+    return { identifier: `wall-${i + 1}`, dimensions: [r6(length), r6(height), thicknessOf(s, i, thickness)], transform: transform(scale(add(a, b), 0.5), d, height / 2), category: { wall: {} }, story: 0 };
   });
   const block = (o: Opening): HandoffBlock => {
     const d = direction(s, o.wall);
-    const mid = add(add(corner(s, o.wall), scale(d, o.at + o.width / 2)), scale(outward(s, o.wall), thickness / 2));
+    const t = thicknessOf(s, o.wall, thickness);
+    const mid = add(add(corner(s, o.wall), scale(d, o.at + o.width / 2)), scale(outward(s, o.wall), t / 2));
     const h = openingHeight(o);
     const sill = sillHeight(o);
     const out: HandoffBlock = {
       identifier: `${o.kind}-${o.number}`,
       parentIdentifier: `wall-${o.wall + 1}`,
-      dimensions: [r6(o.width), r6(h), thickness],
+      dimensions: [r6(o.width), r6(h), t],
       transform: transform(mid, d, sill + h / 2),
       category: { [o.kind]: {} },
       story: 0,
