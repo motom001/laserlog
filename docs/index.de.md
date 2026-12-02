@@ -24,6 +24,7 @@
 - [Zielbild](concept/01-vision.md): was laserlog ist und was es nicht werden soll
 - [Personas und Anwendungsfälle](concept/02-personas-use-cases.md): für wen wir was bauen
 - [Geräte](concept/03-devices.md): unterstützte Laser und was wir über ihre Protokolle wissen
+- [Aufbau und Bedienung](concept/05-interaction.md): Kopfleiste, Projekte, Skizzen, Werkbank, Export
 - [Entscheidungslog](concept/04-decision-log.md)
 
 laserlog steht in keiner Verbindung zu Bosch, Leica oder anderen Herstellern. Markennamen nennen wir nur, um zu sagen, welche Geräte funktionieren.

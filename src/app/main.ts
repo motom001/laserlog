@@ -29,10 +29,12 @@ interface Saved {
   room: string;
   unit: Unit;
   lang: Lang | null;
+  largeText: boolean;
+  highContrast: boolean;
 }
 
 function load(): Saved {
-  const fallback: Saved = { items: [], room: '', unit: 'm', lang: null };
+  const fallback: Saved = { items: [], room: '', unit: 'm', lang: null, largeText: false, highContrast: false };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as Partial<Saved> | null;
     if (!raw) return fallback;
@@ -41,6 +43,8 @@ function load(): Saved {
       room: typeof raw.room === 'string' ? raw.room : '',
       unit: UNITS.includes(raw.unit as Unit) ? (raw.unit as Unit) : 'm',
       lang: raw.lang && raw.lang in LANGUAGES ? raw.lang : null,
+      largeText: raw.largeText === true,
+      highContrast: raw.highContrast === true,
     };
   } catch {
     return fallback;
@@ -76,9 +80,13 @@ function applyTexts() {
     el.textContent = t(el.dataset.t as TextKey);
   }
   $<HTMLInputElement>('room').placeholder = t('roomPlaceholder');
-  $<HTMLInputElement>('manual-value').placeholder = t('manualPlaceholder');
   $<HTMLSelectElement>('lang').value = lang;
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './docs/de/' : './docs/';
+  $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './docs/de/concept/03-devices/' : './docs/concept/03-devices/';
+  document.documentElement.classList.toggle('large-text', state.largeText);
+  document.documentElement.classList.toggle('high-contrast', state.highContrast);
+  $('large-text').setAttribute('aria-pressed', String(state.largeText));
+  $('high-contrast').setAttribute('aria-pressed', String(state.highContrast));
   const unit = $<HTMLSelectElement>('unit');
   unit.replaceChildren(...UNITS.map((u) => new Option(u, u, false, u === state.unit)));
 }
@@ -104,6 +112,7 @@ function renderStatus() {
   const busy = status === 'requesting' || status === 'connecting';
   $('unsupported').hidden = status !== 'unsupported';
   $('pairhint').hidden = status === 'unsupported' || live;
+  if (status === 'error') ($('pairhint') as HTMLDetailsElement).open = true;
   $<HTMLButtonElement>('connect').hidden = live || status === 'unsupported';
   $<HTMLButtonElement>('connect').disabled = busy;
   $<HTMLButtonElement>('measure').hidden = !live || !connection?.canMeasure;
@@ -219,7 +228,7 @@ function renderItem(m: Measurement): HTMLLIElement {
   value.textContent = len(m.meters);
 
   const note = document.createElement('input');
-  note.className = 'note';
+  note.className = 'note-field';
   note.value = m.note;
   note.placeholder = t('notePlaceholder');
   note.setAttribute('aria-label', `${t('note')} ${len(m.meters)}`);
@@ -238,34 +247,49 @@ function renderItem(m: Measurement): HTMLLIElement {
 
   const del = document.createElement('button');
   del.type = 'button';
-  del.className = 'icon';
-  del.textContent = '×';
-  del.title = t('remove');
+  del.className = 'danger';
+  del.textContent = t('remove');
   del.setAttribute('aria-label', t('removeItem', { value: len(m.meters) }));
-  del.addEventListener('click', () => removeItems([m.id]));
+  del.addEventListener('click', () => removeItems([m.id], 'list'));
 
   li.append(check, value, note, time, del);
   return li;
 }
 
-function removeItems(ids: string[]) {
+/** Delete with Undo right where the person pressed, instead of an "Are you sure?" dialog. */
+function removeItems(ids: string[], where: 'list' | 'clear') {
   const before = state.items.slice();
+  const removed = state.items.filter((m) => ids.includes(m.id));
   state.items = state.items.filter((m) => !ids.includes(m.id));
   ids.forEach((id) => selected.delete(id));
   save();
   renderList();
-  toast(ids.length === 1 ? t('deleted') : t('cleared'), t('undo'), () => {
+  const text = where === 'list' ? t('deleted', { value: len(removed[0].meters) }) : t('cleared');
+  showUndo(where, text, () => {
     state.items = before;
     save();
     renderList();
   });
 }
 
+function showUndo(where: 'list' | 'clear', text: string, undo: () => void) {
+  const textEl = $(where === 'list' ? 'list-status-text' : 'clear-status-text');
+  const btn = $<HTMLButtonElement>(where === 'list' ? 'undo' : 'clear-undo');
+  textEl.textContent = text;
+  btn.hidden = false;
+  btn.onclick = () => {
+    undo();
+    textEl.textContent = '';
+    btn.hidden = true;
+  };
+}
+
 function renderCalc() {
   const values = state.items.filter((m) => selected.has(m.id)).map((m) => m.meters);
   const calc = calculate(values);
-  $('calc').hidden = calc.count === 0;
-  document.body.classList.toggle('with-calc', calc.count > 0);
+  const show = calc.count > 0 && location.hash !== '#workbench';
+  $('calc').hidden = !show;
+  document.body.classList.toggle('with-calc', show);
   $('calc-count').textContent = t('selected', { count: calc.count });
   const rows: [string, string][] = [];
   if (calc.count > 1) rows.push([t('sum'), len(calc.sum)]);
@@ -287,33 +311,14 @@ function renderCalc() {
 }
 
 // ---------------------------------------------------------------------------
-// Toast with optional action
-
-let toastTimer = 0;
-function toast(text: string, action?: string, onAction?: () => void) {
-  const el = $('toast');
-  $('toast-text').textContent = text;
-  const btn = $<HTMLButtonElement>('toast-action');
-  btn.hidden = !action;
-  btn.textContent = action ?? '';
-  btn.onclick = () => {
-    onAction?.();
-    el.hidden = true;
-  };
-  el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (el.hidden = true), action ? 6000 : 2500);
-}
-
-// ---------------------------------------------------------------------------
 // Export
 
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(t('copied'));
+    $('export-status').textContent = t('copied');
   } catch {
-    toast(t('copyFailed'));
+    $('export-status').textContent = t('copyFailed');
   }
 }
 
@@ -378,7 +383,49 @@ $<HTMLSelectElement>('lang').addEventListener('change', (e) => {
 
 $('copy-all').addEventListener('click', () => void copyText(toTsv(state.items, state.unit, locale())));
 $('csv').addEventListener('click', downloadCsv);
-$('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id)));
+$('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id), 'clear'));
+$('large-text').addEventListener('click', () => {
+  state.largeText = !state.largeText;
+  save();
+  applyTexts();
+});
+$('high-contrast').addEventListener('click', () => {
+  state.highContrast = !state.highContrast;
+  save();
+  applyTexts();
+});
+
+// Close an open menu with Escape or a tap elsewhere.
+document.addEventListener('click', (e) => {
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
+    if (!menu.contains(e.target as Node)) menu.open = false;
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
+});
+for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu')) {
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) $('export-status').textContent = '';
+  });
+}
+
+// Areas: Measure and Workbench, as links in the header bar.
+function route() {
+  const workbench = location.hash === '#workbench';
+  $('page-measure').hidden = workbench;
+  $('page-workbench').hidden = !workbench;
+  $('area-measure').toggleAttribute('aria-current', false);
+  $('area-workbench').toggleAttribute('aria-current', false);
+  $(workbench ? 'area-workbench' : 'area-measure').setAttribute('aria-current', 'page');
+  document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
+  $('calc').hidden = workbench || selected.size === 0;
+}
+window.addEventListener('hashchange', route);
 $('calc-clear').addEventListener('click', () => {
   selected.clear();
   renderList();
@@ -389,6 +436,7 @@ function renderAll() {
   renderStatus();
   renderLive();
   renderList();
+  route();
 }
 
 renderAll();

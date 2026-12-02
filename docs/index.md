@@ -24,6 +24,7 @@
 - [Vision](concept/01-vision.md): what laserlog is and what it will not become
 - [Personas and use cases](concept/02-personas-use-cases.md): for whom we build what
 - [Devices](concept/03-devices.md): supported lasers and what we know about their protocols
+- [Layout and interaction](concept/05-interaction.md): header bar, projects, sketches, workbench, export
 - [Decision log](concept/04-decision-log.md)
 
 laserlog is not affiliated with Bosch, Leica or any other manufacturer. Brand names are only used to say which devices work.

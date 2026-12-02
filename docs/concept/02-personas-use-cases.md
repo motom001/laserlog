@@ -30,7 +30,17 @@ Every issue names at least one persona. Use cases are written as *"As <persona>,
 | M9 | Sam, Pia | As Sam, I want to record what my unknown laser sends and share it, so that someone can add support for it. | Every laser | open |
 | M10 | Hannah | As Hannah, I want wall areas minus doors and windows, so that I can order the right amount of paint. | Room by room | open |
 | M11 | Viktor | As Viktor, I want the living space per room and in total, so that I can fill in the listing correctly. | Room by room | open |
-| M12 | Hannah | As Hannah, I want a separate list per customer, so that jobs do not mix. | Room by room | open |
 | M13 | Hannah | As Hannah, I want to install laserlog on my home screen and use it offline in a cellar, so that I can measure without mobile data. | Room by room | open |
 | M14 | Ben | As Ben, I want to send measured lengths to DomusVox or openPlan3D, so that my floor plan gets real dimensions. | Later | open |
 | M15 | Pia | As Pia, I want to import the Bluetooth module as a package, so that my own app can talk to laser meters. | Later | open |
+| M16 | Hannah | As Hannah, I want projects and several surveys per project, so that each customer and each room has its place. | Sketch and check | open |
+| M17 | Hannah | As Hannah, I want to sketch a room roughly with my finger and get a clean outline with right angles, so that I do not draw like an architect on site. | Sketch and check | open |
+| M18 | Hannah | As Hannah, I want to drag doors and windows onto walls, so that the dimension chains include them. | Sketch and check | open |
+| M19 | Hannah | As Hannah, I want to tap a dimension and then measure it with the laser, so that every value lands in the right place and gets a tick. | Sketch and check | open |
+| M20 | Viktor | As Viktor, I want contradicting dimensions marked in red with an explanation, so that I measure again before I leave the flat. | Sketch and check | open |
+| M21 | Mara | As Mara, I want to zoom with two fingers or the mouse wheel, so that I can read small dimensions. | Sketch and check | open |
+| M22 | Hannah | As Hannah, I want to search projects, rooms and notes, so that I find last year's job quickly. | Sketch and check | open |
+| M23 | Sam | As Sam, I want the workbench to find my laser and help me contribute an unknown one, so that support for it can be added. | Every laser | open |
+| M24 | Renate | As Renate, I want to report a problem or a wish from the app, so that I do not need to know how GitHub works. | Every laser | open |
+| M25 | Viktor | As Viktor, I want to export and import everything (projects, settings) in common formats, so that my data is never locked in. | Room by room | open |
+| M26 | Ben | As Ben, I want to open a sketched room in openPlan3D, in 2D and 3D, so that I can keep planning there. | Later | open |

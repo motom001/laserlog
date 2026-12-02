@@ -12,7 +12,7 @@ test('measures with a laser, groups by room and calculates the area', async ({ p
   await page.addInitScript(installFakeLaser);
   await page.goto('/');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
-  await expect(page.getByRole('status').first()).toHaveText('Verbunden mit UD 50C test');
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
   // AutoSync must be switched on so the laser button sends values.
   expect(await page.evaluate(() => (window as any).__laser.writes)).toEqual([[0xc0, 0x55, 0x02, 0x01, 0x00, 0x1a]]);
 
@@ -34,7 +34,7 @@ test('measures with a laser, groups by room and calculates the area', async ({ p
 test('works without Bluetooth by typing values, and keeps them after reload', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Safari auf iPhone')).toBeVisible();
-  await page.getByLabel('Länge').fill('342 cm');
+  await page.getByLabel('Länge', { exact: true }).fill('342 cm');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.locator('#live')).toHaveText('3,420 m');
   await page.getByLabel('Notiz 3,420 m').fill('Breite');
@@ -51,8 +51,25 @@ test('has no accessibility violations', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
   await page.goto('/');
   await page.getByText('Wert eintippen').click();
-  await page.getByLabel('Länge').fill('2,5');
+  await page.getByLabel('Länge', { exact: true }).fill('2,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
+});
+
+test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Länge', { exact: true }).fill('1,5');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByText('Darstellung', { exact: true }).click();
+  await page.getByRole('button', { name: 'Hoher Kontrast' }).click();
+  await expect(page.locator('html')).toHaveClass(/high-contrast/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Werkbank' }).click();
+  await expect(page.getByRole('heading', { name: 'Werkbank', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Alle Messungen löschen' }).click();
+  await expect(page.getByText('Alle Messungen gelöscht.')).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('link', { name: 'Messen' }).click();
+  await expect(page.locator('#live')).toHaveText('1,500 m');
 });

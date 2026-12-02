@@ -14,11 +14,13 @@ laserlog is the small, free tool for exactly that job: connect, measure, collect
 4. **Open the web.** A plain web page on GitHub Pages; nothing to install. Can be added to the home screen and works offline later.
 5. **Accessible.** Big targets for gloved hands, high contrast in light and dark, every measurement is announced to screen readers, German and English from day one.
 6. **Small and reusable.** The Bluetooth part is a tiny, framework-free module (`src/laser`) that other projects can use, for example [DomusVox](https://github.com/motom001/domusvox) when you walk through your home.
-7. **Release early, release often.** Every merge to `main` goes live.
+7. **One look and feel with Ablago and DomusVox.** The same elements behave the same way, follow the same rules and speak calmly; nothing flashes or alarms. laserlog takes the tokens and elements from DomusVox ([Interaction elements](https://motom001.github.io/domusvox/concept/10-interaction/)) instead of inventing its own.
+8. **Completely open data.** Everything you enter can be exported, in every common format, and imported again. Nothing is locked in.
+9. **Release early, release often.** Every merge to `main` goes live.
 
 ## What laserlog will not become
 
-- No floor plan editor. For plans use [openPlan3D](https://github.com/motom001/openPlan3D) or DomusVox; laserlog can hand values over.
+- No CAD and no full floor plan editor. laserlog sketches and checks rooms; plans and 3D are left to [openPlan3D](https://github.com/motom001/openPlan3D), embedded as in DomusVox.
 - No cloud sync and no user accounts.
 - No replacement for the manufacturer's calibration or firmware tools.
 
@@ -27,6 +29,7 @@ laserlog is the small, free tool for exactly that job: connect, measure, collect
 | Milestone | Goal |
 | --- | --- |
 | **First measure** | Bosch lasers, list by room, notes, area/volume, copy and CSV, German and English |
+| **Sketch and check** | Header with Measure/Workbench, search and menu; projects and surveys; sketch a room, drag in doors and windows, tap a value and measure, spot contradictions |
 | **Every laser** | Leica DISTO, Huepar and more; a page that records unknown devices so people can contribute them |
-| **Room by room** | Several lists (projects), wall area minus openings, living space per room, offline and installable |
-| **Later** | Hand-over to DomusVox and openPlan3D, the Bluetooth module as an npm package |
+| **Room by room** | Wall area minus openings, living space per room, offline and installable |
+| **Later** | Rooms in openPlan3D (2D and 3D), hand-over to DomusVox, the Bluetooth module as an npm package |

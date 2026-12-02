@@ -56,6 +56,7 @@ plugins:
             Personas and use cases: Personas und Anwendungsfälle
             Devices: Geräte
             Decision log: Entscheidungslog
+            Layout and interaction: Aufbau und Bedienung
 
 markdown_extensions:
   - attr_list
@@ -70,4 +71,5 @@ nav:
       - Vision: concept/01-vision.md
       - Personas and use cases: concept/02-personas-use-cases.md
       - Devices: concept/03-devices.md
+      - Layout and interaction: concept/05-interaction.md
       - Decision log: concept/04-decision-log.md
