@@ -18,7 +18,7 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 1. Bluetooth am Laser einschalten. Die Hersteller-App schließen, damit der Laser frei ist.
 2. [laserlog](https://app.laserlog.de/) in Chrome oder Edge öffnen und **Laser verbinden** drücken.
 3. Den Laser in der Liste des Browsers auswählen. Nicht vorher in den Systemeinstellungen koppeln; der Browser verbindet ihn selbst.
-4. Raum eintragen, dann mit der Taste am Laser messen oder mit **Messen** in laserlog.
+4. Gleich messen: mit der Taste am Laser oder mit **Messen** in laserlog. Die Werte landen unter **Schnell messen**; dort ordnest du sie später einem Aufmaß zu. Oder erst ein Projekt anlegen, ein Aufmaß öffnen und einen Raum eintragen.
 5. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 6. **Import und Export** kopiert die Liste als Tabelle oder lädt eine CSV-Datei herunter.
 

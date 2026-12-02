@@ -40,9 +40,16 @@ Vollständige Offenheit: Alles kann laserlog verlassen und wieder zurückkommen.
 | --- | --- | --- |
 | Projekte anlegen, umbenennen, archivieren (z. B. eines je Kunde oder Wohnung). | Die Aufmaße des gewählten Projekts (z. B. eines je Raum oder Geschoss), mit Stand: wie viele Werte gemessen sind, ob es Probleme gibt. | Das Aufmaß selbst: eine schnelle **Liste** von Messungen oder eine **Skizze** mit Maßketten. |
 
-Die Spalten verhalten sich wie in Ablago: Ein Greifer auf jeder Trennlinie ändert beim Ziehen die Breite, ein kurzer Klick klappt die Spalte zu einer beschrifteten Lasche am Rand ein, ein Klick auf die Lasche klappt sie wieder auf. Pfeiltasten verschieben einen Greifer mit Fokus, Pos1 stellt die Standardbreite her; die Breiten merkt sich das Gerät. Am Handy steht eine Spalte nach der anderen da: zuerst das Aufmaß, „‹ Projekt“ führt zu seinen Aufmaßen, „‹ Projekte“ zu allen Projekten.
+Die Spalten verhalten sich wie in Ablago: Ein Greifer auf jeder Trennlinie ändert beim Ziehen die Breite, ein kurzer Klick klappt die Spalte zu einer beschrifteten Lasche am Rand ein, ein Klick auf die Lasche klappt sie wieder auf. Pfeiltasten verschieben einen Greifer mit Fokus, Pos1 stellt die Standardbreite her; die Breiten merkt sich das Gerät. Am Handy steht eine Spalte nach der anderen da: zuerst die Startseite; in einem Aufmaß führt „‹ Projekt“ zu seinen Aufmaßen, „‹ Projekte“ zu allen Projekten.
 
 Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose, Deine Daten, Über laserlog), rechts der gewählte Bereich.
+
+## Start und Schnell messen
+
+Über den Projekten stehen links zwei Einträge, so wie Ablago „Start“ und „Neue Post“ über seinen Ansichten hat:
+
+- **Start** ist der Ort, an dem laserlog öffnet. Wie Ablagos Startseite nutzt er Mitte und rechte Spalte zusammen: das Datum, vier Kacheln mit je einer Zahl (Laser, Schnell messen, Projekte, heute gemessen; die ganze Kachel ist ein Link) und die zuletzt gemessenen Aufmaße. Beim ersten Mal, solange nichts gemessen ist, stehen dort Einstiege: Laser verbinden, erstes Projekt anlegen, Hilfe, welche Laser gehen. Ein Messwert, der auf der Startseite ankommt, landet in „Schnell messen“, das sich öffnet.
+- **Schnell messen** ist zum Messen ohne Projekt, wie Ablagos Eingang für neue Post. Die Werte sammeln sich dort; einige auswählen (oder keinen für alle), ein Aufmaß wählen und „Zuordnen“ drücken, mit Rückgängig an Ort und Stelle. Im CSV-Export stehen sie unter „Schnell messen“.
 
 ## Einen Raum skizzieren
 

@@ -34,6 +34,12 @@ export interface Survey {
   at: string;
 }
 
+/**
+ * Quick measure: measurements without a project, like Ablago's "New post". They
+ * carry this survey id until they are assigned to a survey (see moveItems).
+ */
+export const QUICK = 'quick';
+
 export interface Structure {
   projects: Project[];
   surveys: Survey[];
@@ -44,7 +50,7 @@ export interface Structure {
  * Make sure there is at least one project with one survey, that every survey
  * belongs to a project and every measurement to a survey. Measurements from the
  * first version (before projects) and anything orphaned land in the first
- * survey. `names` gives the names for a project or survey created here.
+ * survey; quick measurements (QUICK) stay where they are. `names` gives the names for a project or survey created here.
  */
 export function ensureStructure(data: Structure, names: { project: string; survey: string }, now = new Date()): Structure {
   const at = now.toISOString();
@@ -57,7 +63,7 @@ export function ensureStructure(data: Structure, names: { project: string; surve
   }
   const surveyIds = new Set(surveys.map((s) => s.id));
   const first = surveys.find((s) => s.projectId === projects[0].id)!.id;
-  const items = data.items.map((m) => (surveyIds.has(m.surveyId) ? m : { ...m, surveyId: first }));
+  const items = data.items.map((m) => (surveyIds.has(m.surveyId) || m.surveyId === QUICK ? m : { ...m, surveyId: first }));
   return { projects, surveys, items };
 }
 
@@ -179,6 +185,8 @@ function csvCell(value: string): string {
 
 export interface ExportLabels {
   project: string;
+  /** Name for quick measurements in the survey column. */
+  quick: string;
   survey: string;
   room: string;
   note: string;
@@ -200,7 +208,8 @@ export function toCsv(data: Structure, labels: ExportLabels, locale: string): st
   for (const m of data.items) {
     const s = survey.get(m.surveyId);
     const p = s && project.get(s.projectId);
-    rows.push([csvCell(p?.name ?? ''), csvCell(s?.name ?? ''), csvCell(m.room), csvCell(m.note), num(m.meters), m.at].join(sep));
+    const surveyName = m.surveyId === QUICK ? labels.quick : (s?.name ?? '');
+    rows.push([csvCell(p?.name ?? ''), csvCell(surveyName), csvCell(m.room), csvCell(m.note), num(m.meters), m.at].join(sep));
   }
   return '﻿' + rows.join('\r\n') + '\r\n';
 }
@@ -210,6 +219,29 @@ export function toTsv(items: Measurement[], unit: Unit, locale: string): string 
   return items
     .map((m) => [m.room, m.note, formatLength(m.meters, unit, locale)].map((v) => v.replace(/[\t\n]/g, ' ')).join('\t'))
     .join('\n');
+}
+
+/** Move measurements to another survey, e.g. quick measurements into a survey. */
+export function moveItems(items: Measurement[], ids: string[], surveyId: string): Measurement[] {
+  const move = new Set(ids);
+  return items.map((m) => (move.has(m.id) ? { ...m, surveyId } : m));
+}
+
+/** Surveys by their latest measurement, newest first; surveys without one count from their creation. */
+export function recentSurveys(data: Structure, limit = 6): Survey[] {
+  const last = new Map<string, string>();
+  for (const m of data.items) if ((last.get(m.surveyId) ?? '') < m.at) last.set(m.surveyId, m.at);
+  return data.surveys
+    .map((s) => ({ s, at: last.get(s.id) ?? s.at }))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
+    .slice(0, limit)
+    .map((x) => x.s);
+}
+
+/** Measurements taken on the same local day as `now`. */
+export function measuredToday(items: Measurement[], now = new Date()): Measurement[] {
+  const day = now.toDateString();
+  return items.filter((m) => new Date(m.at).toDateString() === day);
 }
 
 let counter = 0;
