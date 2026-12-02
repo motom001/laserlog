@@ -318,9 +318,12 @@ test('keeps projects and rooms side by side in two columns, as a tree on a phone
   await expect(page.getByRole('heading', { name: 'Dachgeschoss', level: 2 })).toBeVisible();
 
   if (isMobile) {
-    // One column at a time: the way back leads to the list, the project open as a tree.
+    // One column at a time: the way back leads to the project's overview; "☰ Navigation" to
+    // the list, where the project is open as a tree.
     await page.getByRole('link', { name: 'Projekt 1' }).click();
     await expect(page.getByRole('heading', { name: 'Dachgeschoss', level: 2 })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Projekt 1', level: 2 })).toBeVisible();
+    await page.locator('#project-page .back').click();
     await expect(page.getByRole('link', { name: /^Dachgeschoss/ })).toBeVisible();
   }
   await page.getByRole('link', { name: /^Raum 1/ }).click();
@@ -772,6 +775,61 @@ test('puts rooms together into a flat, door to door, each room its own survey', 
   await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Raum 2');
   await page.getByRole('link', { name: 'Raum 2 öffnen' }).press('Enter');
   await expect(page.locator('#survey-title')).toHaveText('Raum 2');
+});
+
+test('shows a project as an overview with its plan, its doors and export by format', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Tür, auf eine Wand ziehen' }).click();
+  // A second room with a rough size only.
+  await page.locator('#add-survey').evaluate((b: HTMLButtonElement) => b.click());
+  const room = page.locator('dialog[open]');
+  await room.getByLabel('Länge').fill('4');
+  await room.getByLabel('Breite').fill('3');
+  await room.getByRole('button', { name: 'Küche' }).click();
+  await room.getByRole('button', { name: 'Raum anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Küche', level: 2 })).toBeVisible();
+
+  // A tap on the project: its overview.
+  if (isMobile) await page.getByRole('link', { name: 'Projekt 1' }).click();
+  else await page.getByRole('link', { name: /^Projekt 1/ }).click();
+  await expect(page.getByRole('heading', { name: 'Projekt 1', level: 2 })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Grundriss von Projekt 1' })).toBeVisible();
+  await expect(page.locator('#pp-links')).toContainText('Tür 1 → noch offen');
+  await expect(page.locator('#pp-links')).toContainText('Küchenoch nicht gezeichnet');
+  await expect(page.locator('#pp-rooms')).toContainText('≈ 4,00 × 3,00 m');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Export asks for the format; a room alone too.
+  await page.getByRole('button', { name: 'Projekt exportieren' }).click();
+  const dialog = page.getByRole('dialog', { name: '„Projekt 1“ exportieren' });
+  await expect(dialog.getByRole('link', { name: /In openPlan3D öffnen/ })).toHaveAttribute('href', /^https:\/\/app\.openplan3d\.com\//);
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: /Tabelle \(CSV\)/ }).click();
+  expect((await download).suggestedFilename()).toBe('Projekt-1.csv');
+  await expect(dialog).toContainText('„Projekt-1.csv“ gesichert.');
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('button', { name: 'Exportieren Küche' }).click();
+  const one = page.getByRole('dialog', { name: '„Küche“ exportieren' });
+  await expect(one).toContainText('Zeichne zuerst einen Raum.');
+  const json = page.waitForEvent('download');
+  await one.getByRole('button', { name: /laserlog-Datei/ }).click();
+  const file = JSON.parse(await (await import('node:fs/promises')).readFile((await (await json).path())!, 'utf8'));
+  expect(file.data.surveys.map((x: { name: string }) => x.name)).toEqual(['Küche']);
+  await one.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('link', { name: 'Öffnen Küche' }).click();
+  await expect(page.getByRole('heading', { name: 'Küche', level: 2 })).toBeVisible();
+
+  // Side by side a second tap on the open project folds its rooms away.
+  if (!isMobile) {
+    await page.getByRole('link', { name: /^Projekt 1/ }).click();
+    await expect(page.locator('#project-list').getByRole('link', { name: /^Küche/ })).toBeVisible();
+    await page.getByRole('link', { name: /^Projekt 1/ }).click();
+    await expect(page.locator('#project-list').getByRole('link', { name: /^Küche/ })).toBeHidden();
+  }
 });
 
 /** A first visit: the tours (second hands-on test, #47) and the pages before connecting. */

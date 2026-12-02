@@ -969,3 +969,40 @@ dialog.name-dialog::backdrop { background: var(--scrim); }
 /* A long step scrolls in its middle: the head and the buttons always stay in sight. */
 .tour__card { overflow: hidden; }
 .tour__body { min-height: 0; overflow-y: auto; }
+
+/* The project overview (#49): plan, links between rooms, rooms as tiles; export by format. */
+.project-page > * { max-width: 72rem; }
+.pp-head { flex-wrap: wrap; gap: 8px 16px; }
+.pp-head h2 { flex: 1 1 auto; margin: 0; }
+.project-page h3 { margin: 0 0 8px; font-size: 1.0714rem; }
+.project-page .column-title-row { margin: 0 0 8px; }
+.project-page .column-title-row h3 { margin: 0; }
+.pp-plan { display: block; width: 100%; max-height: 320px; margin-bottom: 8px; }
+.pp-room { fill: var(--accent-soft); stroke: var(--text); stroke-width: 0.1; stroke-linejoin: round; }
+.pp-room--empty { fill: none; stroke: var(--muted); stroke-width: 0.05; stroke-dasharray: 0.2 0.15; }
+.pp-name { fill: var(--text); font-weight: 600; }
+.pp-sub { fill: var(--muted); }
+.pp-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-links li { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.pp-links span { color: var(--muted); }
+.pp-rooms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.pp-tile { min-height: 0; padding: 12px 14px; }
+.pp-tile__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+a.button-link {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  font-size: 0.8929rem; font-weight: 600; color: var(--text); background: var(--surface); text-decoration: none;
+}
+a.button-link:hover { background: var(--sink); border-color: var(--muted); }
+@media (pointer: coarse) {
+  a.button-link { min-height: 44px; }
+}
+.export-choices { display: flex; flex-direction: column; gap: 8px; }
+.export-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 14px; white-space: normal; text-align: left;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); text-decoration: none;
+}
+.export-choice:hover { border-color: var(--accent); background: var(--surface); }
+.export-choice[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
+.export-choice__title { font-weight: 600; }
+.export-choice__sub { font-size: 0.8929rem; font-weight: 400; color: var(--muted); }
+.export-dialog .result:empty { display: none; }

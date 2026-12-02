@@ -141,6 +141,36 @@
       </div>
       </div>
     </section>
+    <!--
+      The project overview (#49): all rooms, the plan of the whole flat as far as the rooms are
+      joined door to door, which door leads where, and export. src/app/projectview.ts.
+    -->
+    <section id="project-page" class="column right project-page" aria-labelledby="pp-title" hidden>
+      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">☰</span> <span data-t="navigation"></span></a>
+      <div class="column-head pp-head">
+        <h2 id="pp-title"></h2>
+        <span class="head-buttons">
+          <button id="pp-export" class="small" type="button" data-t="ppExport"></button>
+          <button id="pp-edit" class="small" type="button" data-t="editProject"></button>
+        </span>
+      </div>
+      <p id="pp-note" class="hint" hidden></p>
+      <section class="card" aria-labelledby="pp-plan-title">
+        <h3 id="pp-plan-title" data-t="ppPlan"></h3>
+        <div id="pp-plan"></div>
+      </section>
+      <section class="card" aria-labelledby="pp-links-title">
+        <h3 id="pp-links-title" data-t="ppLinks"></h3>
+        <div id="pp-links"></div>
+      </section>
+      <section class="card" aria-labelledby="pp-rooms-title">
+        <div class="column-title-row">
+          <h3 id="pp-rooms-title" data-t="ppRooms"></h3>
+          <button id="pp-add" class="create small" type="button" data-t="addSurvey"></button>
+        </div>
+        <ul id="pp-rooms" class="pp-rooms"></ul>
+      </section>
+    </section>
     <section id="survey-column" class="column right" aria-labelledby="survey-title">
       <a id="back-surveys" class="back" href="#measure"><span class="back-arrow" aria-hidden="true">‹</span> <span id="back-surveys-text"></span></a>
       <div class="column-head">

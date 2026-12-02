@@ -38,6 +38,10 @@ Ein Raum öffnet als **Skizze**, als Grundriss. Hast du eine ungefähre Größe 
 6. **Fenster und Türen genauer:** antippen, dann **… genauer messen**. Es zeigt sich von vorn, mit Leibung, Rahmen und Glas in Breite und Höhe, Brüstungshöhe, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett; bei einer Tür Leibung, Zarge außen, lichtes Innenmaß und Wandstärke. Der gewählte Wert leuchtet in der Ansicht auf. Ist das Glas nicht kleiner als der Rahmen oder der Rahmen nicht kleiner als die Leibung, wird es rot.
 7. **Weiter in openPlan3D:** **In openPlan3D öffnen** nimmt den Raum mit, um in 2D und 3D weiterzuplanen. Der Raum steckt nur im Link, nichts wird hochgeladen. **Als openPlan3D-Datei sichern** gibt dasselbe als Datei. Die ganze Skizze mit allen Werten steckt in der laserlog-Datei (Werkbank, *Deine Daten*).
 
+## Ein Projekt auf einen Blick
+
+Tippe auf ein Projekt: Seine Übersicht zeigt alle Räume, den Grundriss der ganzen Wohnung, so weit die Räume verbunden sind, welche Tür wohin führt, und **Exportieren** für das ganze Projekt oder einen Raum, als Tabelle (CSV), als laserlog-Datei oder direkt in openPlan3D.
+
 ## Räume zur Wohnung zusammensetzen
 
 Leg jeden Raum im selben Projekt an und miss ihn dort. Dann verbinde sie Tür für Tür; laserlog rastet Räume nie an ihren Wänden ein.

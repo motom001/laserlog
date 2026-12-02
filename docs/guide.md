@@ -38,6 +38,10 @@ A room opens as a **sketch**, a floor plan. If you gave it a rough size, the sha
 6. **Windows and doors in detail:** tap one, then **Measure … in detail**. It shows from the front, with reveal, frame and glass in width and height, sill height, lintel (straight, segmental or round arch), reveal depth and window board; for a door the reveal, the frame outside, the clear opening and the wall thickness. The chosen value lights up in the view. Glass not smaller than the frame, or a frame not smaller than the reveal, turns red.
 7. **On to openPlan3D:** **Open in openPlan3D** takes the room there to plan on in 2D and 3D. The room travels in the link only; nothing is uploaded. **Save as openPlan3D file** gives the same as a file. The full sketch with every value is in the laserlog file (Workbench, *Your data*).
 
+## A project at a glance
+
+Tap a project: its overview shows all rooms, the plan of the whole flat as far as the rooms are joined, which door leads where, and **Export** for the whole project or one room, as a table (CSV), as a laserlog file or straight into openPlan3D.
+
 ## Put rooms together into a flat
 
 Add every room to the same project and measure it there. Then join them door by door; laserlog never snaps rooms together by their walls.

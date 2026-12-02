@@ -22,6 +22,7 @@ import { createSketchView } from './sketchview';
 import { fitToSize, untouched, type Sketch } from '../sketch';
 import { explainConnect, roomTourDue, startRoomTour, startShapeTour, startTour, tourState } from './tours';
 import { askName, openMenu, type MenuItem } from './dialogs';
+import { renderOverview, setupOverview, type OverviewHost } from './projectview';
 import {
   BackupError,
   LOGO_MAX,
@@ -111,7 +112,9 @@ const shown = () => itemsOf(state.surveyId);
 /** Quick measure is open on the right: measurements without a project (QUICK). */
 const isQuick = () => state.surveyId === QUICK;
 /** What stands over the middle and right column: the start page or a survey (Quick measure included). */
-let page: 'start' | 'survey' = 'start';
+let page: 'start' | 'survey' | 'project' = 'start';
+/** A project folded in the list by a second tap (#49); its rooms do not show below it. */
+let folded: string | null = null;
 
 // ---------------------------------------------------------------------------
 // Static texts and preferences
@@ -876,7 +879,7 @@ function withMenu(li: HTMLLIElement, name: string, items: () => MenuItem[]): HTM
 const panelRow = document.createElement('li');
 panelRow.className = 'project-panel-row';
 // The open project's rooms stand below it in the list, also on a phone: a tree (#46).
-const nestProjectPanel = () => !isQuick();
+const nestProjectPanel = () => !isQuick() && folded !== project().id;
 // Kept by reference: while it waits in a row outside the page, getElementById does not find it.
 const projectPanel = $('project-panel');
 function placeProjectPanel(nested: boolean) {
@@ -901,10 +904,17 @@ function renderColumns() {
       `#measure/p/${x.id}`,
       x.name,
       count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'),
-      page === 'survey' && !quick && x.id === p.id,
+      page !== 'start' && !quick && x.id === p.id,
       'view',
       surveysOf(x.id).length,
     );
+    // A second tap on the open project folds its rooms away, and unfolds them again (#49).
+    li.firstElementChild!.addEventListener('click', (e) => {
+      if (location.hash !== `#measure/p/${x.id}`) return;
+      e.preventDefault();
+      folded = folded === x.id ? null : x.id;
+      renderColumns();
+    });
     swipeable(li, li.firstElementChild as HTMLElement, {
       left: { label: t('remove'), kind: 'remove', act: () => deleteProject(x.id) },
       right: { label: t('addSurvey'), kind: 'create', act: () => void addSurvey(x.id) },
@@ -957,6 +967,7 @@ function renderColumns() {
   $('back-surveys-text').textContent = quick ? t('projects') : p.name;
   $<HTMLAnchorElement>('back-surveys').href = quick ? '#measure/projects' : `#measure/p/${p.id}`;
   renderStart();
+  if (page === 'project' && !$('project-page').hidden) renderOverview(overview);
   measureColumns.render();
   workbenchColumns.render();
 }
@@ -1365,6 +1376,41 @@ async function editSurvey(id: string) {
   sketchView.open();
 }
 
+const slug = (name: string) => name.normalize('NFKD').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'laserlog';
+/** Projects, rooms, measurements and sketches of these rooms only, for an export. */
+function part(ids: string[]) {
+  const keep = new Set(ids);
+  const surveys = state.surveys.filter((x) => keep.has(x.id));
+  const projectIds = new Set(surveys.map((x) => x.projectId));
+  return {
+    projects: state.projects.filter((x) => projectIds.has(x.id)),
+    surveys,
+    items: state.items.filter((m) => keep.has(m.surveyId)),
+    sketches: Object.fromEntries(Object.entries(state.sketches).filter(([id]) => keep.has(id))),
+  };
+}
+const overview: OverviewHost = {
+  t,
+  metres: (m) => m.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  name: () => project().name,
+  note: () => project().note ?? '',
+  rooms: () => surveysOf(project().id).map((x) => ({ id: x.id, name: x.name, size: x.size, sketch: state.sketches[x.id], measurements: itemsOf(x.id).length })),
+  edit: () => void editProject(project().id),
+  addRoom: () => void addSurvey(project().id),
+  csv: (ids, name) => {
+    const file = `${slug(name)}.csv`;
+    const labels = { project: t('csvProject'), quick: t('quick'), survey: t('csvSurvey'), room: t('csvRoom'), note: t('csvNote'), meters: t('csvMeters'), time: t('csvTime') };
+    download(toCsv(part(ids), labels, locale()), 'text/csv;charset=utf-8', file);
+    return file;
+  },
+  json: (ids, name) => {
+    const file = `${slug(name)}.laserlog.json`;
+    download(toBackup({ ...state, ...part(ids), devices: [] }, `laserlog ${version}`), 'application/json', file);
+    return file;
+  },
+};
+setupOverview(overview);
+
 $('add-project').addEventListener('click', () => void newProject());
 $('add-survey').addEventListener('click', () => void addSurvey(project().id));
 $('edit-project').addEventListener('click', () => void editProject(project().id));
@@ -1474,7 +1520,7 @@ function removeProject(id: string) {
 function removeSurvey(id: string) {
   const projectId = state.surveys.find((x) => x.id === id)?.projectId ?? project().id;
   deleteSurvey(id);
-  showRemoved(`#measure/p/${projectId}`, '#survey-list');
+  showRemoved(measureColumns.wide() ? `#measure/p/${projectId}` : '#measure/projects', '#survey-list');
 }
 
 /** The hint below the lists stays until the first swipe. */
@@ -1781,13 +1827,15 @@ function route() {
     let level = 'survey';
     if (kind === 'projects') level = 'projects';
     else if (kind === 'p' && state.projects.some((p) => p.id === id)) {
-      // On a phone the project opens as a tree in the list; side by side its last room shows.
-      level = measureColumns.wide() ? 'surveys' : 'projects';
-      page = 'survey';
-      // Side by side the right column shows a survey of the chosen project: the last one used there.
-      if (isQuick() || project().id !== id) openSurvey(surveysOf(id).at(-1)!.id);
+      // The project's overview (#49); its rooms open below it in the list.
+      page = 'project';
+      if (isQuick() || project().id !== id) {
+        folded = null;
+        openSurvey(surveysOf(id).at(-1)!.id);
+      }
     } else if (kind === 's' && state.surveys.some((x) => x.id === id)) {
       page = 'survey';
+      folded = null;
       openSurvey(id);
       measureColumns.openRight();
     } else if (kind === 'quick') {
@@ -1805,7 +1853,8 @@ function route() {
     measureColumns.setMiddle(middle);
     $('page-measure').querySelector<HTMLElement>('.column.middle')!.hidden = measureColumns.wide() || (!middle && level !== 'surveys');
     $('start').hidden = page !== 'start';
-    $('survey-column').hidden = page === 'start';
+    $('project-page').hidden = page !== 'project';
+    $('survey-column').hidden = page !== 'survey';
   }
   renderColumns();
   document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
