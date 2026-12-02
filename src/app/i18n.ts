@@ -116,7 +116,17 @@ export const en = {
   source: 'Source code',
   about: 'About laserlog and supported devices',
   worksWith: 'Works with Bosch laser meters with Bluetooth (e.g. Universal Distance 50C, PLR 30 C / 50 C, GLM 50 C). Not affiliated with Bosch.',
-  errorPrefix: 'Error: {message}',
+  problemLostTitle: 'Connection to the laser lost.',
+  problemLost: 'laserlog tried several times to reconnect. Switch on Bluetooth on the laser and connect again.',
+  problemNoServiceTitle: 'This device is not a supported laser.',
+  problemNoService: 'Choose your laser in the list, or narrow it down in the Workbench.',
+  problemConnectTitle: 'Could not connect.',
+  problemConnect: 'Close the manufacturer app, switch on Bluetooth on the laser and try again.',
+  problemMeasureTitle: 'Measuring did not work.',
+  problemMeasure: 'Press the button on the laser, or connect again.',
+  problemDetails: 'Details in the Workbench',
+  reconnect: 'Connect again',
+  ok: 'OK',
 };
 
 export type Texts = typeof en;
@@ -237,7 +247,17 @@ export const de: Texts = {
   source: 'Quellcode',
   about: 'Über laserlog und unterstützte Geräte',
   worksWith: 'Funktioniert mit Bosch-Lasern mit Bluetooth (z. B. Universal Distance 50C, PLR 30 C / 50 C, GLM 50 C). Keine Verbindung zu Bosch.',
-  errorPrefix: 'Fehler: {message}',
+  problemLostTitle: 'Verbindung zum Laser verloren.',
+  problemLost: 'laserlog hat mehrmals versucht, neu zu verbinden. Schalte Bluetooth am Laser ein und verbinde neu.',
+  problemNoServiceTitle: 'Dieses Gerät ist kein unterstützter Laser.',
+  problemNoService: 'Wähle deinen Laser in der Liste oder grenze es in der Werkbank ein.',
+  problemConnectTitle: 'Verbindung fehlgeschlagen.',
+  problemConnect: 'Schließe die Hersteller-App, schalte Bluetooth am Laser ein und versuche es erneut.',
+  problemMeasureTitle: 'Messen hat nicht geklappt.',
+  problemMeasure: 'Drück die Taste am Laser oder verbinde neu.',
+  problemDetails: 'Details in der Werkbank',
+  reconnect: 'Neu verbinden',
+  ok: 'OK',
 };
 
 export const LANGUAGES = { en, de } as const;

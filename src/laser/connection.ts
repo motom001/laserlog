@@ -23,6 +23,20 @@ export type LaserMeterStatus =
   | 'disconnected'
   | 'error';
 
+/** What went wrong, so apps can say it in their own language. */
+export type LaserErrorCode = 'unsupported' | 'no-service' | 'not-connected' | 'cannot-measure' | 'lost';
+
+/** An error of the laser module; message stays English for logs and reports. */
+export class LaserError extends Error {
+  constructor(
+    readonly code: LaserErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'LaserError';
+  }
+}
+
 export interface LaserReading {
   /** Distance as reported by the device, in metres. */
   meters: number;
@@ -98,7 +112,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
 
   if (!isWebBluetoothAvailable()) {
     status('unsupported');
-    throw new Error('Web Bluetooth is not available in this browser.');
+    throw new LaserError('unsupported', 'Web Bluetooth is not available in this browser.');
   }
 
   status('requesting');
@@ -147,7 +161,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     }
     if (!adapter || !characteristic) {
       log('error', 'no supported laser-meter service');
-      throw new Error('This device does not expose a supported laser-meter service.');
+      throw new LaserError('no-service', 'This device does not expose a supported laser-meter service.');
     }
     await characteristic.startNotifications(); // enables indications too
     characteristic.addEventListener('characteristicvaluechanged', onValueChanged);
@@ -155,7 +169,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
   }
 
   async function write(frame: Uint8Array): Promise<void> {
-    if (!characteristic) throw new Error('The laser meter is not connected.');
+    if (!characteristic) throw new LaserError('not-connected', 'The laser meter is not connected.');
     // Cast bridges the generic Uint8Array<ArrayBufferLike> to the DOM BufferSource type.
     // The Universal Distance 50C only accepts writes without response.
     const withResponse = characteristic.properties.write;
@@ -184,7 +198,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     }
     if (!manualDisconnect) {
       status('disconnected');
-      onError?.(new Error('Lost the connection to the laser meter and could not reconnect.'));
+      onError?.(new LaserError('lost', 'Lost the connection to the laser meter and could not reconnect.'));
     }
   }
 
@@ -211,7 +225,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     },
     async measure() {
       const frame = adapter?.measureFrame?.();
-      if (!frame) throw new Error('This laser meter cannot be triggered remotely.');
+      if (!frame) throw new LaserError('cannot-measure', 'This laser meter cannot be triggered remotely.');
       await write(frame);
     },
     async disconnect() {
