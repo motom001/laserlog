@@ -11,6 +11,7 @@ laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jed
 - **Messen** ist die tägliche Arbeit: Projekte, Aufmaße und das Aufmaß selbst.
 - **Werkbank** enthält das Einrichten: Geräte, Einheiten, Sprache und Darstellung, Sichern und Wiederherstellen, Musterprojekt.
 - Die Kopfleiste zeigt auch **Probleme**: Passen Maße nicht zusammen, erklärt eine rote Zeile, was nicht stimmt („Wand oben: 4,36 + 3,45 ≠ 7,83 gemessen“). Ein Tipp darauf springt zum Wert.
+- Eine **neue Version** meldet sich in einer Leiste unter der Kopfleiste mit dem Knopf „Seite neu laden“, damit niemand hart neu laden muss (wie in Ablago und DomusVox). Die Seite sieht beim Öffnen, alle fünf Minuten und beim Zurückkehren ins Fenster nach. Die Messungen bleiben erhalten.
 
 ## Werkbank
 

@@ -248,6 +248,18 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
   .appbar__brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
+/* A new version (Ablago "Erreichbarkeit", state "neu"): a bar in the accent below the header, the button inverted. */
+.update-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  background: var(--accent); color: var(--accent-text); font-size: 0.9643rem;
+}
+.update-bar[hidden] { display: none; }
+.update-bar p { margin: 0; flex: 1 1 18rem; }
+.update-bar button,
+.update-bar button:hover:not(:disabled) { background: var(--accent-text); border-color: var(--accent-text); color: var(--accent); }
+.update-bar button:focus-visible { outline: var(--focus-width) solid var(--accent-text); outline-offset: 2px; }
+
 /*
  * Menu (Ablago "Menü"): a button with an arrow; the list floats below with
  * plain rows, a ✓ marks the current choice. On a phone the list is a sheet
