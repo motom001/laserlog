@@ -53,6 +53,8 @@ export interface LaserMeterConnection {
   readonly canMeasure: boolean;
   /** Name the browser reports, else the detected family name, else null. */
   readonly deviceName: string | null;
+  /** The chosen device, to connect it again without the chooser. */
+  readonly device: BluetoothDevice;
 }
 
 export interface ConnectOptions {
@@ -249,6 +251,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
   status('connected');
 
   return {
+    device,
     get deviceName() {
       // Some browsers (e.g. Chrome on Windows for some lasers) report no name: fall back to the family.
       return device.name || adapter?.name || null;

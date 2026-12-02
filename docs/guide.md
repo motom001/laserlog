@@ -73,11 +73,12 @@ Sources: [Bosch GLM 50 C manual](https://www.bosch-professional.com/lb/en/servic
 Go through these steps one after another. Each one rules out a cause.
 
 1. **Browser:** Use Chrome or Edge. In the **Workbench**, the *Diagnostics* card shows whether *Web Bluetooth* is available and Bluetooth is switched on.
-2. **Laser free:** Close the manufacturer app on every phone and tablet nearby. A laser accepts only one connection at a time.
-3. **Bluetooth on the laser:** Many lasers switch Bluetooth off after a while. Switch it on again right before you connect.
-4. **Not paired in the system:** If the laser is paired in the system settings, remove it there and try again.
-5. **Laser supported?** Check [Devices](concept/03-devices.md). If your laser is not listed, laserlog cannot understand it yet, but you can help.
-6. **Narrow it down** in the Workbench, under *Laser not found?*:
+2. **Android: let Chrome search:** If Chrome says while pairing that it needs permission to look for nearby devices, tap *Update permissions* and allow **Nearby devices** (on older Android this is **Location**). To set it for good, go to *Settings → Apps → Chrome → Permissions*. Bluetooth on the phone or tablet must be on too. After that, Android often lists the laser without its name, as *Unknown or unsupported device*. The list only shows devices that match a supported laser; choose it and tap *Pair*.
+3. **Laser free:** Close the manufacturer app on every phone and tablet nearby. A laser accepts only one connection at a time.
+4. **Bluetooth on the laser:** Many lasers switch Bluetooth off after a while. Switch it on again right before you connect.
+5. **Not paired in the system:** If the laser is paired in the system settings, remove it there and try again.
+6. **Laser supported?** Check [Devices](concept/03-devices.md). If your laser is not listed, laserlog cannot understand it yet, but you can help.
+7. **Narrow it down** in the Workbench, under *Laser not found?*:
     1. **Switch on the laser** and its Bluetooth.
     2. **Make it free:** no manufacturer app open, not paired in the system settings.
     3. Press **Narrow it down**. The browser now shows *every* Bluetooth device nearby.

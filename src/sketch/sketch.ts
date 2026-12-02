@@ -82,7 +82,8 @@ export function judge(t: Tolerance, deviation: number, length: number): 'measure
 
 export const WALL_THICKNESS = 0.12;
 export const DEFAULT_HEIGHT = 2.5;
-export const DEFAULT_WIDTH: Record<OpeningKind, number> = { door: 0.885, window: 1.135 };
+/** A door of 88.5 cm clear; a window of 80 cm, a common small window (first hands-on test: 1.135 m was too wide to start from). */
+export const DEFAULT_WIDTH: Record<OpeningKind, number> = { door: 0.885, window: 0.8 };
 
 /* ---------- keys ---------- */
 
@@ -494,6 +495,78 @@ export function placeOpening(s0: Sketch, kind: OpeningKind, wall: number, centre
   s.openings.push({ id, number: s.counter, kind, wall, at, width, gapMeasured: false, widthMeasured: false, lintel: 'straight', detailed: false, details: {} });
   s.counter += 1;
   return { sketch: s, id };
+}
+
+/** True while nothing of the sketch is measured or worked out: it is still only a drawing. */
+export function untouched(s: Sketch): boolean {
+  return (
+    s.walls.every((w) => w === null) &&
+    !Object.keys(s.derived).length &&
+    !Object.keys(s.rests).length &&
+    !s.height.measured &&
+    !s.diagonal &&
+    s.openings.every((o) => !o.gapMeasured && !o.widthMeasured && !o.detailed && !Object.keys(o.details).length)
+  );
+}
+
+/** The drawing larger by f around its middle; openings keep their place along the walls, their widths stay. */
+export function scaleDrawing(s0: Sketch, f: number): Sketch {
+  const s = clone(s0);
+  const n = s.corners.length;
+  const c = s.corners.reduce((m, p) => ({ x: m.x + p.x / n, y: m.y + p.y / n }), { x: 0, y: 0 });
+  s.corners = s.corners.map((p) => ({ x: c.x + (p.x - c.x) * f, y: c.y + (p.y - c.y) * f }));
+  for (const o of s.openings) o.at = Math.round(o.at * f * 100) / 100;
+  return s;
+}
+
+/** The free stretch of a wall nearest to centre that takes width with 10 cm on each side, as a centre. */
+function freeCentre(s: Sketch, wall: number, width: number, centre: number): number | undefined {
+  const length = wallLength(s, wall);
+  let from = 0;
+  let best: number | undefined;
+  for (const o of [...openingsOn(s, wall), undefined]) {
+    const to = o ? o.at : length;
+    const lo = from + 0.1 + width / 2;
+    const hi = to - 0.1 - width / 2;
+    if (hi >= lo) {
+      const c = Math.max(lo, Math.min(hi, centre));
+      if (best === undefined || Math.abs(c - centre) < Math.abs(best - centre)) best = c;
+    }
+    if (o) from = o.at + o.width;
+  }
+  return best;
+}
+
+/**
+ * Places an opening where it is dropped, else in the nearest free stretch of the wall. While
+ * the sketch is only a drawing (nothing measured), a wall too short grows with the whole room,
+ * so everything can be put down first (feedback from the first test: a small drawing took one
+ * window, the second one went round in circles). grown says whether the room grew.
+ */
+export function placeOpeningAnywhere(
+  s0: Sketch,
+  kind: OpeningKind,
+  wall: number,
+  centre: number,
+): { sketch: Sketch; id: string; grown: boolean } | undefined {
+  if (wall < 0 || wall >= s0.corners.length) return undefined;
+  const width = DEFAULT_WIDTH[kind];
+  let s = s0;
+  let at = centre;
+  for (let i = 0; i < 12; i++) {
+    const c = freeCentre(s, wall, width, at);
+    if (c !== undefined) {
+      const r = placeOpening(s, kind, wall, c);
+      if (r) return { ...r, grown: s !== s0 };
+    }
+    if (!untouched(s0)) return undefined;
+    const length = wallLength(s, wall);
+    const needed = openingsOn(s, wall).reduce((sum, o) => sum + o.width + 0.2, width + 0.3);
+    const f = Math.max(1.15, needed / length);
+    s = scaleDrawing(s, f);
+    at *= f;
+  }
+  return undefined;
 }
 
 /** Slides an opening along its wall (centre in metres from the start corner), between its neighbours. */

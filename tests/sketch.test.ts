@@ -14,6 +14,7 @@ import {
   newSketch,
   next,
   placeOpening,
+  placeOpeningAnywhere,
   placeShaft,
   shaftPart,
   wallLabel,
@@ -152,7 +153,7 @@ describe('doors and windows', () => {
     let s = placed.sketch;
     const w = s.openings[0]!;
     expect(w.number).toBe(1);
-    expect(w.at).toBeCloseTo(2 - 1.135 / 2, 2);
+    expect(w.at).toBeCloseTo(2 - 0.8 / 2, 2);
     const chain = review(s).measures.filter((m) => m.wall === 0 && m.kind !== 'wall');
     expect(chain.map((m) => m.kind)).toEqual(['gap', 'width', 'rest']);
     s = record(s, key.gap(w.id), 1.2);
@@ -168,6 +169,25 @@ describe('doors and windows', () => {
   it('refuses an opening where there is no room', () => {
     const s = placeOpening(room(), 'door', 0, 1)!.sketch;
     expect(placeOpening(s, 'window', 0, 1.2)).toBeUndefined();
+  });
+
+  it('puts a second window in the free stretch, and grows a small drawing so it fits', () => {
+    let s = placeOpening(room(), 'door', 0, 1)!.sketch;
+    const beside = placeOpeningAnywhere(s, 'window', 0, 1.2)!;
+    expect(beside.grown).toBe(false);
+    expect(beside.sketch.openings[1]!.at).toBeGreaterThanOrEqual(s.openings[0]!.at + s.openings[0]!.width + 0.1);
+
+    const small = room(1.6, 1.4);
+    s = placeOpeningAnywhere(small, 'window', 0, 0.8)!.sketch;
+    const two = placeOpeningAnywhere(s, 'window', 0, 0.8)!;
+    expect(two.grown).toBe(true);
+    expect(two.sketch.openings).toHaveLength(2);
+    expect(wallLength(two.sketch, 0)).toBeGreaterThan(2 * 0.8 + 0.3);
+    expect(review(two.sketch).problems.some((p) => p.code === 'overfull')).toBe(false);
+
+    // Once something is measured, the drawing stays as it is.
+    const measured = record(s, key.wall(1), 1.4);
+    expect(placeOpeningAnywhere(measured, 'window', 0, 0.8)).toBeUndefined();
   });
 
   it('flags openings longer than their wall', () => {

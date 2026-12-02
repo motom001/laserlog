@@ -248,7 +248,7 @@ test('deletes projects and surveys with undo, by button and by swiping', async (
   expect(result.violations).toEqual([]);
 });
 
-test('keeps projects and surveys in three columns, as in Ablago', async ({ page, isMobile }) => {
+test('keeps projects and surveys side by side in two columns, one at a time on a phone', async ({ page, isMobile }) => {
   await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('2,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
@@ -303,11 +303,12 @@ test('moves and collapses the columns with the grips', async ({ page, isMobile }
   await page.getByRole('button', { name: 'Projekte aufklappen' }).click();
   await expect(page.getByRole('heading', { name: 'Projekte' })).toBeVisible();
 
-  // The survey on the right collapses into a tab with its name and opens again with a new survey.
-  await page.getByRole('separator', { name: 'Aufmaß einklappen' }).click();
-  await expect(page.getByRole('button', { name: 'Aufmaß „Aufmaß 1“ aufklappen' })).toBeVisible();
-  await page.getByRole('button', { name: '+ Aufmaß' }).click();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
+  // Two columns: the project's surveys stand below it on the left, the survey takes the rest.
+  await expect(page.getByRole('separator', { name: 'Aufmaß einklappen' })).toHaveCount(0);
+  await expect(page.locator('#page-measure .column.middle')).toBeHidden();
+  await page.locator('#page-measure .column.left').getByRole('button', { name: '+ Aufmaß' }).click();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeAttached();
+  await expect(page.locator('#page-measure .column.left').getByRole('link', { name: /^Aufmaß 2/ })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -326,6 +327,17 @@ test('shows a lost laser as a red banner below the header bar, in German, with C
   await expect(page.locator('#status')).toHaveText('Getrennt');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
+
+  // Connect again where you are: the same laser without the chooser, the survey stays open.
+  await page.evaluate(() => (window as any).__laser.wake());
+  await banner.getByRole('button', { name: 'Neu verbinden' }).click();
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
+  await expect(banner).toBeHidden();
+  expect(page.url()).toContain('#measure/survey');
+  expect(await page.evaluate(() => (window as any).__laser.requests.length)).toBe(1);
+
+  await page.evaluate(() => (window as any).__laser.drop());
+  await expect(banner).toBeVisible({ timeout: 10_000 });
   await banner.getByRole('button', { name: 'OK' }).click();
   await expect(banner).toBeHidden();
 });
@@ -489,7 +501,20 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   await page.getByRole('button', { name: 'Skizze', exact: true }).click();
   await expect(page.getByText('Zum Beginnen skizziere den Raum')).toBeVisible();
   await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
-  await expect(page.locator('#sk-toast')).toHaveText('Erkannt: L-Form.');
+  await expect(page.locator('#sk-ask-text')).toHaveText('Erkannt: L-Form. Passt das so?');
+  await page.getByRole('button', { name: 'Passt', exact: true }).click();
+  await expect(page.locator('#sk-ask')).toBeHidden();
+
+  // Full screen: the sketch fills the window, the panel stays below it; Esc ends it.
+  await page.getByRole('button', { name: 'Vollbild' }).click();
+  const box = (await page.locator('#sketch').boundingBox())!;
+  const size = page.viewportSize()!;
+  expect(Math.round(box.width)).toBe(size.width);
+  expect(Math.round(box.height)).toBe(size.height);
+  await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#sketch')).not.toHaveClass(/full/);
   await expect(page.locator('#sk-what')).toContainText('Noch 7 von 7 Maßen offen.');
 
   // The laser: a reading goes to the chosen wall, then laserlog takes the next one.
@@ -702,7 +727,7 @@ test.describe('on a first visit', () => {
 
     // Through every step to the sketch, which opens a survey on the way, then done.
     // Each click waits for the next step to show, so a step is never passed by.
-    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Die Skizze' }).isVisible()); i++) {
+    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Jedes Aufmaß als Skizze' }).isVisible()); i++) {
       const count = await page.locator('.tour__count').textContent();
       await page.getByRole('button', { name: 'Weiter' }).click();
       await expect(page.locator('.tour__count')).not.toHaveText(count ?? '');
@@ -712,11 +737,25 @@ test.describe('on a first visit', () => {
     await page.getByRole('button', { name: 'Fertig' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Seen: it does not come again by itself; a survey shows as a sketch.
+    // Seen: it does not come again by itself; a survey shows as a sketch, and an empty
+    // sketch explains itself once.
     await page.goto('/#measure/survey');
     await expect(page.locator('#sketch')).toBeVisible();
     await expect(page.locator('#list-section')).toBeHidden();
+    const sketchTour = page.getByRole('dialog', { name: 'Den Raum zeichnen' });
+    await expect(sketchTour).toBeVisible();
+    await expect(sketchTour).toContainText('Rundgang: die Skizze');
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('dialog', { name: 'Mehr Platz' })).toBeVisible();
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Again from below the sketch.
+    await page.getByRole('button', { name: 'Skizze erklären' }).click();
+    await expect(sketchTour).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Again from the start page, without "Later"; Esc ends it.

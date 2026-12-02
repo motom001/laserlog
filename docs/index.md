@@ -15,7 +15,7 @@
 
 1. Open the app and press **Connect laser**. Close the manufacturer's app first so the laser is free.
 2. Choose your laser in the browser's list.
-3. Enter the room, then measure with the button on the laser. Every value lands in the list.
+3. Enter the room, then press the measure key on the laser device itself (not in the app). Every value lands in the list.
 4. Tick two values for area and perimeter, three for volume.
 5. **Copy** pastes into a spreadsheet, **Download CSV** gives you a file.
 

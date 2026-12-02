@@ -16,7 +16,7 @@ import { version } from '../../package.json';
 import { build, buildDate, buildForReport, commitUrl, shortCommit } from './build';
 import { describeBrowser, isAppleMobile, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
-import { setupColumns } from './columns';
+import { NARROW, setupColumns } from './columns';
 import { swipeable } from './swipe';
 import { createSketchView } from './sketchview';
 import { runTour } from './tour';
@@ -216,6 +216,7 @@ function renderStatus() {
   $<HTMLButtonElement>('connect').hidden = live || status === 'unsupported';
   $<HTMLButtonElement>('connect').disabled = busy;
   $<HTMLButtonElement>('measure').hidden = !live || !connection?.canMeasure || sketchShown();
+  renderLiveCard();
   $<HTMLButtonElement>('measure').disabled = status !== 'connected';
   $<HTMLButtonElement>('disconnect').hidden = !live;
   if (status === 'unsupported') ($('manual') as HTMLDetailsElement).open = true;
@@ -277,6 +278,9 @@ function logError(e: unknown) {
   renderDiagnostics();
 }
 
+/** The laser whose connection was lost: "Connect again" takes it without the chooser. */
+let lostDevice: BluetoothDevice | undefined;
+
 async function connect(device?: BluetoothDevice) {
   stopWaiting();
   showProblem(null);
@@ -294,6 +298,7 @@ async function connect(device?: BluetoothDevice) {
         renderStatus();
       },
       onError: (e) => {
+        lostDevice = connection?.device ?? device;
         connection = null;
         showProblem(problemOf(e, 'lost'));
         renderStatus();
@@ -711,9 +716,13 @@ async function probe() {
 // Wiring
 
 $('probe').addEventListener('click', () => void probe());
+// Connect again where you are (feedback from the first test: it jumped to the start page and
+// the open survey was gone): the same laser without the chooser, else the chooser.
 $('laser-reconnect').addEventListener('click', () => {
-  location.hash = '#measure';
-  void connect();
+  // If that fails, the next tap opens the chooser.
+  const again = lostDevice;
+  lostDevice = undefined;
+  void connect(again);
 });
 $('laser-problem-ok').addEventListener('click', () => showProblem(null));
 $('probe-stop').addEventListener('click', () => probeAbort?.abort());
@@ -832,6 +841,24 @@ function entry(href: string, name: string, sub: string, current: boolean, cls: '
   return li;
 }
 
+/**
+ * Two columns side by side (feedback from the first test on a tablet: the survey was far
+ * too small between three columns): the open project's surveys, its buttons and
+ * "+ Survey" stand below the project in the left column, and the survey gets the rest of
+ * the width. On a phone the same panel stays a column of its own, one at a time.
+ */
+const panelRow = document.createElement('li');
+panelRow.className = 'project-panel-row';
+const nestProjectPanel = () => measureColumns.wide() && page === 'survey' && !isQuick();
+// Kept by reference: while it waits in a row outside the page, getElementById does not find it.
+const projectPanel = $('project-panel');
+function placeProjectPanel(nested: boolean) {
+  const panel = projectPanel;
+  panel.classList.toggle('nested', nested);
+  const home = nested ? panelRow : $('page-measure').querySelector<HTMLElement>('.column.middle')!;
+  if (panel.parentElement !== home) home.append(panel);
+}
+
 function renderColumns() {
   const p = project();
   const sv = survey();
@@ -859,7 +886,16 @@ function renderColumns() {
     return li;
   });
   if (removed?.kind === 'project') projects.splice(Math.min(removed.index, projects.length), 0, removedRow(removed));
+  // Side by side: the open project's surveys below it in the left column (see placeProjectPanel).
+  const nested = nestProjectPanel();
+  if (nested) {
+    const at = state.projects.findIndex((x) => x.id === p.id);
+    projects.splice(at + 1 + (removed?.kind === 'project' && removed.index <= at ? 1 : 0), 0, panelRow);
+  }
+  const focused = document.activeElement instanceof HTMLElement && projectPanel.contains(document.activeElement) ? document.activeElement : null;
   $('project-list').replaceChildren(...projects);
+  placeProjectPanel(nested);
+  focused?.focus({ preventScroll: true });
   $('project-title').textContent = p.name;
   const surveys = surveysOf(p.id).map((x) => {
     const items = itemsOf(x.id);
@@ -880,6 +916,8 @@ function renderColumns() {
   $('swipe-hint').hidden = !touch;
   $('swipe-hint-survey').hidden = !touch;
   $('survey-title').textContent = quick ? t('quick') : sv.name;
+  // Side by side the open survey is marked on the left; its name is not repeated above the sketch.
+  $('survey-column').classList.toggle('name-on-left', nested);
   $('quick-hint').hidden = !quick;
   $('rename-survey').hidden = quick || !$('survey-name-form').hidden;
   $('delete-survey').hidden = quick;
@@ -1539,9 +1577,10 @@ function route() {
     } else page = 'start';
     $('page-measure').dataset.level = level;
     // Start page and Quick measure stand over the middle and the right column.
-    const middle = page === 'survey' && !isQuick();
+    // Side by side only two columns: the project's surveys move into the left one.
+    const middle = page === 'survey' && !isQuick() && !measureColumns.wide();
     measureColumns.setMiddle(middle);
-    $('page-measure').querySelector<HTMLElement>('.column.middle')!.hidden = !middle && level !== 'surveys';
+    $('page-measure').querySelector<HTMLElement>('.column.middle')!.hidden = measureColumns.wide() || (!middle && level !== 'surveys');
     $('start').hidden = page !== 'start';
     $('survey-column').hidden = page === 'start';
   }
@@ -1554,7 +1593,15 @@ function route() {
     void checkBluetooth();
   }
   else if (!probeAbort) $('probe-status').textContent = '';
+  if (!workbench && page === 'survey') maybeSketchTour();
 }
+// Crossing between one column at a time and side by side moves the project's surveys.
+let wasWide = measureColumns.wide();
+window.addEventListener('resize', () => {
+  if (measureColumns.wide() === wasWide) return;
+  wasWide = measureColumns.wide();
+  route();
+});
 window.addEventListener('hashchange', () => {
   route();
   if (focusAfterRoute) {
@@ -1607,6 +1654,17 @@ const sketchView = createSketchView({
 function sketchShown() {
   return state.surveyView === 'sketch' && !isQuick() && page === 'survey';
 }
+/**
+ * The sketch has its own Measure and the laser's state is on the left (feedback from the
+ * first test: the card took the room of the sketch). It stays only where the laser still
+ * needs connecting on a phone, or where the browser cannot connect at all.
+ */
+function renderLiveCard() {
+  const sketch = state.surveyView === 'sketch' && !isQuick();
+  const live = status === 'connected' || status === 'reconnecting';
+  $('live-card').hidden = sketch && status !== 'unsupported' && (live || innerWidth > NARROW);
+}
+
 function renderSurveyView() {
   const sketch = state.surveyView === 'sketch' && !isQuick();
   $('view-switch').hidden = isQuick();
@@ -1616,6 +1674,7 @@ function renderSurveyView() {
   $('entry-card').hidden = sketch;
   $('list-section').hidden = sketch;
   $('survey-column').classList.toggle('with-sketch', sketch);
+  renderLiveCard();
   $<HTMLButtonElement>('measure').hidden = sketch || !(status === 'connected' || status === 'reconnecting') || !connection?.canMeasure;
 }
 for (const [id, on] of [['view-list', false], ['view-sketch', true]] as const) {
@@ -1625,7 +1684,10 @@ for (const [id, on] of [['view-list', false], ['view-sketch', true]] as const) {
     state.surveyView = view;
     save();
     renderSurveyView();
-    if (on) sketchView.open();
+    if (on) {
+      sketchView.open();
+      maybeSketchTour();
+    }
   });
 }
 
@@ -1692,6 +1754,56 @@ function startTour(auto: boolean) {
     },
   );
 }
+// The sketch explains itself the first time an empty one opens (feedback from the first test:
+// the tour did not say how to get to the sketch and how to draw), once and skippable; again
+// with "Explain the sketch" below it.
+const SKETCH_TOUR_KEY = 'laserlog.sketchTour';
+function startSketchTour(auto: boolean) {
+  const step = (target: string, key: 'Draw' | 'Pieces' | 'Measure' | 'Full') => ({
+    target,
+    title: t(`skTour${key}Title`),
+    text: t(`skTour${key}Text`),
+    where: t(`skTour${key}Where`),
+  });
+  runTour(
+    [step('#sk-stage', 'Draw'), step('#sk-stage', 'Pieces'), step('#sk-what', 'Measure'), step('#sk-full', 'Full')],
+    {
+      heading: t('skTourHeading'),
+      step: (n, of) => t('tourStep', { n, count: of }),
+      next: t('tourNext'),
+      back: t('tourBack'),
+      done: t('tourDone'),
+      skip: t('tourSkip'),
+      skipTitle: t('tourSkipTitle'),
+      later: t('tourLater'),
+      laterTitle: t('tourLaterTitle'),
+      end: t('skTourEnd'),
+    },
+    auto,
+    (how) => {
+      try {
+        localStorage.setItem(SKETCH_TOUR_KEY, how);
+      } catch {
+        // without storage it may come again next time
+      }
+    },
+  );
+}
+function maybeSketchTour() {
+  setTimeout(() => {
+    let seen: string | null = 'seen';
+    try {
+      seen = localStorage.getItem(SKETCH_TOUR_KEY);
+    } catch {
+      // no storage: do not push it
+    }
+    if (seen === 'seen' || tourState() !== 'seen' || $('sketch').hidden || $('page-measure').hidden || state.surveyView !== 'sketch') return;
+    if (state.sketches[state.surveyId]) return;
+    startSketchTour(true);
+  }, 400);
+}
+$('sk-tour').addEventListener('click', () => startSketchTour(false));
+
 // #tour starts it from a link (start page, workbench, the help pages); the address goes back to where it was.
 function tourFromAddress(back = '#measure') {
   if (location.hash !== '#tour') return false;
