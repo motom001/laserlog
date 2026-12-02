@@ -37,6 +37,24 @@ Im Aufmaß macht **Zeigen als: Skizze** aus der Liste einen Grundriss.
 
 Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
 
+## Wenn der Laser nicht misst
+
+Ein Laser misst das Licht, das sein Punkt zurückwirft. Kommt zu wenig oder das falsche Licht zurück, zeigt er einen Fehler oder einen Wert, der nicht stimmt. Ursache ist fast immer die Fläche, das Licht oder der Winkel. Die Einzelheiten stehen in der Anleitung deines Lasers; diese Hinweise gelten für die meisten Geräte.
+
+- **Dunkle oder matte Flächen** (schwarz, dunkelblau oder -grün, Filz, Dämmung) werfen wenig Licht zurück, die Reichweite sinkt. Halte eine Zieltafel oder ein weißes Blatt Papier an den Punkt, den du anpeilst.
+- **Glas, Spiegel, blankes Metall, glänzende Fliesen, Wasser:** Der Punkt geht durch oder prallt ab, der Laser misst dann etwas dahinter oder daneben. Leg ein Blatt Papier oder Klebeband flach auf die Fläche oder ziel auf den Rahmen.
+- **Raue Flächen** (Rauputz, Naturstein) ergeben einen Mittelwert über den Punkt. Ziel auf eine glatte Stelle oder nimm die Zieltafel.
+- **Helles Sonnenlicht** überstrahlt den Punkt und verkürzt die Reichweite. Schatte das Ziel ab, miss von der anderen Seite oder nimm eine Zieltafel; eine Laser-Sichtbrille hilft, den Punkt zu sehen.
+- **Schräge Flächen:** so gerade wie möglich auf die Fläche zielen. Bei sehr flachem Winkel kommt wenig Licht zurück.
+- **Große Entfernungen:** Zieltafel nehmen und den Laser fest auflegen, wenn vorhanden auf ein Stativ. Während der Messung nicht bewegen.
+- **Außenecken und Kanten:** Der Punkt rutscht über die Kante. Halte ein Brett oder ein Buch bündig an die Kante und ziel darauf.
+- **Wovon aus gemessen wird:** Prüfe die Bezugskante am Laser (meist die Hinterkante). Ist ein Wert genau um die Gerätelänge zu kurz oder zu lang, stimmt die Bezugskante nicht.
+- **Etwas im Weg:** Ein Vorhang, eine Pflanze oder der Finger an der Linse reichen schon. Halte Strahl und beide Linsen frei; warme Luft über einer Heizung kann den Wert ebenfalls unruhig machen.
+
+Immer noch seltsam? Miss eine bekannte Länge, etwa einen am Boden ausgelegten Zollstock, ein paarmal. Weicht der Laser auch dort ab, prüfe ihn, wie es seine Anleitung beschreibt.
+
+Quellen: [Anleitung Bosch GLM 50 C](https://www.bosch-professional.com/lb/en/services/downloads/user-manuals/200356428/en-GB/5617274891.html), Anleitung Bosch GLM 80 („Einflüsse auf den Messbereich“), Anleitung Hilti PD 40 („Messen mit Zielobjekten“). laserlog hat keine Verbindung zu einem Hersteller.
+
 ## Der Laser wird nicht gefunden
 
 Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.

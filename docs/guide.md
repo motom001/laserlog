@@ -37,6 +37,24 @@ In a survey, **Show as: Sketch** turns the list into a floor plan.
 
 States of a value: ✓ measured · ≈ estimated from the sketch · [ ] calculated · ± measured, small deviation · ! does not fit.
 
+## When the laser does not measure
+
+A laser measures the light its dot sends back. If too little or the wrong light comes back, it shows an error or a value that is off. The cause is almost always the surface, the light or the angle. Your laser's own manual has the details; these hints apply to most devices.
+
+- **Dark or matte surfaces** (black, dark blue or green, felt, insulation) send little light back, and the range drops. Hold a target plate or a sheet of white paper at the point you aim at.
+- **Glass, mirrors, polished metal, glossy tiles, water:** the dot passes through or bounces off, so the laser measures something behind or beside it. Put a sheet of paper or tape flat on the surface, or aim at the frame.
+- **Rough surfaces** (roughcast, natural stone) give an average over the dot. Aim at a smooth spot or use the target plate.
+- **Bright sunlight** hides the dot and shortens the range. Shade the target, measure from the other side, or use a target plate; laser viewing glasses help you see the dot.
+- **Slanted surfaces:** aim as square to the surface as you can. A very flat angle sends little light back.
+- **Long distances:** use a target plate and rest the laser on something firm, a tripod if you have one. Do not move it while it measures.
+- **Outside corners and edges:** the dot falls off the edge. Hold a board or a book flush with the edge and aim at that.
+- **Where it measures from:** check the reference point on the laser (usually the back edge). A value too short or too long by the length of the device means the wrong reference.
+- **Something in the way:** a curtain, a plant or your hand at the lens is enough. Keep the beam and both lenses clear; warm air rising from a radiator can also unsettle the value.
+
+Still odd? Measure a known length, such as a folding rule laid on the floor, a few times. If the laser is off there too, check it as its manual describes.
+
+Sources: [Bosch GLM 50 C manual](https://www.bosch-professional.com/lb/en/services/downloads/user-manuals/200356428/en-GB/5617274891.html), Bosch GLM 80 manual ("Influences on the measuring range"), Hilti PD 40 manual ("Measuring with the aid of target objects"). laserlog is not affiliated with any manufacturer.
+
 ## The laser is not found
 
 Go through these steps one after another. Each one rules out a cause.
