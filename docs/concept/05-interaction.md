@@ -60,11 +60,14 @@ Above the projects, the left column has two entries, as Ablago has "Start" and "
 
 ## Sketch a room
 
-1. **Draw roughly** with finger or mouse. laserlog recognises lines and turns them into a room outline. Rooms usually have right angles, so angles snap to 90° unless the drawing clearly says otherwise; walls close into a polygon.
-2. **Add doors and windows** by dragging them from a small palette onto a wall.
-3. laserlog draws **dimension chains** for every wall, opening and offset, like a hand-made survey sketch.
-4. **Tap a value, then measure** with the laser. The value is filled in and marked as measured.
-5. **Pinch to zoom** and pan with two fingers; mouse wheel and drag on desktop.
+1. **Draw roughly** with finger or mouse, once round the room. laserlog finds the corners, makes nearly right angles 90°, keeps clearly slanted walls slanted and closes the room ("Recognised: L shape").
+2. **Add doors and windows** by dragging them from the strip "Drag onto a wall" above the plan (or tap: they go into the chosen wall). The target wall lights up while dragging. They slide along the wall afterwards; Undo brings a removed one back.
+3. laserlog draws **dimension chains** for every wall, opening and offset, like a hand-made survey sketch. No value hides another.
+4. **Tap a value, then measure** with the laser, or type it. The sketch follows every value. Then laserlog **guides** to the next one, walking round the room (the wall, its gaps and openings, the next wall), then the room height, and glides the view there; the zoom stays as it is.
+5. When all values are there, guidance continues with the calculated ones as **checks**. A check does not move the sketch; it shows the deviation.
+6. **Can't reach it?** next to a chosen value offers only the ways that fit: measure in parts, via the diagonal, the opposite wall, indirectly (Pythagoras), or estimate for now.
+7. **Windows and doors in detail**: reveal, frame and glass (window) or reveal, outer frame and clear size (door), sill, lintel (straight, segmental, round arch), reveal depth and window ledge, shown in a front view.
+8. **Pinch to zoom** and pan with two fingers; mouse wheel and drag on desktop; "− Show all +" as in DomusVox.
 
 ## States of a dimension
 
@@ -73,10 +76,13 @@ Above the projects, the left column has two entries, as Ablago has "Start" and "
 | **✓ 4.36**, green | Measured with the laser (or typed and confirmed). |
 | **≈ 3.35**, grey | Estimated from the sketch, not measured yet. |
 | **[2.51]**, grey in brackets | Calculated from other values (e.g. wall minus window and offsets). |
-| **! 7.83**, red | Does not fit the other values. The header explains why. |
+| **± 4.37**, yellow | Measured, but off by no more than the tolerance (likely measuring inaccuracy). The header names the deviation in cm. |
+| **! 7.83**, red | Does not fit the other values beyond the tolerance. The header explains why and by how many cm. |
+
+The tolerance (0.5 to 3 cm, optionally 1 mm more per metre) and whether checks are asked for are settings in the Workbench.
 
 Colour is never the only signal: every state also has its symbol, and screen readers announce it ("4.36 metres, measured").
 
 ## Plans and 3D with openPlan3D
 
-A sketched room is stored in the openPlan3D project format (walls, doors, windows). laserlog's own view is made for measuring and checking; **Open in openPlan3D** shows the same room in openPlan3D, in 2D first, with 3D available. Changes come back to laserlog. This uses the embedding mode of the openPlan3D fork, the same as DomusVox.
+A sketched room is stored in laserlog's own data and handed to openPlan3D in its handoff format (version 1): walls on their centre lines (laserlog measures surface to surface), doors, windows with their sill, the room height. **Open in openPlan3D** works without a server, as in DomusVox (the plan travels after the `#` of a link); the embedding mode can follow once openPlan3D is hosted alongside.

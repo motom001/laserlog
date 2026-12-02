@@ -60,11 +60,14 @@ Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose,
 
 ## Einen Raum skizzieren
 
-1. **Grob einmalen** mit Finger oder Maus. laserlog erkennt die Linien und macht daraus einen Raumumriss. Räume haben meist rechte Winkel, deshalb rasten Winkel auf 90° ein, außer die Zeichnung sagt deutlich etwas anderes; die Wände schließen sich zu einem Vieleck.
-2. **Türen und Fenster einsetzen**, indem man sie aus einer kleinen Palette auf eine Wand zieht.
-3. laserlog zeichnet **Maßketten** für jede Wand, Öffnung und jeden Versatz, wie eine Aufmaß-Skizze von Hand.
-4. **Wert antippen, dann messen** mit dem Laser. Der Wert wird eingetragen und als gemessen markiert.
-5. **Mit zwei Fingern zoomen** und verschieben; am Rechner Mausrad und Ziehen.
+1. **Grob einmalen** mit Finger oder Maus, einmal um den Raum. laserlog findet die Ecken, stellt fast rechte Winkel auf 90°, lässt deutlich schräge Wände schräg und schließt den Raum („Erkannt: L-Form“).
+2. **Türen und Fenster** aus der Leiste „Auf eine Wand ziehen“ über der Skizze auf eine Wand ziehen (oder antippen: dann kommen sie in die gewählte Wand). Die Zielwand leuchtet beim Ziehen auf. Danach lassen sie sich entlang der Wand schieben; Rückgängig holt eine entfernte zurück.
+3. laserlog zeichnet **Maßketten** für jede Wand, Öffnung und jeden Abstand, wie eine Aufmaß-Skizze von Hand. Kein Wert verdeckt einen anderen.
+4. **Wert antippen, dann messen** mit dem Laser oder eintippen. Die Skizze folgt jedem Wert. Danach **führt** laserlog zum nächsten, rund um den Raum (die Wand, ihre Abstände und Öffnungen, die Nachbarwand), dann zur Raumhöhe, und fährt die Ansicht dorthin; der Zoom bleibt, wie er ist.
+5. Sind alle Werte da, geht die Führung mit den berechneten als **Kontrollmaße** weiter. Ein Kontrollmaß verschiebt die Skizze nicht, es zeigt die Abweichung.
+6. **Komme nicht ran?** neben einem gewählten Wert bietet nur die passenden Wege: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
+7. **Fenster und Türen genauer**: Leibung, Rahmen und Glas (Fenster) bzw. Leibung, Zarge außen und lichtes Maß (Tür), Brüstung, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett, in einer Ansicht von vorn.
+8. **Mit zwei Fingern zoomen** und verschieben; am Rechner Mausrad und Ziehen; „− Alles zeigen +“ wie in DomusVox.
 
 ## Zustände eines Maßes
 
@@ -73,10 +76,13 @@ Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose,
 | **✓ 4,36**, grün | Mit dem Laser gemessen (oder eingetippt und bestätigt). |
 | **≈ 3,35**, grau | Aus der Skizze geschätzt, noch nicht gemessen. |
 | **[2,51]**, grau in Klammern | Aus anderen Werten berechnet (z. B. Wand minus Fenster und Abstände). |
-| **! 7,83**, rot | Passt nicht zu den anderen Werten. Die Kopfleiste erklärt, warum. |
+| **± 4,37**, gelb | Gemessen, weicht aber höchstens um die Toleranz ab (wohl Messungenauigkeit). Die Kopfleiste nennt die Abweichung in cm. |
+| **! 7,83**, rot | Passt über die Toleranz hinaus nicht zu den anderen Werten. Die Kopfleiste erklärt, warum und um wie viele cm. |
+
+Die Toleranz (0,5 bis 3 cm, auf Wunsch 1 mm mehr je Meter) und ob Kontrollmaße abgefragt werden, sind Einstellungen in der Werkbank.
 
 Farbe ist nie das einzige Signal: Jeder Zustand hat auch sein Zeichen, und Screenreader sagen ihn an („4,36 Meter, gemessen“).
 
 ## Pläne und 3D mit openPlan3D
 
-Ein skizzierter Raum wird im Projektformat von openPlan3D gespeichert (Wände, Türen, Fenster). Die eigene Ansicht von laserlog ist zum Messen und Prüfen gemacht; **In openPlan3D öffnen** zeigt denselben Raum in openPlan3D, zuerst in 2D, 3D ist verfügbar. Änderungen kommen zu laserlog zurück. Dafür dient der Einbettmodus des openPlan3D-Forks, wie bei DomusVox.
+Ein skizzierter Raum wird in laserlogs eigenen Daten gespeichert und an openPlan3D in dessen Übergabeformat (Version 1) gegeben: Wände in der Wandmitte (laserlog misst von Wandfläche zu Wandfläche), Türen, Fenster mit Brüstung, die Raumhöhe. **In openPlan3D öffnen** geht ohne Server, wie in DomusVox (der Plan steckt hinter dem `#` eines Links); der Einbettmodus kann folgen, sobald openPlan3D daneben gehostet wird.
