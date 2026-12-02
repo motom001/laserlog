@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -22,10 +23,21 @@ function versionFile(): Plugin {
   };
 }
 
+/** The commit this build comes from and its time, for "About laserlog" and the diagnostics report (src/app/build.ts). */
+function gitBuild(): { commit: string; time: string } {
+  try {
+    const [commit, time] = execSync('git log -1 --format=%H%n%cI', { encoding: 'utf8' }).trim().split('\n');
+    return { commit: commit ?? '', time: time ?? '' };
+  } catch {
+    return { commit: process.env.GITHUB_SHA ?? '', time: '' };
+  }
+}
+
 // Relative base so the build works on GitHub Pages under a sub-path, on its own domain and anywhere else.
 export default defineConfig({
   base: './',
   plugins: [versionFile()],
+  define: { __BUILD__: JSON.stringify(gitBuild()) },
   build: { target: 'es2022' },
   test: { include: ['tests/**/*.test.ts'] },
 });
