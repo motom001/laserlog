@@ -1904,8 +1904,11 @@ async function takeFromDomusVox(): Promise<boolean> {
   const surveys = floorSurveys(p.id, trip, at);
   state.surveys.push(...(surveys.length ? surveys : [{ id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at }]));
   state.surveyId = surveys[0]?.id ?? state.surveys.at(-1)!.id;
+<<<<<<< HEAD
   // The rooms come drawn: they open as sketches.
   if (surveys.length) state.surveyView = 'sketch';
+=======
+>>>>>>> origin/claude/project-thread-kwiyrh
   removed = null;
   settle();
   location.hash = `#measure/p/${p.id}`;

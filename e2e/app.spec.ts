@@ -820,6 +820,7 @@ test('takes a floor from DomusVox: one room per room, undo, and again', async ({
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 
+<<<<<<< HEAD
   // Back to DomusVox from a room's sketch (#52): the whole floor after the # of DomusVox's address.
   await page.getByRole('link', { name: 'Küche' }).first().click();
   const back = page.getByRole('link', { name: 'Zurück an DomusVox auf nas.local:8080' });
@@ -834,6 +835,8 @@ test('takes a floor from DomusVox: one room per room, undo, and again', async ({
   expect(sent.home.id).toBe('h-test');
   expect(sent.rooms.map((r) => r.id)).toEqual(['kitchen', 'bath']);
 
+=======
+>>>>>>> origin/claude/project-thread-kwiyrh
   // The same floor again: it opens what is there and offers to take it again.
   await page.goto(link);
   await expect(banner).toContainText('hast du schon');
