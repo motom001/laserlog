@@ -117,6 +117,12 @@
     </section>
     <section class="column middle" aria-labelledby="project-title">
       <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
+      <!--
+        The open project: its surveys and what to do with it. Side by side it moves into the
+        left column, below the project (two columns, the survey large); on a phone it stays
+        here as a column of its own. src/app/main.ts, placeProjectPanel().
+      -->
+      <div id="project-panel" class="project-panel">
       <div class="column-head">
         <h2 id="project-title"></h2>
         <span class="head-buttons">
@@ -136,11 +142,18 @@
       <div class="buttons">
         <button id="add-survey" class="create" type="button" data-t="addSurvey"></button>
       </div>
+      </div>
     </section>
     <section id="survey-column" class="column right" aria-labelledby="survey-title">
       <a id="back-surveys" class="back" href="#measure"><span class="back-arrow" aria-hidden="true">‹</span> <span id="back-surveys-text"></span></a>
       <div class="column-head">
         <h2 id="survey-title"></h2>
+        <!-- A survey as a list of measurements or as a room sketch (src/app/sketchview.ts); in one line with Rename and Delete, so the sketch gets the room. -->
+        <div id="view-switch" class="view-switch" role="group" aria-labelledby="view-label">
+          <span id="view-label" class="view-switch__label visually-hidden" data-t="viewLabel"></span>
+          <button id="view-sketch" type="button" aria-pressed="true" data-t="viewSketch"></button>
+          <button id="view-list" type="button" aria-pressed="false" data-t="viewList"></button>
+        </div>
         <span class="head-buttons">
           <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
           <button id="delete-survey" class="small" type="button" data-t="remove" aria-describedby="survey-title"></button>
@@ -154,13 +167,7 @@
           <button type="submit" data-t="renameDone"></button>
         </div>
       </form>
-      <!-- A survey as a list of measurements or as a room sketch (src/app/sketchview.ts). -->
-      <div id="view-switch" class="view-switch" role="group" aria-labelledby="view-label">
-        <span id="view-label" class="view-switch__label" data-t="viewLabel"></span>
-        <button id="view-sketch" type="button" aria-pressed="true" data-t="viewSketch"></button>
-        <button id="view-list" type="button" aria-pressed="false" data-t="viewList"></button>
-      </div>
-      <section class="card" aria-labelledby="live-label">
+      <section id="live-card" class="card" aria-labelledby="live-label">
         <h2 id="live-label" data-t="laser"></h2>
         <p class="status-row only-narrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="status"></span></p>
         <p id="unsupported" class="note" hidden></p>
@@ -227,6 +234,14 @@
           </div>
           <p id="sk-hint" class="sk-hint" data-t="skStart"></p>
           <p id="sk-toast" class="sk-toast" role="status"></p>
+          <!-- Right after drawing: fits, or draw again, at the room itself. -->
+          <div id="sk-ask" class="sk-ask" role="group" aria-labelledby="sk-ask-text" hidden>
+            <p id="sk-ask-text" role="status"></p>
+            <div class="sk-row">
+              <button id="sk-ask-ok" class="primary" type="button" data-t="skAskOk"></button>
+              <button id="sk-ask-redraw" type="button" data-t="skRedraw"></button>
+            </div>
+          </div>
           <!-- A window or door measured in detail: its view from the front and its values. -->
           <div id="sk-detail" class="sk-detail" role="group" aria-labelledby="sk-detail-title" hidden>
             <div class="sk-detail__head">

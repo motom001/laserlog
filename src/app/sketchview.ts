@@ -24,7 +24,7 @@ import {
   outward,
   parseKey,
   perimeter,
-  placeOpening,
+  placeOpeningAnywhere,
   pointInside,
   recognise,
   record,
@@ -134,7 +134,16 @@ export function createSketchView(host: SketchHost): SketchView {
 
   const tol = () => host.tolerance();
   const sketch = () => host.sketch();
+  /**
+   * Right after drawing, the sketch asks at the room itself whether it fits or should be
+   * drawn again (feedback from the first test: "Draw again" was far below). Any next
+   * change answers it.
+   */
+  const ask = (on: boolean) => {
+    $('sk-ask').hidden = !on;
+  };
   const change = (s: Sketch | undefined) => {
+    ask(false);
     history.push(sketch());
     if (history.length > 60) history.shift();
     host.keep(s);
@@ -966,7 +975,9 @@ export function createSketchView(host: SketchHost): SketchView {
     R = review(sketch()!, tol());
     cam = fitView(sketch()!);
     render();
-    toast(r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape }));
+    $('sk-ask-text').textContent = `${r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape })} ${t('skAskFits')}`;
+    ask(true);
+    $('sk-ask-ok').focus({ preventScroll: true });
     // The pieces nod once, so it is clear they can be dragged.
     if (!reduceMotion()) {
       for (const [k, id] of ['sk-door', 'sk-window'].entries()) {
@@ -1005,6 +1016,8 @@ export function createSketchView(host: SketchHost): SketchView {
     };
     step();
   });
+  $('sk-ask-ok').addEventListener('click', () => ask(false));
+  $('sk-ask-redraw').addEventListener('click', () => $('sk-redraw').click());
   $('sk-redraw').addEventListener('click', () => {
     change(undefined);
     sel = undefined;
@@ -1168,15 +1181,16 @@ export function createSketchView(host: SketchHost): SketchView {
   function place(kind: OpeningKind, wall: number, centre: number) {
     const s = sketch();
     if (!s) return;
-    const r = placeOpening(s, kind, wall, centre);
+    const r = placeOpeningAnywhere(s, kind, wall, centre);
     if (!r) {
       toast(t('skNoSpace'));
       return;
     }
     change(r.sketch);
     sel = `width:${r.id}`;
+    if (r.grown) cam = fitView(sketch()!);
     render();
-    toast(t('skPlaced', { name: kindName(kind) }));
+    toast(t(r.grown ? 'skPlacedGrown' : 'skPlaced', { name: kindName(kind) }));
   }
   for (const id of ['sk-door', 'sk-window']) {
     const btn = $<HTMLButtonElement>(id);
@@ -1280,6 +1294,7 @@ export function createSketchView(host: SketchHost): SketchView {
 
   return {
     open() {
+      ask(false);
       sel = undefined;
       detailOpen = undefined;
       shared = '';
