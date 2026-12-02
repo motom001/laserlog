@@ -53,7 +53,7 @@ export function doorCentre(s: Sketch, o: Opening): Point {
 
 /** The wall between two rooms at a shared door: measured in either door, else the usual. */
 export function thicknessAt(a: Opening, b: Opening | undefined): number {
-  return a.details.wallThickness ?? b?.details.wallThickness ?? WALL_THICKNESS;
+  return a.details.wallThickness ?? b?.details.wallThickness ?? a.known?.wallThickness ?? b?.known?.wallThickness ?? WALL_THICKNESS;
 }
 
 /** The partner of a door, when its room has a sketch and the door is still there. */

@@ -31,7 +31,7 @@ Every issue names at least one persona. Use cases are written as *"As <persona>,
 | M10 | Hannah | As Hannah, I want wall areas minus doors and windows, so that I can order the right amount of paint. | Room by room | open |
 | M11 | Viktor | As Viktor, I want the living space per room and in total, so that I can fill in the listing correctly. | Room by room | open |
 | M13 | Hannah | As Hannah, I want to install laserlog on my home screen and use it offline in a cellar, so that I can measure without mobile data. | Room by room | open |
-| M14 | Ben | As Ben, I want to send measured lengths to DomusVox or openPlan3D, so that my floor plan gets real dimensions. | Later | open |
+| M14 | Ben | As Ben, I want to send measured lengths to DomusVox or openPlan3D, so that my floor plan gets real dimensions. | Room by room | in progress (#51, #52) |
 | M15 | Pia | As Pia, I want to import the Bluetooth module as a package, so that my own app can talk to laser meters. | Later | open |
 | M16 | Hannah | As Hannah, I want projects and several surveys per project, so that each customer and each room has its place. | Sketch and check | open |
 | M17 | Hannah | As Hannah, I want to sketch a room roughly with my finger and get a clean outline with right angles, so that I do not draw like an architect on site. | Sketch and check | open |

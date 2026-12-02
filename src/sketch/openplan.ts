@@ -53,7 +53,7 @@ export function openingHeight(o: Opening): number {
   return h ?? DETAILS[o.kind].find((d) => d.id === 'revealHeight')!.estimate(o);
 }
 export function sillHeight(o: Opening): number {
-  return o.kind === 'door' ? 0 : (o.details.sill ?? 0.9);
+  return o.kind === 'door' ? 0 : (o.details.sill ?? o.known?.sill ?? 0.9);
 }
 
 export function toHandoff(s: Sketch, name: string, thickness = WALL_THICKNESS): Handoff {
