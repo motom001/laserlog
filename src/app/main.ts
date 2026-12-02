@@ -118,7 +118,6 @@ function applyTexts() {
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
-  $<HTMLAnchorElement>('help-more').href = `${docs}guide/`;
   $<HTMLAnchorElement>('way-help').href = `${docs}guide/`;
   $<HTMLAnchorElement>('start-guide').href = `${docs}guide/`;
   $<HTMLAnchorElement>('way-devices').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
@@ -532,7 +531,7 @@ async function copyText(text: string) {
   }
 }
 
-/** Feedback right below the menu entry that was pressed. */
+/** Feedback right beside the copy button. */
 function showExportResult(text: string, good: boolean) {
   const el = $('export-status');
   el.textContent = text;
@@ -748,44 +747,7 @@ $('copy-all').addEventListener('click', () => void copyText(toTsv(shown(), state
 $('csv').addEventListener('click', downloadCsv);
 $('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id), 'clear'));
 
-// On a phone the header bar is one line, as in Ablago: logo, Measure | Workbench and one "Menu"
-// holding help, Import and export and Display. The rows move between the menus, so every
-// button keeps its handlers and there is only one of each.
-const phoneHeader = matchMedia('(max-width: 767px)');
-function placeMenus() {
-  const one = phoneHeader.matches;
-  const move = (from: HTMLElement, to: HTMLElement) => to.append(...from.childNodes);
-  if (one && !$('more-export').hasChildNodes()) {
-    move($('export-panel'), $('more-export'));
-    move($('display-panel'), $('more-display'));
-  } else if (!one && $('more-export').hasChildNodes()) {
-    move($('more-export'), $('export-panel'));
-    move($('more-display'), $('display-panel'));
-  }
-  for (const id of ['menu-export', 'menu-display', 'menu-more']) ($(id) as HTMLDetailsElement).open = false;
-}
-placeMenus();
-phoneHeader.addEventListener('change', placeMenus);
 
-// Close an open menu with Escape, a tap elsewhere or a tap on the scrim behind it on a phone.
-document.addEventListener('click', (e) => {
-  const target = e.target as HTMLElement;
-  for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
-    if (!menu.contains(target) || target.classList.contains('menu__scrim')) menu.open = false;
-  }
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
-  for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
-    menu.open = false;
-    menu.querySelector('summary')?.focus();
-  }
-});
-for (const menu of document.querySelectorAll<HTMLDetailsElement>('details.menu')) {
-  menu.addEventListener('toggle', () => {
-    if (!menu.open) $('export-status').textContent = '';
-  });
-}
 
 // ---------------------------------------------------------------------------
 // Projects and surveys: three columns as in Ablago
@@ -1433,7 +1395,6 @@ function saveBackup(): string {
   return file;
 }
 $('backup-save').addEventListener('click', () => showUndoAt('backup', t('backupSaved', { file: saveBackup() }), null));
-$('menu-backup').addEventListener('click', () => showExportResult(t('backupSaved', { file: saveBackup() }), true));
 $('backup-load').addEventListener('click', () => $('backup-file').click());
 $('backup-file').addEventListener('change', async () => {
   const input = $<HTMLInputElement>('backup-file');
@@ -1468,7 +1429,7 @@ function replaceState(next: Saved) {
 // which column a phone shows: #measure/projects, #measure/p/<project> (its
 // surveys), #measure/s/<survey> or #measure (the open survey); #workbench (the
 // areas) and #workbench/<area>.
-const WB_AREAS = ['devices', 'data', 'diagnostics', 'about'] as const;
+const WB_AREAS = ['devices', 'settings', 'data', 'diagnostics', 'about'] as const;
 let wbArea: (typeof WB_AREAS)[number] = 'devices';
 
 function route() {
