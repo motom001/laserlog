@@ -244,6 +244,15 @@ export function measuredToday(items: Measurement[], now = new Date()): Measureme
   return items.filter((m) => new Date(m.at).toDateString() === day);
 }
 
+/**
+ * Whether a string may serve as a key of a plain object such as the sketches by survey id.
+ * Ids come from newId(), but stored or imported data and the address could carry any text:
+ * a name of Object.prototype (__proto__, constructor, toString, …) would reach the prototype.
+ */
+export function isSafeId(id: unknown): id is string {
+  return typeof id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(id) && !(id in Object.prototype);
+}
+
 let counter = 0;
 export function newId(): string {
   counter = (counter + 1) % 1e6;

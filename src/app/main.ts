@@ -19,6 +19,7 @@ import { freshUrl, watchForUpdates } from './update';
 import { NARROW, setupColumns } from './columns';
 import { swipeable } from './swipe';
 import { createSketchView } from './sketchview';
+import type { Sketch } from '../sketch';
 import { runTour } from './tour';
 import {
   BackupError,
@@ -44,6 +45,7 @@ import {
   formatLength,
   formatPower,
   groupByRoom,
+  isSafeId,
   measuredToday,
   moveItems,
   newId,
@@ -1619,6 +1621,13 @@ $('calc-clear').addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 // The survey as a list or as a room sketch (src/app/sketchview.ts)
 
+/** Keep (or with undefined remove) the sketch of a survey; an id that is no plain object key is left alone. */
+function keepSketch(id: string, s: Sketch | undefined) {
+  if (!isSafeId(id)) return;
+  if (s) state.sketches[id] = s;
+  else delete state.sketches[id];
+}
+
 const sketchView = createSketchView({
   t,
   locale,
@@ -1627,8 +1636,7 @@ const sketchView = createSketchView({
   parse: (text) => parseLength(text, state.unit),
   sketch: () => state.sketches[state.surveyId],
   keep: (s) => {
-    if (s) state.sketches[state.surveyId] = s;
-    else delete state.sketches[state.surveyId];
+    keepSketch(state.surveyId, s);
     save();
   },
   tolerance: () => state.tolerance,
@@ -1640,10 +1648,7 @@ const sketchView = createSketchView({
   current: () => state.surveyId,
   rooms: () => (isQuick() ? [] : surveysOf(survey().projectId).map((x) => ({ id: x.id, name: x.name, sketch: state.sketches[x.id] }))),
   keepMany: (changed) => {
-    for (const [id, s] of Object.entries(changed)) {
-      if (s) state.sketches[id] = s;
-      else delete state.sketches[id];
-    }
+    for (const [id, s] of Object.entries(changed)) keepSketch(id, s);
     save();
   },
   openRoom: (id) => {
