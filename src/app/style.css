@@ -249,6 +249,26 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
 }
 
 /*
+ * Banner below the header (Ablago "vertretungsbanner erreichbarkeit"): full width, one line of text
+ * and a small inverted button. --new in the accent (a new version), --problem in red (something is
+ * wrong, e.g. the laser is gone), --back in green (works again). States are said in words too.
+ */
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  --banner: var(--accent); --banner-text: var(--accent-text);
+  background: var(--banner); color: var(--banner-text); font-size: 0.9643rem;
+}
+.banner[hidden] { display: none; }
+.banner--problem { --banner: var(--problem); --banner-text: var(--surface); }
+.banner--back { --banner: var(--ok); --banner-text: var(--surface); }
+.banner p { margin: 0; flex: 1 1 18rem; }
+.banner a { color: inherit; }
+.banner button,
+.banner button:hover:not(:disabled) { background: var(--banner-text); border-color: var(--banner-text); color: var(--banner); }
+.banner button:focus-visible, .banner a:focus-visible { outline: var(--focus-width) solid var(--banner-text); outline-offset: 2px; }
+
+/*
  * Menu (Ablago "Menü"): a button with an arrow; the list floats below with
  * plain rows, a ✓ marks the current choice. On a phone the list is a sheet
  * from the bottom with a scrim behind.

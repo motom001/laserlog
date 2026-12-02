@@ -134,3 +134,24 @@ test('narrows down an unknown laser: lists its services and records what it send
   await expect(log).toContainText('characteristic 02a6c0d2-0451-4000-b000-fb3210111989 (writeWithoutResponse, notify)');
   await expect(log).toContainText('C0 55 10 06 00 4B');
 });
+
+test('notices a new version and reloads under a fresh address', async ({ page }) => {
+  let files: string[] | null = null;
+  await page.route('**/version.json*', async (route) => {
+    if (!files) return route.continue();
+    await route.fulfill({ json: { build: 'next', files } });
+  });
+  await page.goto('/#workbench');
+  // The build of this page: no bar.
+  await expect(page.locator('#update')).toBeHidden();
+
+  // A new build arrives while the page is open; it looks again when the page comes back into view.
+  files = ['assets/index-new.js', 'assets/index-new.css'];
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByText('Eine neue Version von laserlog ist da.')).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Seite neu laden' }).click();
+  await expect(page).toHaveURL(/\?v=next#workbench$/);
+});

@@ -11,6 +11,7 @@ import {
 } from '../laser';
 import { version } from '../../package.json';
 import { describeBrowser, issueUrl, mailUrl } from './report';
+import { freshUrl, watchForUpdates } from './update';
 import { LANGUAGES, format, pickLanguage, type Lang, type TextKey } from './i18n';
 import {
   UNITS,
@@ -633,3 +634,11 @@ function renderAll() {
 }
 
 renderAll();
+
+// A new version: say so below the header and offer to reload, so nobody needs a forced reload.
+let newBuild = '';
+$('update-reload').addEventListener('click', () => location.replace(freshUrl(location.href, newBuild)));
+watchForUpdates((build) => {
+  newBuild = build;
+  $('update').hidden = false;
+});
