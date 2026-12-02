@@ -21,13 +21,13 @@ On your first visit a short **tour** shows where everything is. You can take it 
 1. Switch on Bluetooth on the laser. Close the manufacturer's app, so the laser is free.
 2. Open [laserlog](https://app.laserlog.de/) in Chrome or Edge and press **Connect laser**.
 3. Choose your laser in the list of the browser. Do not pair it in the system settings beforehand; the browser connects it by itself.
-4. Measure right away, with the button on the laser or with **Measure** in laserlog. The values land under **Quick measure**, where you assign them to a survey later. Or create a project first, open a survey and enter a room.
+4. Measure right away, with the button on the laser or with **Measure** in laserlog. The values land under **Quick measure**, where you assign them to a room later. Or create a project first: laserlog asks for its name and straight away for the first room, with its rough size.
 5. Tick two values for area and perimeter, three for volume.
 6. **Import and export** copies the list as a table or downloads a CSV file.
 
 ## Sketch a room
 
-A survey opens as a **sketch**, a floor plan. **Show as: List** shows the same values as a list, for instance with a screen reader.
+A room opens as a **sketch**, a floor plan. **Show as: List** shows the same values as a list, for instance with a screen reader.
 
 1. **Draw roughly.** Once round the room with a finger or the mouse. laserlog finds the corners, makes nearly square corners square and closes the room. Walls drawn clearly slanted stay slanted. **Draw an example** shows how it works.
 2. **Doors and windows:** drag them from *Drag onto a wall* onto a wall. The wall lights up and the opening shows in place while you drag. A tap puts it on the chosen wall. Afterwards slide it along the wall; tap it to remove it (Undo brings it back). A **shaft** (a duct or projection in the wall) goes the same way: it splits the wall and adds its width and depth as values to measure.
@@ -40,7 +40,7 @@ A survey opens as a **sketch**, a floor plan. **Show as: List** shows the same v
 
 ## Put rooms together into a flat
 
-Measure every room as its own survey in the same project. Then join them door by door; laserlog never snaps rooms together by their walls.
+Add every room to the same project and measure it there. Then join them door by door; laserlog never snaps rooms together by their walls.
 
 1. Tap a door, then **Where does door … lead?** It lists the other rooms of the project with a small plan and their numbered doors, free or already joined. Pick the same door there, or **Outside** or **Don't know yet**.
 2. The rooms are put together at once: the other room is turned and moved until its door faces this one, with the wall in between (the wall thickness measured at the door, else 12 cm). Nothing about the position is stored, so a room follows by itself when one of its values changes.

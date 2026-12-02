@@ -21,6 +21,7 @@ import { swipeable } from './swipe';
 import { createSketchView } from './sketchview';
 import type { Sketch } from '../sketch';
 import { runTour } from './tour';
+import { askName, openMenu, type MenuItem } from './dialogs';
 import {
   BackupError,
   LOGO_MAX,
@@ -121,14 +122,17 @@ function applyTexts() {
   for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) {
     el.textContent = t(el.dataset.t as TextKey);
   }
+  // Icon buttons: the name for screen readers and as a tooltip.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-t-label]')) {
+    el.setAttribute('aria-label', t(el.dataset.tLabel as TextKey));
+    el.title = t(el.dataset.tLabel as TextKey);
+  }
   $<HTMLInputElement>('room').placeholder = t('roomPlaceholder');
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
   renderVersion();
-  $<HTMLAnchorElement>('way-help').href = `${docs}guide/`;
   $<HTMLAnchorElement>('start-guide').href = `${docs}guide/`;
-  $<HTMLAnchorElement>('way-devices').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
   $<HTMLAnchorElement>('auto-help').href = `${docs}guide/#${lang === 'de' ? 'laser-von-selbst-verbinden' : 'connect-the-laser-by-itself'}`;
   $<HTMLAnchorElement>('diag-help').href = `${docs}guide/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
   $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
@@ -843,6 +847,22 @@ function entry(href: string, name: string, sub: string, current: boolean, cls: '
   return li;
 }
 
+/** "⋯" behind an entry: edit, add, delete (second hands-on test, #46). */
+function withMenu(li: HTMLLIElement, name: string, items: () => MenuItem[]): HTMLLIElement {
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'more icon quiet';
+  more.textContent = '⋯';
+  more.setAttribute('aria-label', t('more', { name }));
+  more.title = t('more', { name });
+  more.setAttribute('aria-haspopup', 'menu');
+  more.setAttribute('aria-expanded', 'false');
+  more.addEventListener('click', () => openMenu(more, items()));
+  li.classList.add('with-more');
+  li.append(more);
+  return li;
+}
+
 /**
  * Two columns side by side (feedback from the first test on a tablet: the survey was far
  * too small between three columns): the open project's surveys, its buttons and
@@ -851,7 +871,8 @@ function entry(href: string, name: string, sub: string, current: boolean, cls: '
  */
 const panelRow = document.createElement('li');
 panelRow.className = 'project-panel-row';
-const nestProjectPanel = () => measureColumns.wide() && page === 'survey' && !isQuick();
+// The open project's rooms stand below it in the list, also on a phone: a tree (#46).
+const nestProjectPanel = () => !isQuick();
 // Kept by reference: while it waits in a row outside the page, getElementById does not find it.
 const projectPanel = $('project-panel');
 function placeProjectPanel(nested: boolean) {
@@ -882,10 +903,14 @@ function renderColumns() {
     );
     swipeable(li, li.firstElementChild as HTMLElement, {
       left: { label: t('remove'), kind: 'remove', act: () => deleteProject(x.id) },
-      right: { label: t('addSurvey'), kind: 'create', act: () => addSurvey(x.id) },
+      right: { label: t('addSurvey'), kind: 'create', act: () => void addSurvey(x.id) },
       used: swipeUsed,
     });
-    return li;
+    return withMenu(li, x.name, () => [
+      { label: t('menuEdit'), act: () => void editProject(x.id) },
+      { label: t('addSurvey'), act: () => void addSurvey(x.id) },
+      { label: t('menuDelete'), act: () => removeProject(x.id), danger: true },
+    ]);
   });
   if (removed?.kind === 'project') projects.splice(Math.min(removed.index, projects.length), 0, removedRow(removed));
   // Side by side: the open project's surveys below it in the left column (see placeProjectPanel).
@@ -902,15 +927,18 @@ function renderColumns() {
   const surveys = surveysOf(p.id).map((x) => {
     const items = itemsOf(x.id);
     const rooms = roomsOf(items).length;
-    const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'roomsOne', 'roomsMany') : '']
+    const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'placesOne', 'placesMany') : '']
       .filter(Boolean)
       .join(' · ');
-    const li = entry(`#measure/s/${x.id}`, x.name, sub, !quick && x.id === sv.id, 'entry');
+    const li = entry(`#measure/s/${x.id}`, x.name, sub, page === 'survey' && !quick && x.id === sv.id, 'entry');
     swipeable(li, li.firstElementChild as HTMLElement, {
       left: { label: t('remove'), kind: 'remove', act: () => deleteSurvey(x.id) },
       used: swipeUsed,
     });
-    return li;
+    return withMenu(li, x.name, () => [
+      { label: t('menuEdit'), act: () => void editSurvey(x.id) },
+      { label: t('menuDelete'), act: () => removeSurvey(x.id), danger: true },
+    ]);
   });
   if (removed?.kind === 'survey' && removed.projectId === p.id) surveys.splice(Math.min(removed.index, surveys.length), 0, removedRow(removed));
   $('survey-list').replaceChildren(...surveys);
@@ -921,8 +949,7 @@ function renderColumns() {
   // Side by side the open survey is marked on the left; its name is not repeated above the sketch.
   $('survey-column').classList.toggle('name-on-left', nested);
   $('quick-hint').hidden = !quick;
-  $('rename-survey').hidden = quick || !$('survey-name-form').hidden;
-  $('delete-survey').hidden = quick;
+  $('edit-survey').hidden = quick;
   $('back-surveys-text').textContent = quick ? t('projects') : p.name;
   $<HTMLAnchorElement>('back-surveys').href = quick ? '#measure/projects' : `#measure/p/${p.id}`;
   renderStart();
@@ -981,21 +1008,77 @@ function tile(href: string, title: string, value: number | HTMLElement, sub: str
 const surveyHref = (id: string) => (id === QUICK ? '#measure/quick' : `#measure/s/${id}`);
 const surveyName = (id: string) => (id === QUICK ? t('quick') : (state.surveys.find((x) => x.id === id)?.name ?? ''));
 
+const FIRST_SET_KEY = 'laserlog.firstSet';
+function firstSetClosed(): boolean {
+  try {
+    return localStorage.getItem(FIRST_SET_KEY) === 'closed';
+  } catch {
+    return false;
+  }
+}
+$('first-set-close').addEventListener('click', () => {
+  try {
+    localStorage.setItem(FIRST_SET_KEY, 'closed');
+  } catch {
+    // only for this visit
+  }
+  $('first-set').hidden = true;
+  $('way-tour').focus();
+});
+
+/** The first visit: text size and look right on the start page, buttons when wide, a select on a phone (#44). */
+function firstChoice<T extends string>(id: string, options: readonly T[], current: T, label: (o: T) => string, pick: (o: T) => void) {
+  const done = (o: T) => {
+    pick(o);
+    save();
+    renderAll();
+  };
+  const seg = $(id);
+  const buttons = seg.querySelectorAll('button');
+  if (buttons.length !== options.length) {
+    seg.replaceChildren(
+      ...options.map((o) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.addEventListener('click', () => done(o));
+        return b;
+      }),
+    );
+  }
+  seg.querySelectorAll('button').forEach((b, i) => {
+    b.textContent = label(options[i]);
+    b.setAttribute('aria-pressed', String(options[i] === current));
+  });
+  const select = $<HTMLSelectElement>(`${id}-select`);
+  select.replaceChildren(...options.map((o) => new Option(label(o), o, false, o === current)));
+  select.onchange = () => done(select.value as T);
+}
+
 function renderStart() {
   if ($('start').hidden) return;
-  $('start-date').textContent = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
   const empty = state.items.length === 0;
+  const newcomer = fresh();
   const live = status === 'connected' || status === 'reconnecting';
   const name = connection?.deviceName ?? diag.deviceName ?? diag.adapterName ?? t('laser');
 
-  // The first time: ways in instead of tiles (Ablago "Einstiege").
-  $('start-ways').hidden = !empty;
+  $('first-set').hidden = !newcomer || firstSetClosed();
+  if (!$('first-set').hidden) {
+    const themeText: Record<Theme, TextKey> = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark', contrast: 'themeContrast' };
+    firstChoice('first-look', THEMES, state.theme, (o) => t(themeText[o]), (o) => (state.theme = o));
+    const sizeText: Record<TextSize, TextKey> = { small: 'textSmall', normal: 'textNormal', large: 'textLarge' };
+    firstChoice('first-size', Object.keys(TEXT_SIZES) as TextSize[], state.textSize, (o) => t(sizeText[o]), (o) => (state.textSize = o));
+  }
+
+  // Ways in (Ablago "Einstiege"): the tour always first, highlighted until it was taken once.
+  $('way-tour').classList.toggle('tile--main', tourState() !== 'seen');
   $('way-connect').hidden = live;
   $<HTMLButtonElement>('way-connect').disabled = status === 'requesting' || status === 'connecting';
   $('way-connect-title').textContent = t('connect');
   $('way-connect-sub').textContent = status === 'unsupported' ? t('statusUnsupported') : t('startConnectSub');
   $('way-quick').hidden = !live;
   $('way-quick-title').textContent = t('startConnected', { name });
+  $('way-project-title').textContent = t(newcomer ? 'startFirstProject' : 'startNewProject');
+  $('way-try').hidden = !newcomer;
 
   const tiles: HTMLElement[] = [];
   if (!empty) {
@@ -1039,7 +1122,8 @@ $('way-connect').addEventListener('click', () => {
   if (status === 'unsupported') location.hash = '#measure/quick';
   else void connect();
 });
-$('way-project').addEventListener('click', () => $('add-project').click());
+$('way-project').addEventListener('click', () => void newProject());
+$('way-try').addEventListener('click', tryWithoutLaser);
 
 /** Quick measure: the field to assign the chosen measurements (or all) to a survey. */
 function renderAssign() {
@@ -1086,69 +1170,195 @@ $('assign').addEventListener('submit', (e) => {
   });
 });
 
-/** Rename in place: the heading with a small button, which turns into a field with "Done". */
-function setupRename(kind: 'project' | 'survey') {
-  const form = $<HTMLFormElement>(`${kind}-name-form`);
-  const input = $<HTMLInputElement>(`${kind}-name`);
-  const button = $<HTMLButtonElement>(`rename-${kind}`);
-  const target = () => (kind === 'project' ? project() : survey());
-  button.addEventListener('click', () => {
-    input.value = target().name;
-    form.hidden = false;
-    button.hidden = true;
-    input.focus();
-    input.select();
-  });
-  const done = (focus: boolean) => {
-    if (form.hidden) return;
-    const name = input.value.trim();
-    if (name) target().name = name;
-    form.hidden = true;
-    button.hidden = false;
-    save();
-    renderColumns();
-    if (focus) button.focus();
-  };
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    done(true);
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      input.value = target().name;
-      done(true);
-    }
-  });
-  form.addEventListener('focusout', (e) => {
-    if (!form.contains(e.relatedTarget as Node | null)) done(false);
-  });
-}
-setupRename('project');
-setupRename('survey');
+// ---------------------------------------------------------------------------
+// New and edit: small dialogs with a name, suggestions and for rooms the rough size (#45)
 
-$('add-project').addEventListener('click', () => {
+const chips = (key: TextKey) => t(key).split('|');
+const decimal = () => (lang === 'de' ? ',' : '.');
+const sizeTexts = () => ({
+  label: t('dlgSize'),
+  optional: t('dlgOptional'),
+  hint: t('dlgSizeHint'),
+  length: t('dlgLength'),
+  width: t('dlgWidth'),
+  unit: 'm',
+});
+const isDefault = (name: string, key: 'projectDefault' | 'surveyDefault') => Object.values(LANGUAGES).some((x) => name === format(x[key], { n: 1 }));
+
+/**
+ * Nothing made yet: the one project and room that are always there (ensureStructure) are
+ * still untouched. "Create a first project" then names those instead of adding a second.
+ */
+function fresh(): boolean {
+  const [p] = state.projects;
+  const [sv] = state.surveys;
+  return (
+    state.projects.length === 1 &&
+    state.surveys.length === 1 &&
+    isDefault(p.name, 'projectDefault') &&
+    isDefault(sv.name, 'surveyDefault') &&
+    !p.note &&
+    !sv.size &&
+    itemsOf(sv.id).length === 0 &&
+    !state.sketches[sv.id]
+  );
+}
+
+/** The room dialog; null when cancelled. */
+function askRoom(projectId: string, first: boolean) {
+  const p = state.projects.find((x) => x.id === projectId)!;
+  const taken = new Set(surveysOf(projectId).map((x) => x.name));
+  return askName(
+    {
+      title: t(first ? 'dlgRoomFirst' : 'dlgRoomTitle'),
+      text: t('dlgRoomText', { name: p.name }),
+      label: t('dlgRoomLabel'),
+      placeholder: first ? format(t('surveyDefault'), { n: 1 }) : nextName(t('surveyDefault'), [...taken]),
+      chips: chips('dlgRoomChips').filter((c) => !taken.has(c)),
+      ok: t('dlgRoomOk'),
+      cancel: t('dlgCancel'),
+      size: sizeTexts(),
+    },
+    decimal(),
+  );
+}
+
+async function newProject() {
+  const r = await askName(
+    {
+      title: t('dlgProjectTitle'),
+      text: t('dlgProjectText'),
+      label: t('dlgProjectLabel'),
+      placeholder: nextName(t('projectDefault'), fresh() ? [] : state.projects.map((x) => x.name)),
+      chips: chips('dlgProjectChips'),
+      ok: t('dlgProjectOk'),
+      cancel: t('dlgCancel'),
+    },
+    decimal(),
+  );
+  if (!r || r === 'remove') return;
   const at = new Date().toISOString();
-  const p: Project = { id: newId(), name: nextName(t('projectDefault'), state.projects.map((x) => x.name)), at };
-  const sv: Survey = { id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at };
-  state.projects.push(p);
-  state.surveys.push(sv);
+  // The untouched default project takes the name; otherwise a new one with its first room.
+  let p: Project;
+  let sv: Survey;
+  if (fresh()) {
+    p = state.projects[0];
+    sv = state.surveys[0];
+    p.name = r.name;
+  } else {
+    p = { id: newId(), name: r.name, at };
+    sv = { id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at };
+    state.projects.push(p);
+    state.surveys.push(sv);
+  }
   removed = null;
   save();
-  location.hash = `#measure/p/${p.id}`;
-});
-function addSurvey(projectId: string) {
-  const sv: Survey = {
-    id: newId(),
-    projectId,
-    name: nextName(t('surveyDefault'), surveysOf(projectId).map((x) => x.name)),
-    at: new Date().toISOString(),
-  };
+  renderColumns();
+  // Straight on to the first room; cancelled, it keeps "Room 1".
+  const room = await askRoom(p.id, true);
+  if (room && room !== 'remove') {
+    sv.name = room.name;
+    if (room.size) sv.size = room.size;
+    save();
+  }
+  showAddress(`#measure/s/${sv.id}`);
+}
+
+/** To an address; when it is the current one already, show it anew. */
+function showAddress(hash: string) {
+  if (location.hash === hash) route();
+  else location.hash = hash;
+}
+
+async function addSurvey(projectId: string) {
+  const r = await askRoom(projectId, false);
+  if (!r || r === 'remove') return;
+  const sv: Survey = { id: newId(), projectId, name: r.name, at: new Date().toISOString() };
+  if (r.size) sv.size = r.size;
   state.surveys.push(sv);
   removed = null;
   save();
   location.hash = `#measure/s/${sv.id}`;
 }
-$('add-survey').addEventListener('click', () => addSurvey(project().id));
+
+/** Without a laser: a sample flat with one room to draw in and type values. */
+function tryWithoutLaser() {
+  const at = new Date().toISOString();
+  let sv: Survey;
+  if (fresh()) {
+    state.projects[0].name = t('exampleProject');
+    sv = state.surveys[0];
+    sv.name = t('exampleRoom');
+  } else {
+    const p: Project = { id: newId(), name: nextName(t('exampleProject'), state.projects.map((x) => x.name)), at };
+    sv = { id: newId(), projectId: p.id, name: t('exampleRoom'), at };
+    state.projects.push(p);
+    state.surveys.push(sv);
+  }
+  removed = null;
+  save();
+  showAddress(`#measure/s/${sv.id}`);
+}
+
+async function editProject(id: string) {
+  const p = state.projects.find((x) => x.id === id);
+  if (!p) return;
+  const r = await askName(
+    {
+      title: t('editProject'),
+      label: t('dlgName'),
+      placeholder: p.name,
+      value: p.name,
+      ok: t('dlgSave'),
+      cancel: t('dlgCancel'),
+      note: { label: t('dlgNote'), optional: t('dlgOptional'), value: p.note ?? '', placeholder: t('dlgProjectNotePh') },
+      remove: t('dlgDeleteProject'),
+    },
+    decimal(),
+  );
+  if (!r) return;
+  if (r === 'remove') return removeProject(id);
+  p.name = r.name;
+  if (r.note) p.note = r.note;
+  else delete p.note;
+  save();
+  renderColumns();
+}
+
+async function editSurvey(id: string) {
+  const sv = state.surveys.find((x) => x.id === id);
+  if (!sv) return;
+  const r = await askName(
+    {
+      title: t('editRoom'),
+      label: t('dlgName'),
+      placeholder: sv.name,
+      value: sv.name,
+      chips: chips('dlgRoomChips'),
+      ok: t('dlgSave'),
+      cancel: t('dlgCancel'),
+      note: { label: t('dlgNote'), optional: t('dlgOptional'), value: sv.note ?? '', placeholder: t('dlgRoomNotePh') },
+      size: { ...sizeTexts(), value: sv.size },
+      remove: t('dlgDeleteRoom'),
+    },
+    decimal(),
+  );
+  if (!r) return;
+  if (r === 'remove') return removeSurvey(id);
+  sv.name = r.name;
+  if (r.note) sv.note = r.note;
+  else delete sv.note;
+  if (r.size) sv.size = r.size;
+  else delete sv.size;
+  save();
+  renderColumns();
+  sketchView.open();
+}
+
+$('add-project').addEventListener('click', () => void newProject());
+$('add-survey').addEventListener('click', () => void addSurvey(project().id));
+$('edit-project').addEventListener('click', () => void editProject(project().id));
+$('edit-survey').addEventListener('click', () => void editSurvey(survey().id));
 
 // ---------------------------------------------------------------------------
 // Delete projects and surveys: with Undo in the list, where the entry stood (Ablago principle 5, no "Are you sure?").
@@ -1247,15 +1457,15 @@ function showRemoved(hash: string, list: string) {
     location.hash = hash;
   }
 }
-$('delete-project').addEventListener('click', () => {
-  deleteProject(project().id);
+function removeProject(id: string) {
+  deleteProject(id);
   showRemoved('#measure/projects', '#project-list');
-});
-$('delete-survey').addEventListener('click', () => {
-  const projectId = survey().projectId;
-  deleteSurvey(survey().id);
+}
+function removeSurvey(id: string) {
+  const projectId = state.surveys.find((x) => x.id === id)?.projectId ?? project().id;
+  deleteSurvey(id);
   showRemoved(`#measure/p/${projectId}`, '#survey-list');
-});
+}
 
 /** The hint below the lists stays until the first swipe. */
 const SWIPE_KEY = 'laserlog.swiped';
@@ -1561,7 +1771,8 @@ function route() {
     let level = 'survey';
     if (kind === 'projects') level = 'projects';
     else if (kind === 'p' && state.projects.some((p) => p.id === id)) {
-      level = 'surveys';
+      // On a phone the project opens as a tree in the list; side by side its last room shows.
+      level = measureColumns.wide() ? 'surveys' : 'projects';
       page = 'survey';
       // Side by side the right column shows a survey of the chosen project: the last one used there.
       if (isQuick() || project().id !== id) openSurvey(surveysOf(id).at(-1)!.id);
@@ -1803,7 +2014,8 @@ function maybeSketchTour() {
       // no storage: do not push it
     }
     if (seen === 'seen' || tourState() !== 'seen' || $('sketch').hidden || $('page-measure').hidden || state.surveyView !== 'sketch') return;
-    if (state.sketches[state.surveyId]) return;
+    // Not over a dialog that is open (e.g. naming the room).
+    if (state.sketches[state.surveyId] || document.querySelector('dialog[open]')) return;
     startSketchTour(true);
   }, 400);
 }

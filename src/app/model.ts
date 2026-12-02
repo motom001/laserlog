@@ -23,6 +23,14 @@ export interface Project {
   name: string;
   /** Creation time, ISO 8601. */
   at: string;
+  /** Free description, set under "Edit project" (not asked when creating). */
+  note?: string;
+}
+
+/** A room's rough size in metres, asked when it is created: length × width, or only the longest side. */
+export interface RoughSize {
+  a: number;
+  b: number | null;
 }
 
 /** A survey of a project, e.g. one per room or floor (middle column of Measure). */
@@ -32,6 +40,10 @@ export interface Survey {
   name: string;
   /** Creation time, ISO 8601. */
   at: string;
+  /** Free description, set under "Edit room". */
+  note?: string;
+  /** Rough size, so the first drawing has the right proportions (see sketch scaleTo). */
+  size?: RoughSize;
 }
 
 /**
@@ -73,7 +85,9 @@ export function sanitizeProjects(raw: unknown): Project[] {
   return raw.flatMap((r): Project[] => {
     const o = (r ?? {}) as Record<string, unknown>;
     if (typeof o.id !== 'string' || !o.id) return [];
-    return [{ id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString() }];
+    const p: Project = { id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString() };
+    if (typeof o.note === 'string' && o.note) p.note = o.note;
+    return [p];
   });
 }
 
@@ -83,13 +97,32 @@ export function sanitizeSurveys(raw: unknown): Survey[] {
   return raw.flatMap((r): Survey[] => {
     const o = (r ?? {}) as Record<string, unknown>;
     if (typeof o.id !== 'string' || !o.id || typeof o.projectId !== 'string') return [];
-    return [{
+    const s: Survey = {
       id: o.id,
       projectId: o.projectId,
       name: typeof o.name === 'string' ? o.name : '',
       at: typeof o.at === 'string' ? o.at : new Date().toISOString(),
-    }];
+    };
+    if (typeof o.note === 'string' && o.note) s.note = o.note;
+    const size = sanitizeSize(o.size);
+    if (size) s.size = size;
+    return [s];
   });
+}
+
+const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 1000;
+/** A rough size read back from storage, or null. */
+export function sanitizeSize(raw: unknown): RoughSize | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  if (!positive(o.a)) return null;
+  return { a: o.a, b: positive(o.b) ? o.b : null };
+}
+
+/** A rough size from what was typed: two values are length × width, one is the longest side. */
+export function roughSize(a: number | null, b: number | null): RoughSize | null {
+  if (a && b) return { a, b };
+  if (a || b) return { a: (a || b)!, b: null };
+  return null;
 }
 
 /** The next free default name: "Survey 1", "Survey 2" … from a pattern with {n}. */

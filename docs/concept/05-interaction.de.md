@@ -6,12 +6,12 @@ laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jed
 
 | Links | Mitte | Rechts |
 | --- | --- | --- |
-| Logo, dann der Wechsel **Messen** · **Werkbank** | **Suche** über Projekte, Aufmaße, Räume und Notizen | Laser-Status und **Hilfe** |
+| Logo, dann der Wechsel **Messen** · **Werkbank** | **Suche** über Projekte, Räume und Notizen | Laser-Status und **Hilfe** |
 
-- **Messen** ist die tägliche Arbeit: Projekte, Aufmaße und das Aufmaß selbst.
+- **Messen** ist die tägliche Arbeit: Projekte, ihre Räume und der Raum selbst.
 - **Werkbank** enthält das Einrichten: Geräte, **Einstellungen** (Sprache, Einheit, Aussehen, Schriftgröße; später mehr, etwa die Messtoleranz), **Deine Daten** mit Export und Import (CSV, laserlog-Datei), Musterprojekt.
 - **Messen** · **Werkbank** ist ein Umschalter (Ablagos Segmentknopf): ein Rahmen, die gewählte Seite gefüllt und umrandet.
-- **Kein Menü oben rechts**, nur **Hilfe**. Einstellungen, Import und Export sind Einrichten und liegen in der Werkbank. *Als Tabelle kopieren* steht unter der Liste eines Aufmaßes, bei seinen Messungen.
+- **Kein Menü oben rechts**, nur **Hilfe**. Einstellungen, Import und Export sind Einrichten und liegen in der Werkbank. *Als Tabelle kopieren* steht unter der Liste eines Raums, bei seinen Messungen.
 - **Am Handy** ist die Kopfleiste einzeilig: Logo, der Umschalter und Hilfe.
 - Die Kopfleiste zeigt auch **Probleme**: Passen Maße nicht zusammen, erklärt eine rote Zeile, was nicht stimmt („Wand oben: 4,36 + 3,45 ≠ 7,83 gemessen“). Ein Tipp darauf springt zum Wert.
 - Eine **neue Version** meldet sich in einer Leiste unter der Kopfleiste mit dem Knopf „Seite neu laden“, damit niemand hart neu laden muss (wie in Ablago und DomusVox). Die Seite sieht beim Öffnen, alle fünf Minuten und beim Zurückkehren ins Fenster nach. Die Messungen bleiben erhalten.
@@ -31,19 +31,19 @@ Vollständige Offenheit: Alles kann laserlog verlassen und wieder zurückkommen.
 
 | Format | Enthält |
 | --- | --- |
-| laserlog-JSON | Alles, verlustfrei: Projekte, Aufmaße, Skizzen, Messungen, Einstellungen. Der Import stellt es genau wieder her. |
+| laserlog-JSON | Alles, verlustfrei: Projekte, Räume, Skizzen, Messungen, Einstellungen. Der Import stellt es genau wieder her. |
 | CSV | Messungen als Tabelle (Raum, Notiz, Länge, Zustand, Zeit). |
 | openPlan3D-Projekt | Skizzierte Räume mit Wänden, Türen und Fenstern. |
-| SVG und PDF | Die Aufmaß-Skizze mit ihren Maßen, zum Drucken und für Angebote. |
+| SVG und PDF | Die Raumskizze mit ihren Maßen, zum Drucken und für Angebote. |
 | DXF | Die Skizze für CAD-Programme. |
 
 ## Drei Spalten in „Messen“
 
-| Links: Projekte | Mitte: Aufmaße | Rechts: das Aufmaß |
+| Links: Projekte | Mitte: Räume | Rechts: der Raum |
 | --- | --- | --- |
-| Projekte anlegen, umbenennen, archivieren (z. B. eines je Kunde oder Wohnung). | Die Aufmaße des gewählten Projekts (z. B. eines je Raum oder Geschoss), mit Stand: wie viele Werte gemessen sind, ob es Probleme gibt. | Das Aufmaß selbst: eine schnelle **Liste** von Messungen oder eine **Skizze** mit Maßketten. |
+| Projekte anlegen, umbenennen, archivieren (z. B. eines je Kunde oder Wohnung). | Die Räume des gewählten Projekts, mit Stand: wie viele Werte gemessen sind, ob es Probleme gibt. | Der Raum selbst: eine schnelle **Liste** von Messungen oder eine **Skizze** mit Maßketten. |
 
-Die Spalten verhalten sich wie in Ablago: Ein Greifer auf jeder Trennlinie ändert beim Ziehen die Breite, ein kurzer Klick klappt die Spalte zu einer beschrifteten Lasche am Rand ein, ein Klick auf die Lasche klappt sie wieder auf. Pfeiltasten verschieben einen Greifer mit Fokus, Pos1 stellt die Standardbreite her; die Breiten merkt sich das Gerät. Am Handy steht eine Spalte nach der anderen da: zuerst die Startseite; in einem Aufmaß führt „‹ Projekt“ zu seinen Aufmaßen, „‹ Projekte“ zu allen Projekten.
+Die Spalten verhalten sich wie in Ablago: Ein Greifer auf jeder Trennlinie ändert beim Ziehen die Breite, ein kurzer Klick klappt die Spalte zu einer beschrifteten Lasche am Rand ein, ein Klick auf die Lasche klappt sie wieder auf. Pfeiltasten verschieben einen Greifer mit Fokus, Pos1 stellt die Standardbreite her; die Breiten merkt sich das Gerät. Am Handy steht eine Spalte nach der anderen da: zuerst die Startseite; „☰ Navigation“ führt zur Liste, in der das offene Projekt seine Räume als Baum darunter zeigt; in einem Raum führt „‹ Projekt“ dorthin. Nebeneinander stehen die Räume des offenen Projekts ebenso darunter in der linken Spalte. Bis zum zweiten Praxistest (2.12., L22) hieß ein Raum „Aufmaß“; in den Daten bleibt dieser Name.
 
 Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose, Deine Daten, Über laserlog), rechts der gewählte Bereich.
 
@@ -51,18 +51,18 @@ Die Werkbank nutzt dieselben Spalten: links ihre Bereiche (Geräte und Diagnose,
 
 Über den Projekten stehen links zwei Einträge, so wie Ablago „Start“ und „Neue Post“ über seinen Ansichten hat:
 
-- **Start** ist der Ort, an dem laserlog öffnet. Wie Ablagos Startseite nutzt er Mitte und rechte Spalte zusammen: das Datum, vier Kacheln mit je einer Zahl (Laser, Schnell messen, Projekte, heute gemessen; die ganze Kachel ist ein Link) und die zuletzt gemessenen Aufmaße. Beim ersten Mal, solange nichts gemessen ist, stehen dort Einstiege: Laser verbinden, erstes Projekt anlegen, Hilfe, welche Laser gehen. Ein Messwert, der auf der Startseite ankommt, landet in „Schnell messen“, das sich öffnet.
-- **Schnell messen** ist zum Messen ohne Projekt, wie Ablagos Eingang für neue Post. Die Werte sammeln sich dort; einige auswählen (oder keinen für alle), ein Aufmaß wählen und „Zuordnen“ drücken, mit Rückgängig an Ort und Stelle. Im CSV-Export stehen sie unter „Schnell messen“.
+- **Start** ist der Ort, an dem laserlog öffnet. Wie Ablagos Startseite nutzt er Mitte und rechte Spalte zusammen, ohne Überschrift (L22). Zuerst stehen Einstiege: „Neu hier? Kurzer Rundgang“ immer als erstes, hervorgehoben, bis der Rundgang einmal angesehen wurde, Laser verbinden, „Erstes Projekt anlegen“ (später „+ Neues Projekt“) und, solange noch nichts angelegt ist, „Ohne Laser ausprobieren“ mit einer Beispielwohnung. Beim ersten Besuch bietet ein Kasten dort gleich Schrift und Aussehen an (breit als Knöpfe, am Handy als Auswahlfeld). Sobald etwas gemessen ist, folgen vier Kacheln mit je einer Zahl (Laser, Schnell messen, Projekte, heute gemessen; die ganze Kachel ist ein Link) und die zuletzt gemessenen Räume. Ein Messwert, der auf der Startseite ankommt, landet in „Schnell messen“, das sich öffnet.
+- **Schnell messen** ist zum Messen ohne Projekt, wie Ablagos Eingang für neue Post. Die Werte sammeln sich dort; einige auswählen (oder keinen für alle), einen Raum wählen und „Zuordnen“ drücken, mit Rückgängig an Ort und Stelle. Im CSV-Export stehen sie unter „Schnell messen“.
 
-## Projekte und Aufmaße löschen
+## Projekte und Räume anlegen, bearbeiten und löschen
 
-„Löschen“ steht neben „Umbenennen“ im Kopf eines Projekts und eines Aufmaßes. Am Touchscreen lässt sich ein Eintrag auch wischen: ein Projekt nach links löscht es, nach rechts legt es darin ein Aufmaß an; ein Aufmaß nach links löscht es. Die Handlung zeigt sich hinter dem Eintrag, während er sich bewegt, und geschieht erst ab einem Drittel seiner Breite. Ein kurzer Tipp unter der Liste erklärt das bis zum ersten Wischen. Ablago hat keine Wischgesten; sie sind neu in laserlog, und jede hat ihren Knopf. Was gelöscht ist, kommt mit „Rückgängig“ in der Liste zurück, dort wo der Eintrag stand, nie mit einer Rückfrage.
+„+ Projekt“ steht auf Höhe der Überschrift „Projekte“. Ein neues Projekt und ein neuer Raum öffnen einen kleinen Dialog mit Namen und Vorschlägen zum Antippen; ein Raum fragt zuerst nach seiner ungefähren Größe (Länge × Breite, freiwillig; eine Zahl ist die längste Seite), und Enter führt von Feld zu Feld, damit niemand die Größe hinter der Handytastatur übersieht. Nach dem ersten Projekt fragt laserlog gleich nach dem ersten Raum. „⋯“ hinter jedem Eintrag bietet Bearbeiten, „+ Raum“ (beim Projekt) und Löschen; „Raum bearbeiten“ steht als Wort über dem Raum. Eine Beschreibung gibt es nur beim Bearbeiten, zusammen mit Löschen. Am Touchscreen lässt sich ein Eintrag auch wischen: ein Projekt nach links löscht es, nach rechts legt es darin einen Raum an; ein Raum nach links löscht es. Die Handlung zeigt sich hinter dem Eintrag, während er sich bewegt, und geschieht erst ab einem Drittel seiner Breite. Ein kurzer Tipp unter der Liste erklärt das bis zum ersten Wischen. Ablago hat keine Wischgesten; sie sind neu in laserlog, und jede hat ihren Knopf. Was gelöscht ist, kommt mit „Rückgängig“ in der Liste zurück, dort wo der Eintrag stand, nie mit einer Rückfrage.
 
 ## Einen Raum skizzieren
 
 1. **Grob einmalen** mit Finger oder Maus, einmal um den Raum. laserlog findet die Ecken, stellt fast rechte Winkel auf 90°, lässt deutlich schräge Wände schräg und schließt den Raum („Erkannt: L-Form“).
 2. **Türen und Fenster** aus der Leiste „Auf eine Wand ziehen“ über der Skizze auf eine Wand ziehen (oder antippen: dann kommen sie in die gewählte Wand). Die Zielwand leuchtet beim Ziehen auf. Danach lassen sie sich entlang der Wand schieben; Rückgängig holt eine entfernte zurück.
-3. laserlog zeichnet **Maßketten** für jede Wand, Öffnung und jeden Abstand, wie eine Aufmaß-Skizze von Hand. Kein Wert verdeckt einen anderen.
+3. laserlog zeichnet **Maßketten** für jede Wand, Öffnung und jeden Abstand, wie eine Aufmaßskizze von Hand. Kein Wert verdeckt einen anderen.
 4. **Wert antippen, dann messen** mit dem Laser oder eintippen. Die Skizze folgt jedem Wert. Danach **führt** laserlog zum nächsten, rund um den Raum (die Wand, ihre Abstände und Öffnungen, die Nachbarwand), dann zur Raumhöhe, und fährt die Ansicht dorthin; der Zoom bleibt, wie er ist.
 5. Sind alle Werte da, geht die Führung mit den berechneten als **Kontrollmaße** weiter. Ein Kontrollmaß verschiebt die Skizze nicht, es zeigt die Abweichung.
 6. **Komme nicht ran?** neben einem gewählten Wert bietet nur die passenden Wege: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.

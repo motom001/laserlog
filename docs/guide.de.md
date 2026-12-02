@@ -21,13 +21,13 @@ Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jede
 1. Bluetooth am Laser einschalten. Die Hersteller-App schließen, damit der Laser frei ist.
 2. [laserlog](https://app.laserlog.de/) in Chrome oder Edge öffnen und **Laser verbinden** drücken.
 3. Den Laser in der Liste des Browsers auswählen. Nicht vorher in den Systemeinstellungen koppeln; der Browser verbindet ihn selbst.
-4. Gleich messen: mit der Taste am Laser oder mit **Messen** in laserlog. Die Werte landen unter **Schnell messen**; dort ordnest du sie später einem Aufmaß zu. Oder erst ein Projekt anlegen, ein Aufmaß öffnen und einen Raum eintragen.
+4. Gleich messen: mit der Taste am Laser oder mit **Messen** in laserlog. Die Werte landen unter **Schnell messen**; dort ordnest du sie später einem Raum zu. Oder erst ein Projekt anlegen: laserlog fragt nach seinem Namen und gleich nach dem ersten Raum, mit seiner ungefähren Größe.
 5. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 6. **Import und Export** kopiert die Liste als Tabelle oder lädt eine CSV-Datei herunter.
 
 ## Raum skizzieren
 
-Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
+Ein Raum öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
 
 1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
 2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück). Ein **Schacht** (Schacht oder Vorsprung in der Wand) geht genauso: Er teilt die Wand und bringt Breite und Tiefe als Maße mit.
@@ -40,7 +40,7 @@ Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt d
 
 ## Räume zur Wohnung zusammensetzen
 
-Miss jeden Raum als eigenes Aufmaß im selben Projekt. Dann verbinde sie Tür für Tür; laserlog rastet Räume nie an ihren Wänden ein.
+Leg jeden Raum im selben Projekt an und miss ihn dort. Dann verbinde sie Tür für Tür; laserlog rastet Räume nie an ihren Wänden ein.
 
 1. Eine Tür antippen, dann **Wohin führt Tür …?** Es zeigt die anderen Räume des Projekts mit kleinem Grundriss und nummerierten Türen, frei oder schon verbunden. Wähle dort dieselbe Tür, oder **Nach draußen** oder **Weiß noch nicht**.
 2. Die Räume sind sofort zusammengesetzt: Der andere Raum wird gedreht und verschoben, bis seine Tür dieser gegenüberliegt, mit der Wand dazwischen (die an der Tür gemessene Wandstärke, sonst 12 cm). Die Lage wird nicht gespeichert, ein Raum folgt also von selbst, wenn sich eines seiner Maße ändert.

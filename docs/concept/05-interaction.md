@@ -6,12 +6,12 @@ laserlog follows the same layout as Ablago and DomusVox: a header on every page 
 
 | Left | Middle | Right |
 | --- | --- | --- |
-| Logo, then the switch **Measure** · **Workbench** | **Search** across projects, surveys, rooms and notes | Laser status and **Help** |
+| Logo, then the switch **Measure** · **Workbench** | **Search** across projects, rooms and notes | Laser status and **Help** |
 
-- **Measure** is everyday work: projects, surveys and the survey itself.
+- **Measure** is everyday work: projects, their rooms and the room itself.
 - **Workbench** holds the set-up: devices, **Settings** (language, unit, appearance, text size; later more, such as the measuring tolerance), **Your data** with export and import (CSV, laserlog file), sample project.
 - **Measure** · **Workbench** is one switch (Ablago's segmented button): one frame, the chosen side filled and outlined.
-- **No menu at the top right**, only **Help**. Settings, import and export are set-up and live in the Workbench. *Copy as table* sits below a survey's list, where its measurements are.
+- **No menu at the top right**, only **Help**. Settings, import and export are set-up and live in the Workbench. *Copy as table* sits below a room's list, where its measurements are.
 - **On a phone** the header is one line: logo, the switch and Help.
 - The header also shows **problems**: when dimensions do not fit together, a red line explains what is wrong ("Wall top: 4.36 + 3.45 ≠ 7.83 measured"). Tapping it jumps to the value.
 - A **new version** announces itself in a bar below the header with the button "Reload page", so nobody needs a forced reload (as in Ablago and DomusVox). The page looks when it opens, every five minutes and when it comes back into view. Measurements stay.
@@ -31,19 +31,19 @@ Complete openness: everything can leave laserlog and come back.
 
 | Format | Contains |
 | --- | --- |
-| laserlog JSON | Everything, lossless: projects, surveys, sketches, measurements, settings. Import restores it exactly. |
+| laserlog JSON | Everything, lossless: projects, rooms, sketches, measurements, settings. Import restores it exactly. |
 | CSV | Measurements as a table (room, note, length, state, time). |
 | openPlan3D project | Sketched rooms with walls, doors and windows. |
-| SVG and PDF | The survey sketch with its dimensions, for printing and quotes. |
+| SVG and PDF | The room sketch with its dimensions, for printing and quotes. |
 | DXF | The sketch for CAD programs. |
 
 ## Three columns in Measure
 
-| Left: projects | Middle: surveys | Right: the survey |
+| Left: projects | Middle: rooms | Right: the room |
 | --- | --- | --- |
-| Create, rename, archive projects (e.g. one per customer or per flat). | The surveys of the selected project (e.g. one per room or floor), with state: how many values are measured, any problems. | The survey itself: a quick **list** of measurements, or a **sketch** with dimension chains. |
+| Create, rename, archive projects (e.g. one per customer or per flat). | The rooms of the selected project, with state: how many values are measured, any problems. | The room itself: a quick **list** of measurements, or a **sketch** with dimension chains. |
 
-The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the start page first; in a survey "‹ Project" leads to its surveys, "‹ Projects" to all projects.
+The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the start page first; "☰ Navigation" leads to the list, where the open project shows its rooms below it as a tree; in a room "‹ Project" leads there. Side by side the open project's rooms stand below it in the left column too. A room was called a "survey" until the second hands-on test (2.12., L22); the data keep that name.
 
 The Workbench uses the same columns: its areas on the left (devices and diagnostics, your data, about), the chosen area on the right.
 
@@ -51,18 +51,18 @@ The Workbench uses the same columns: its areas on the left (devices and diagnost
 
 Above the projects, the left column has two entries, as Ablago has "Start" and "New post" above its views:
 
-- **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column: the date, four tiles with one number each (laser, Quick measure, projects, measured today; the whole tile is a link) and the surveys measured last. The first time, while nothing is measured, ways in stand instead: connect the laser, create a first project, help, which lasers work. A reading that arrives on the start page goes to Quick measure, which opens.
-- **Quick measure** is for measuring without a project, like Ablago's inbox for new post. The values collect there; choose some (or none for all), pick a survey and press "Assign", with undo right there. In the CSV export they stand under "Quick measure".
+- **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column, without a heading (L22). Ways in come first: "New here? A short tour" always first and highlighted until the tour was taken once, connect the laser, "Create a first project" (later "+ New project") and, while nothing is made yet, "Try it without a laser" with a sample flat. On the first visit a box offers text size and look right there (buttons when wide, a select on a phone). Once something is measured, four tiles with one number each follow (laser, Quick measure, projects, measured today; the whole tile is a link) and the rooms measured last. A reading that arrives on the start page goes to Quick measure, which opens.
+- **Quick measure** is for measuring without a project, like Ablago's inbox for new post. The values collect there; choose some (or none for all), pick a room and press "Assign", with undo right there. In the CSV export they stand under "Quick measure".
 
-## Delete projects and surveys
+## Create, edit and delete projects and rooms
 
-"Delete" stands next to "Rename" in the head of a project and of a survey. On a touch screen an entry can also be swiped: a project to the left deletes it, to the right adds a survey to it; a survey to the left deletes it. The action shows behind the entry while it moves and only happens past a third of its width. A short tip below the list explains this until the first swipe. Ablago has no swipe gestures; they are new in laserlog, and every one of them has its button. What is deleted comes back with Undo in the list, where the entry stood, never with an "Are you sure?".
+"+ Project" stands at the height of the heading "Projects". A new project and a new room open a small dialog with the name and suggestions to tap; a room asks for its rough size first (length × width, optional; one number is the longest side), and Enter goes from field to field, so the size is never skipped unseen behind a phone keyboard. After the first project laserlog asks for the first room straight away. "⋯" behind each entry offers Edit, "+ Room" (for a project) and Delete; "Edit room" stands in words above the room. A description only appears when editing, together with Delete. On a touch screen an entry can also be swiped: a project to the left deletes it, to the right adds a room to it; a room to the left deletes it. The action shows behind the entry while it moves and only happens past a third of its width. A short tip below the list explains this until the first swipe. Ablago has no swipe gestures; they are new in laserlog, and every one of them has its button. What is deleted comes back with Undo in the list, where the entry stood, never with an "Are you sure?".
 
 ## Sketch a room
 
 1. **Draw roughly** with finger or mouse, once round the room. laserlog finds the corners, makes nearly right angles 90°, keeps clearly slanted walls slanted and closes the room ("Recognised: L shape").
 2. **Add doors and windows** by dragging them from the strip "Drag onto a wall" above the plan (or tap: they go into the chosen wall). The target wall lights up while dragging. They slide along the wall afterwards; Undo brings a removed one back.
-3. laserlog draws **dimension chains** for every wall, opening and offset, like a hand-made survey sketch. No value hides another.
+3. laserlog draws **dimension chains** for every wall, opening and offset, like a hand-made measuring sketch. No value hides another.
 4. **Tap a value, then measure** with the laser, or type it. The sketch follows every value. Then laserlog **guides** to the next one, walking round the room (the wall, its gaps and openings, the next wall), then the room height, and glides the view there; the zoom stays as it is.
 5. When all values are there, guidance continues with the calculated ones as **checks**. A check does not move the sketch; it shows the deviation.
 6. **Can't reach it?** next to a chosen value offers only the ways that fit: measure in parts, via the diagonal, the opposite wall, indirectly (Pythagoras), or estimate for now.

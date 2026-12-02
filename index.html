@@ -66,13 +66,13 @@
       </div>
       <!-- Start and Quick measure, as Ablago's "Start" and "New post" above the views. -->
       <ul id="start-list" class="views" aria-label="laserlog"></ul>
-      <h2 id="projects-title" class="column-title" data-t="projects"></h2>
+      <div class="column-title-row">
+        <h2 id="projects-title" class="column-title" data-t="projects"></h2>
+        <button id="add-project" class="create small" type="button" data-t="addProject"></button>
+      </div>
       <ul id="project-list" class="views"></ul>
       <!-- On touch screens: swipe a project to the left to delete it, to the right for a new survey (src/app/swipe.ts). -->
       <p id="swipe-hint" class="hint swipe-hint" data-t="swipeHint" hidden></p>
-      <div class="buttons">
-        <button id="add-project" class="create" type="button" data-t="addProject"></button>
-      </div>
     </nav>
     <!--
       Start page, as Ablago's (web/src/ablage/Startseite.tsx): over the middle and the right
@@ -80,14 +80,23 @@
       time ways in instead (connect, first project, help). src/app/main.ts, renderStart().
     -->
     <section id="start" class="column right start" aria-labelledby="start-title" hidden>
-      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
-      <div class="start-head">
-        <h2 id="start-title" data-t="start"></h2>
-        <p id="start-date" class="hint"></p>
+      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">☰</span> <span data-t="navigation"></span></a>
+      <!-- No heading and no lead sentence: the tiles say it (second hands-on test, #44). -->
+      <h2 id="start-title" class="visually-hidden" data-t="start"></h2>
+      <!-- First visit, while nothing is created yet: text size and look right here. -->
+      <div id="first-set" class="first-set" role="group" aria-labelledby="first-set-title" hidden>
+        <span id="first-set-title" class="visually-hidden" data-t="firstSetTitle"></span>
+        <button id="first-set-close" class="icon quiet first-set__close" type="button" data-t-label="close">✕</button>
+        <div class="first-set__row"><span id="first-size-label" class="first-set__label" data-t="firstSetSize"></span><div id="first-size" class="view-switch first-set__seg" role="group" aria-labelledby="first-size-label"></div><select id="first-size-select" class="first-set__select" aria-labelledby="first-size-label"></select></div>
+        <div class="first-set__row"><span id="first-look-label" class="first-set__label" data-t="firstSetLook"></span><div id="first-look" class="view-switch first-set__seg" role="group" aria-labelledby="first-look-label"></div><select id="first-look-select" class="first-set__select" aria-labelledby="first-look-label"></select></div>
+        <p class="hint first-set__note" data-t="firstSetNote"></p>
       </div>
-      <div id="start-ways" class="ways" hidden>
-        <p data-t="startEmpty"></p>
-        <button id="way-connect" class="tile tile--main" type="button">
+      <div id="start-ways" class="ways">
+        <a id="way-tour" class="tile" href="#tour">
+          <span class="tile-title" data-t="wayTour"></span>
+          <span class="tile-sub" data-t="wayTourSub"></span>
+        </a>
+        <button id="way-connect" class="tile" type="button">
           <span id="way-connect-title" class="tile-title"></span>
           <span id="way-connect-sub" class="tile-sub"></span>
         </button>
@@ -96,17 +105,13 @@
           <span class="tile-sub" data-t="startConnectedSub"></span>
         </a>
         <button id="way-project" class="tile" type="button">
-          <span class="tile-title" data-t="startProject"></span>
+          <span id="way-project-title" class="tile-title"></span>
           <span class="tile-sub" data-t="startProjectSub"></span>
         </button>
-        <a id="way-help" class="tile" href="./help/">
-          <span class="tile-title" data-t="startHelp"></span>
-          <span class="tile-sub" data-t="startHelpSub"></span>
-        </a>
-        <a id="way-devices" class="tile" href="./help/">
-          <span class="tile-title" data-t="startDevices"></span>
-          <span class="tile-sub" data-t="startDevicesSub"></span>
-        </a>
+        <button id="way-try" class="tile" type="button">
+          <span class="tile-title" data-t="wayTry"></span>
+          <span class="tile-sub" data-t="wayTrySub"></span>
+        </button>
       </div>
       <div id="start-tiles" class="tiles"></div>
       <section id="start-recent" class="recent" aria-labelledby="recent-title">
@@ -116,7 +121,7 @@
       <p class="hint start-help"><span data-t="startHelpLine"></span> <a id="start-guide" href="./help/" data-t="startGuide"></a> · <a href="#workbench/diagnostics" data-t="probeTitle"></a> · <a href="#tour" data-t="tourStart"></a></p>
     </section>
     <section class="column middle" aria-labelledby="project-title">
-      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
+      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">☰</span> <span data-t="navigation"></span></a>
       <!--
         The open project: its surveys and what to do with it. Side by side it moves into the
         left column, below the project (two columns, the survey large); on a phone it stays
@@ -126,17 +131,9 @@
       <div class="column-head">
         <h2 id="project-title"></h2>
         <span class="head-buttons">
-          <button id="rename-project" class="small" type="button" data-t="rename" aria-describedby="project-title"></button>
-          <button id="delete-project" class="small" type="button" data-t="remove" aria-describedby="project-title"></button>
+          <button id="edit-project" class="small" type="button" data-t="editProject"></button>
         </span>
       </div>
-      <form id="project-name-form" class="rename" hidden>
-        <label for="project-name" data-t="projectName"></label>
-        <div class="inline__row">
-          <input id="project-name" autocomplete="off" enterkeyhint="done">
-          <button type="submit" data-t="renameDone"></button>
-        </div>
-      </form>
       <ul id="survey-list" class="entries" aria-labelledby="project-title"></ul>
       <p id="swipe-hint-survey" class="hint swipe-hint" data-t="swipeHintSurvey" hidden></p>
       <div class="buttons">
@@ -155,18 +152,10 @@
           <button id="view-list" type="button" aria-pressed="false" data-t="viewList"></button>
         </div>
         <span class="head-buttons">
-          <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
-          <button id="delete-survey" class="small" type="button" data-t="remove" aria-describedby="survey-title"></button>
+          <button id="edit-survey" class="small" type="button" data-t="editRoom"></button>
         </span>
       </div>
       <p id="quick-hint" class="hint" data-t="quickHint" hidden></p>
-      <form id="survey-name-form" class="rename" hidden>
-        <label for="survey-name" data-t="surveyName"></label>
-        <div class="inline__row">
-          <input id="survey-name" autocomplete="off" enterkeyhint="done">
-          <button type="submit" data-t="renameDone"></button>
-        </div>
-      </form>
       <section id="live-card" class="card" aria-labelledby="live-label">
         <h2 id="live-label" data-t="laser"></h2>
         <p class="status-row only-narrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="status"></span></p>
