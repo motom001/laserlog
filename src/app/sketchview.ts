@@ -12,6 +12,7 @@ import {
   direction,
   derive,
   detail as openDetail,
+  DEFAULT_WIDTH,
   detailMeasures,
   helps,
   indirect,
@@ -400,7 +401,7 @@ export function createSketchView(host: SketchHost): SketchView {
       h += roomsSvg(wallPx);
       h += `<polygon points="${sp.map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--accent-soft)" stroke="var(--text)" stroke-width="${wallPx}" stroke-linejoin="miter"/>`;
       if (preview) {
-        const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : 1.135;
+        const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : DEFAULT_WIDTH.window;
         const at = Math.max(0, Math.min(wallLength(s, preview.wall) - w, preview.along - w / 2));
         const A = toS(corner(s, preview.wall));
         const B = toS(corner(s, preview.wall + 1));

@@ -82,7 +82,8 @@ export function judge(t: Tolerance, deviation: number, length: number): 'measure
 
 export const WALL_THICKNESS = 0.12;
 export const DEFAULT_HEIGHT = 2.5;
-export const DEFAULT_WIDTH: Record<OpeningKind, number> = { door: 0.885, window: 1.135 };
+/** A door of 88.5 cm clear; a window of 80 cm, a common small window (first hands-on test: 1.135 m was too wide to start from). */
+export const DEFAULT_WIDTH: Record<OpeningKind, number> = { door: 0.885, window: 0.8 };
 
 /* ---------- keys ---------- */
 
