@@ -31,9 +31,17 @@ Geh die Schritte der Reihe nach durch. Jeder schließt eine Ursache aus.
 3. **Bluetooth am Laser:** Viele Laser schalten Bluetooth nach einer Weile ab. Schalte es direkt vor dem Verbinden wieder ein.
 4. **Nicht im System gekoppelt:** Ist der Laser in den Systemeinstellungen gekoppelt, entferne ihn dort und versuche es erneut.
 5. **Laser unterstützt?** Schau unter [Geräte](concept/03-devices.md). Steht dein Laser nicht dort, versteht laserlog ihn noch nicht, aber du kannst helfen.
-6. **Eingrenzen:** Drück in der Werkbank unter *Laser nicht gefunden?* auf **Eingrenzen**. Der Browser zeigt dann *alle* Bluetooth-Geräte in der Nähe.
-    - Dein Laser taucht auch dort **nicht** auf: Er nutzt wahrscheinlich das alte *Bluetooth Classic*, das Browser nicht erreichen, oder Bluetooth am Laser ist aus.
-    - Dein Laser **taucht auf**: Wähl ihn aus. laserlog listet, was er anbietet, und schneidet 30 Sekunden mit, was er sendet. Miss in der Zeit ein paarmal und notiere die Werte vom Display. Genau das brauchen wir, um deinen Laser aufzunehmen.
+6. **Eingrenzen** in der Werkbank unter *Laser nicht gefunden?*:
+    1. **Laser einschalten** und sein Bluetooth aktivieren.
+    2. **Frei machen:** keine Hersteller-App offen, nicht in den Systemeinstellungen gekoppelt.
+    3. **Eingrenzen** drücken. Der Browser zeigt jetzt *alle* Bluetooth-Geräte in der Nähe.
+    4. **Laser finden:** auf die Signalstärke achten, wo der Browser sie anzeigt. Halte den Laser ganz nah an dein Handy oder deinen Rechner und geh dann ein paar Meter weg. Der Eintrag, dessen Signal mitgeht, ist dein Laser. Oder schalte Bluetooth am Laser kurz aus: Sein Eintrag verschwindet.
+    5. **Auswählen und verbinden.** laserlog liest aus, welche Dienste und Merkmale er anbietet.
+    6. **Messen:** 30 Sekunden lang schneidet laserlog mit, was der Laser sendet. Miss ein paarmal und notiere die Werte vom Display.
+
+    Taucht dein Laser in der Liste **gar nicht** auf, nutzt er wahrscheinlich das alte *Bluetooth Classic*, das Browser nicht erreichen, oder Bluetooth am Laser ist aus.
+
+    Warum keine Bluetooth-Adresse (MAC)? Browser geben sie Webseiten absichtlich nicht heraus, weil sie ein Gerät über alle Webseiten hinweg wiedererkennbar machen würde. Du findest den Laser stattdessen wie oben über die Signalstärke.
 
 ## Problem melden
 

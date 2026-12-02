@@ -40,6 +40,10 @@ Complete openness: everything can leave laserlog and come back.
 | --- | --- | --- |
 | Create, rename, archive projects (e.g. one per customer or per flat). | The surveys of the selected project (e.g. one per room or floor), with state: how many values are measured, any problems. | The survey itself: a quick **list** of measurements, or a **sketch** with dimension chains. |
 
+The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the survey first, "‹ Project" leads to its surveys, "‹ Projects" to all projects.
+
+The Workbench uses the same columns: its areas on the left (devices and diagnostics, your data, about), the chosen area on the right.
+
 ## Sketch a room
 
 1. **Draw roughly** with finger or mouse. laserlog recognises lines and turns them into a room outline. Rooms usually have right angles, so angles snap to 90° unless the drawing clearly says otherwise; walls close into a polygon.

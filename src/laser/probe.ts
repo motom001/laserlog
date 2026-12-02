@@ -8,7 +8,7 @@
 // values are read, so serial numbers and addresses stay on the device.
 
 import { laserMeterAdapters } from './adapters';
-import { isWebBluetoothAvailable } from './connection';
+import { LaserError, isWebBluetoothAvailable } from './connection';
 import { logEvent, propertyNames, toHex, type LaserDiagnostics, type LaserEvent } from './diagnostics';
 
 const uuid16 = (n: number) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
@@ -69,7 +69,7 @@ export async function probeLaserMeter(opts: ProbeOptions): Promise<void> {
     logEvent(diag, { at: Date.now(), kind, text, hex });
     onDiagnostics?.(diag);
   };
-  if (!isWebBluetoothAvailable()) throw new Error('Web Bluetooth is not available in this browser.');
+  if (!isWebBluetoothAvailable()) throw new LaserError('unsupported', 'Web Bluetooth is not available in this browser.');
 
   log('info', 'probe: choose any device');
   const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: probeServices() });
