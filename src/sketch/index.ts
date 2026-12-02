@@ -4,3 +4,4 @@
 export * from './geometry';
 export * from './sketch';
 export * from './openplan';
+export * from './flat';

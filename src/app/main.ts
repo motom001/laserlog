@@ -1636,6 +1636,18 @@ const sketchView = createSketchView({
   measure: () => $('measure').click(),
   name: () => survey().name,
   download,
+  current: () => state.surveyId,
+  rooms: () => (isQuick() ? [] : surveysOf(survey().projectId).map((x) => ({ id: x.id, name: x.name, sketch: state.sketches[x.id] }))),
+  keepMany: (changed) => {
+    for (const [id, s] of Object.entries(changed)) {
+      if (s) state.sketches[id] = s;
+      else delete state.sketches[id];
+    }
+    save();
+  },
+  openRoom: (id) => {
+    location.hash = surveyHref(id);
+  },
 });
 /** Quick measure has no room, so no sketch. */
 function sketchShown() {

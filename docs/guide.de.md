@@ -30,7 +30,7 @@ Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jede
 Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
 
 1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
-2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück).
+2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück). Ein **Schacht** (Schacht oder Vorsprung in der Wand) geht genauso: Er teilt die Wand und bringt Breite und Tiefe als Maße mit.
 3. **Wert für Wert messen.** Einen Wert antippen, dann mit dem Laser messen oder eintippen. laserlog geht zum nächsten offenen Wert, rund um den Raum, und zoomt dorthin. **Alles zeigen** zeigt wieder den ganzen Raum. Zwei Finger oder das Mausrad zoomen, ein Finger auf freier Fläche schiebt.
 4. **Komme nicht ran?** neben dem gewählten Wert bietet die Wege, die passen: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
 5. **Prüfen.** Sind alle offenen Werte da, führt laserlog durch die berechneten als Kontrollmaße. Ein Kontrollmaß verschiebt nichts, es zeigt die Abweichung: in der Toleranz gelb (±), darüber rot (!), mit der Abweichung in cm über dem Grundriss. Die Toleranz stellst du in der **Werkbank** unter *Einstellungen*, *Skizzen prüfen* ein.
@@ -38,7 +38,35 @@ Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt d
 6. **Fenster und Türen genauer:** antippen, dann **… genauer messen**. Es zeigt sich von vorn, mit Leibung, Rahmen und Glas in Breite und Höhe, Brüstungshöhe, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett; bei einer Tür Leibung, Zarge außen, lichtes Innenmaß und Wandstärke. Der gewählte Wert leuchtet in der Ansicht auf. Ist das Glas nicht kleiner als der Rahmen oder der Rahmen nicht kleiner als die Leibung, wird es rot.
 7. **Weiter in openPlan3D:** **In openPlan3D öffnen** nimmt den Raum mit, um in 2D und 3D weiterzuplanen. Der Raum steckt nur im Link, nichts wird hochgeladen. **Als openPlan3D-Datei sichern** gibt dasselbe als Datei. Die ganze Skizze mit allen Werten steckt in der laserlog-Datei (Werkbank, *Deine Daten*).
 
+## Räume zur Wohnung zusammensetzen
+
+Miss jeden Raum als eigenes Aufmaß im selben Projekt. Dann verbinde sie Tür für Tür; laserlog rastet Räume nie an ihren Wänden ein.
+
+1. Eine Tür antippen, dann **Wohin führt Tür …?** Es zeigt die anderen Räume des Projekts mit kleinem Grundriss und nummerierten Türen, frei oder schon verbunden. Wähle dort dieselbe Tür, oder **Nach draußen** oder **Weiß noch nicht**.
+2. Die Räume sind sofort zusammengesetzt: Der andere Raum wird gedreht und verschoben, bis seine Tür dieser gegenüberliegt, mit der Wand dazwischen (die an der Tür gemessene Wandstärke, sonst 12 cm). Die Lage wird nicht gespeichert, ein Raum folgt also von selbst, wenn sich eines seiner Maße ändert.
+3. Die verbundenen Räume erscheinen blass um den geöffneten, mit Name und Fläche; antippen öffnet einen, ebenso **Zu …** an der Tür. **Alles zeigen** zeigt die ganze Wohnung. Unter dem Grundriss: die verbundene Fläche und die Zahl der Räume.
+4. Die Breite einer verbundenen Tür gilt in beiden Räumen. Liegt ein Raum in einem anderen oder treffen sich zwei Türen eines Rings von Räumen nicht, sagt laserlog das über dem Grundriss: Ein Maß oder eine Tür passt noch nicht.
+5. **In openPlan3D öffnen** und die Datei nehmen dann die ganze Wohnung mit, eine gemeinsame Tür nur einmal.
+
 Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
+
+## Wenn der Laser nicht misst
+
+Ein Laser misst das Licht, das sein Punkt zurückwirft. Kommt zu wenig oder das falsche Licht zurück, zeigt er einen Fehler oder einen Wert, der nicht stimmt. Ursache ist fast immer die Fläche, das Licht oder der Winkel. Die Einzelheiten stehen in der Anleitung deines Lasers; diese Hinweise gelten für die meisten Geräte.
+
+- **Dunkle oder matte Flächen** (schwarz, dunkelblau oder -grün, Filz, Dämmung) werfen wenig Licht zurück, die Reichweite sinkt. Halte eine Zieltafel oder ein weißes Blatt Papier an den Punkt, den du anpeilst.
+- **Glas, Spiegel, blankes Metall, glänzende Fliesen, Wasser:** Der Punkt geht durch oder prallt ab, der Laser misst dann etwas dahinter oder daneben. Leg ein Blatt Papier oder Klebeband flach auf die Fläche oder ziel auf den Rahmen.
+- **Raue Flächen** (Rauputz, Naturstein) ergeben einen Mittelwert über den Punkt. Ziel auf eine glatte Stelle oder nimm die Zieltafel.
+- **Helles Sonnenlicht** überstrahlt den Punkt und verkürzt die Reichweite. Schatte das Ziel ab, miss von der anderen Seite oder nimm eine Zieltafel; eine Laser-Sichtbrille hilft, den Punkt zu sehen.
+- **Schräge Flächen:** so gerade wie möglich auf die Fläche zielen. Bei sehr flachem Winkel kommt wenig Licht zurück.
+- **Große Entfernungen:** Zieltafel nehmen und den Laser fest auflegen, wenn vorhanden auf ein Stativ. Während der Messung nicht bewegen.
+- **Außenecken und Kanten:** Der Punkt rutscht über die Kante. Halte ein Brett oder ein Buch bündig an die Kante und ziel darauf.
+- **Wovon aus gemessen wird:** Prüfe die Bezugskante am Laser (meist die Hinterkante). Ist ein Wert genau um die Gerätelänge zu kurz oder zu lang, stimmt die Bezugskante nicht.
+- **Etwas im Weg:** Ein Vorhang, eine Pflanze oder der Finger an der Linse reichen schon. Halte Strahl und beide Linsen frei; warme Luft über einer Heizung kann den Wert ebenfalls unruhig machen.
+
+Immer noch seltsam? Miss eine bekannte Länge, etwa einen am Boden ausgelegten Zollstock, ein paarmal. Weicht der Laser auch dort ab, prüfe ihn, wie es seine Anleitung beschreibt.
+
+Quellen: [Anleitung Bosch GLM 50 C](https://www.bosch-professional.com/lb/en/services/downloads/user-manuals/200356428/en-GB/5617274891.html), Anleitung Bosch GLM 80 („Einflüsse auf den Messbereich“), Anleitung Hilti PD 40 („Messen mit Zielobjekten“). laserlog hat keine Verbindung zu einem Hersteller.
 
 ## Der Laser wird nicht gefunden
 
