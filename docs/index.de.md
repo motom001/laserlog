@@ -19,7 +19,7 @@
 4. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 5. **Kopieren** fügt in eine Tabelle ein, **CSV herunterladen** liefert eine Datei.
 
-Hängt es? Die [Hilfe](help.md) erklärt, wie laserlog funktioniert, wie du startest und was tun, wenn der Laser nicht gefunden wird.
+Hängt es? Die [Hilfe](guide.md) erklärt, wie laserlog funktioniert, wie du startest und was tun, wenn der Laser nicht gefunden wird.
 
 ## Konzept
 

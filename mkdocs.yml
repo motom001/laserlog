@@ -1,6 +1,6 @@
 site_name: laserlog
 site_description: Free web app for Bluetooth laser distance meters.
-site_url: https://laserlog.de/docs/
+site_url: https://app.laserlog.de/help/
 repo_url: https://github.com/motom001/laserlog
 repo_name: motom001/laserlog
 edit_uri: edit/main/docs/
@@ -69,7 +69,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Help: help.md
+  - Help: guide.md
   - Concept:
       - Vision: concept/01-vision.md
       - Personas and use cases: concept/02-personas-use-cases.md

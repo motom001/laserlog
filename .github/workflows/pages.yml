@@ -1,6 +1,6 @@
 name: Website
 
-# Builds the app (served at /) and the docs (served at /docs/) into one site.
+# Builds the app (served at /) and the docs (served at /help/) into one site.
 # "Build website" runs on every pull request so it can be a required check;
 # publishing to GitHub Pages happens on every push to main.
 on:
@@ -38,7 +38,7 @@ jobs:
           cache-dependency-path: requirements-docs.txt
       - run: pip install --require-hashes -r requirements-docs.txt
       - name: Build the docs (strict, fails on broken links and warnings)
-        run: mkdocs build --strict -d dist/docs
+        run: mkdocs build --strict -d dist/help
         env:
           NO_MKDOCS_2_WARNING: "1"
       - name: Upload website as artifact

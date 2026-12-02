@@ -2,7 +2,7 @@
 
 **Free web app for Bluetooth laser distance meters.** Measure with your laser, collect the values by room, add notes, calculate area and volume, copy or export as CSV. No app to install, no account, no subscription, no upload.
 
-**[Open laserlog](https://laserlog.de/)** · [Docs](https://laserlog.de/docs/) · [Deutsch](https://laserlog.de/docs/de/)
+**[Open laserlog](https://app.laserlog.de/)** · [Docs](https://app.laserlog.de/help/) · [Deutsch](https://app.laserlog.de/help/de/)
 
 ## Works with
 
@@ -28,7 +28,7 @@ npm run test:e2e   # browser tests with a simulated laser and an accessibility c
 
 ## Deutsch
 
-laserlog ist eine kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth: messen, nach Raum sammeln, Notizen, Fläche und Volumen, Kopieren und CSV. Ohne Installation, ohne Konto, die Daten bleiben auf deinem Gerät. [Zur Doku auf Deutsch](https://laserlog.de/docs/de/). Unterstützen kannst du das Projekt freiwillig über [GitHub Sponsors](https://github.com/sponsors/motom001).
+laserlog ist eine kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth: messen, nach Raum sammeln, Notizen, Fläche und Volumen, Kopieren und CSV. Ohne Installation, ohne Konto, die Daten bleiben auf deinem Gerät. [Zur Doku auf Deutsch](https://app.laserlog.de/help/de/). Unterstützen kannst du das Projekt freiwillig über [GitHub Sponsors](https://github.com/sponsors/motom001).
 
 ## Support
 
