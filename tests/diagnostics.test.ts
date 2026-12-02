@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_EVENTS, createDiagnostics, formatReport, logEvent, propertyNames, toHex, probeServices } from '../src/laser';
-import { MAX_URL_LENGTH, describeBrowser, issueUrl, mailUrl, shorten } from '../src/app/report';
+import { MAX_URL_LENGTH, describeBrowser, isAppleMobile, issueUrl, mailUrl, shorten } from '../src/app/report';
 
 const env = {
   app: 'laserlog 0.1.0',
@@ -84,5 +84,16 @@ describe('report links', () => {
   it('offers e-mail only with an address', () => {
     expect(mailUrl('x', '')).toBeNull();
     expect(mailUrl('a b', 'reports@example.org')).toBe('mailto:reports@example.org?subject=laserlog%20report&body=a%20b');
+  });
+});
+
+describe('isAppleMobile', () => {
+  it('knows iPhone and iPad, whatever the browser', () => {
+    const chromeIphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0 Mobile/15E148 Safari/604.1';
+    expect(isAppleMobile(chromeIphone)).toBe(true);
+    const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+    expect(isAppleMobile(ipad, 5)).toBe(true);
+    expect(isAppleMobile(ipad, 0)).toBe(false);
+    expect(isAppleMobile('Mozilla/5.0 (Linux; Android 15; Pixel 7) Chrome/158.0 Mobile')).toBe(false);
   });
 });

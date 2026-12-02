@@ -11,7 +11,7 @@ laserlog is a web page that talks to your laser meter directly over **Bluetooth*
 - **Any manufacturer.** Each laser family gets a small *adapter*. Today Bosch lasers work, more follow (see [Devices](concept/03-devices.md)).
 - **Open data.** Copy as a table or download CSV, and take your data anywhere.
 
-The price for this: Bluetooth from a web page only works in **Chrome or Edge** (Android, Windows, macOS, Linux, ChromeOS). Safari on iPhone and iPad cannot do it; there you can type values by hand.
+The price for this: Bluetooth from a web page only works in **Chrome or Edge** (Android, Windows, macOS, Linux, ChromeOS). On iPhone and iPad Bluetooth works in the free app **Bluefy – Web BLE Browser** ([App Store](https://apps.apple.com/app/id1492822055), by PNN Soft, not affiliated): get it, open app.laserlog.de there and connect the laser. Chrome, Edge and Safari cannot do it there, because Apple has every browser use Safari's engine, which has no Web Bluetooth. laserlog shows this way itself on an iPhone, with a button that copies the address.
 
 ## Getting started
 

@@ -24,7 +24,8 @@ Kein Hersteller veröffentlicht sein Protokoll offen. Was wir nutzen, stammt aus
 | --- | --- | --- |
 | Android | Chrome, Edge | ja |
 | Windows, macOS, Linux, ChromeOS | Chrome, Edge | ja |
-| iPhone, iPad | Safari und alle anderen iOS-Browser | nein (Werte von Hand eintippen) |
+| iPhone, iPad | Safari und alle anderen iOS-Browser (Chrome und Edge nutzen dort die Technik von Safari) | nein (Werte von Hand eintippen) |
+| iPhone, iPad | Bluefy – Web BLE Browser ([App Store](https://apps.apple.com/app/id1492822055), kostenlos, keine Verbindung zu laserlog) | ja, Web Bluetooth; laserlog zeigt den Weg auf dem iPhone |
 | alle | Firefox | nein |
 
 ## Gerätefamilie ergänzen

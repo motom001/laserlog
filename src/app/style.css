@@ -597,3 +597,12 @@ button.switch[aria-checked="true"] .switch__knob { transform: translateX(16px); 
 .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
 .copy-row code { padding: 3px 6px; background: var(--sink); border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.8571rem; overflow-wrap: anywhere; user-select: all; }
 #auto-howto .result { display: inline-flex; margin-top: 4px; }
+
+/* iPhone and iPad: the way to Bluetooth (Bluefy), two numbered steps with link and button. */
+.ios-way .steps { margin: 0.5rem 0 0; padding-inline-start: 1.4rem; }
+.ios-way .steps li + li { margin-top: 6px; }
+.ios-way .result { display: inline-flex; margin: 4px 0 0; }
+.ios-way .hint { margin-top: 0.5rem; }
+@media (pointer: coarse) {
+  .ios-way a { display: inline-flex; align-items: center; min-height: 44px; }
+}

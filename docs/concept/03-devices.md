@@ -24,7 +24,8 @@ Older lasers that only speak *Bluetooth Classic* (serial port profile) cannot be
 | --- | --- | --- |
 | Android | Chrome, Edge | yes |
 | Windows, macOS, Linux, ChromeOS | Chrome, Edge | yes |
-| iPhone, iPad | Safari and every other iOS browser | no (type values by hand) |
+| iPhone, iPad | Safari and every other iOS browser (Chrome and Edge there use Safari's engine) | no (type values by hand) |
+| iPhone, iPad | Bluefy – Web BLE Browser ([App Store](https://apps.apple.com/app/id1492822055), free, not affiliated) | yes, Web Bluetooth; laserlog shows the way on iPhone |
 | any | Firefox | no |
 
 ## Add a device family
