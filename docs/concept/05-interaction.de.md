@@ -15,12 +15,12 @@ laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jed
 
 ## Werkbank
 
-- **Gerät suchen**: Laser in der Nähe suchen, verbinden, Name, Akku und Firmware sehen, soweit das Gerät sie meldet.
-- **Gerät beisteuern**: mitschneiden, was ein unbekannter Laser sendet, und daraus ein fertiges GitHub-Issue machen.
-- **Fehler oder Wunsch melden** auf GitHub, mit App-Version, Browser und Gerät schon ausgefüllt (und nichts Persönlichem).
-- **Einstellungen**: als Datei exportieren und importieren.
-- **Projekte**: einzelne Projekte oder alles exportieren und importieren.
-- **Deine Daten**: belegter Speicher, Sichern und Wiederherstellen, Löschen mit Rückgängig.
+Links vier Bereiche, rechts der gewählte:
+
+- **Deine Geräte**: die Laser, die in diesem Browser verbunden waren (nur Name und Familie, keine Bluetooth-Adresse, keine Seriennummer), jeweils mit „Vergessen“ und Rückgängig. **Automatisch verbinden**: Wo der Browser früher erlaubte Laser kennt (`getDevices()` und `watchAdvertisements()`), wartet laserlog beim Öffnen auf den letzten Laser und verbindet sich ohne Auswahlfenster. Wo er das nicht kann, ist der Schalter aus und sagt das offen (in Chrome und Edge hinter dem Flag „Web Bluetooth new permissions backend“).
+- **Deine Daten**: Name oder Firma und Logo für spätere Exporte; Export und Import von allem als eine laserlog-JSON-Datei (Laden ersetzt, Rückgängig holt es zurück); alle Messungen löschen mit Rückgängig.
+- **Diagnose**: was laserlog über Browser und Laser weiß, das Protokoll, „Laser nicht gefunden?“ Schritt für Schritt und ein vorbereitetes GitHub-Issue (nichts Persönliches).
+- **Über laserlog**: Dokumentation, Quellcode, Unterstützung.
 
 ## Export und Import
 

@@ -102,7 +102,7 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_1887);
   await page.getByRole('link', { name: 'Werkbank' }).click();
-  await page.getByRole('link', { name: 'Geräte und Diagnose' }).click();
+  await page.getByRole('link', { name: 'Diagnose', exact: true }).click();
 
   const facts = page.locator('#diag-facts');
   await expect(facts).toContainText('Bluetooth eingeschaltet');
@@ -124,7 +124,7 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
 
 test('narrows down an unknown laser: lists its services and records what it sends', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/#workbench/laser');
+  await page.goto('/#workbench/diagnostics');
   await page.getByRole('button', { name: 'Eingrenzen' }).click();
   await expect(page.getByText('Aufnahme läuft')).toBeVisible();
   await expect(page.locator('#probe-steps li[aria-current="step"]')).toContainText('Messen und melden');
@@ -277,3 +277,81 @@ test('has one place for the laser on the left, with its state as a dot and in wo
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('remembers the laser under Your devices and connects it by itself where the browser can', async ({ page }) => {
+  await page.addInitScript(installFakeLaser, { remembers: true });
+  await page.goto('/');
+  await page.locator(isMobileLayout(page) ? '#connect' : '#laser-entry').click();
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
+  await page.goto('/#workbench/devices');
+  await expect(page.locator('#known-list')).toContainText('UD 50C test');
+  const sw = page.getByRole('switch', { name: /Bekannten Laser von selbst verbinden/ });
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toContainText('An');
+
+  // Next visit: no chooser, the laser connects as soon as it shows up.
+  await page.reload();
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
+  expect(await page.evaluate(() => (window as any).__laser.requests.length)).toBe(0);
+
+  await page.getByRole('button', { name: 'UD 50C test vergessen' }).click();
+  await expect(page.locator('#known-empty')).toBeVisible();
+  await page.locator('#known-status').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('#known-list')).toContainText('UD 50C test');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('says honestly when the browser cannot connect a known laser by itself', async ({ page }) => {
+  await page.addInitScript(installFakeLaser);
+  await page.goto('/#workbench/devices');
+  await expect(page.getByRole('switch', { name: /Bekannten Laser/ })).toBeDisabled();
+  await expect(page.locator('#auto-hint')).toContainText('chrome://flags');
+});
+
+test('saves everything as a laserlog file and loads it back, with undo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Länge', { exact: true }).fill('3,42');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.goto('/#workbench/data');
+  await page.getByLabel('Name oder Firma').fill('Meisterbetrieb');
+  // A 1 × 1 PNG as logo: shown as preview, kept, and removable.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const logoChooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Logo wählen' }).click();
+  await (await logoChooser).setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByText('Logo gespeichert.')).toBeVisible();
+  await expect(page.locator('#logo-preview')).toBeVisible();
+  await expect(page.locator('#logo-preview')).toHaveAttribute('src', /^blob:/);
+  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Aufmaß · 1 Messung · 0 Geräte');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Alles als laserlog-Datei sichern' }).click()]);
+  const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
+  const file = JSON.parse(text);
+  expect(file).toMatchObject({ format: 'laserlog', version: 1, data: { profile: { title: 'Meisterbetrieb' } } });
+  expect(file.data.items[0].meters).toBeCloseTo(3.42);
+
+  // Load a different file: it replaces everything; Undo brings it back.
+  file.data.items = [];
+  file.data.profile.title = 'Andere Firma';
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'laserlog-Datei laden' }).click();
+  await (await chooser).setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.locator('#backup-status')).toContainText('Geladen: 1 Projekt · 1 Aufmaß · 0 Messungen · 0 Geräte.');
+  await expect(page.getByLabel('Name oder Firma')).toHaveValue('Andere Firma');
+  await page.locator('#backup-status').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByLabel('Name oder Firma')).toHaveValue('Meisterbetrieb');
+  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Aufmaß · 1 Messung · 0 Geräte');
+
+  const bad = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'laserlog-Datei laden' }).click();
+  await (await bad).setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+  await expect(page.locator('#backup-status')).toContainText('Das ist keine laserlog-Datei.');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+function isMobileLayout(page: import('@playwright/test').Page) {
+  return (page.viewportSize()?.width ?? 1280) <= 820;
+}

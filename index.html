@@ -30,6 +30,7 @@
         <div class="menu__panel">
           <button id="copy-all" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="copy"></span></button>
           <button id="csv" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="csv"></span></button>
+          <button id="menu-backup" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="menuBackup"></span></button>
           <p class="result result--good" role="status"><span id="export-status"></span></p>
         </div>
       </details>
@@ -59,7 +60,7 @@
       <button id="update-reload" class="small" type="button" data-t="updateReload"></button>
     </div>
     <div id="laser-problem" class="banner banner--problem" role="alert" hidden>
-      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench/laser" data-t="problemDetails"></a></p>
+      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench/diagnostics" data-t="problemDetails"></a></p>
       <span class="banner__buttons">
         <button id="laser-reconnect" class="small" type="button" data-t="reconnect"></button>
         <button id="laser-problem-ok" class="small" type="button" data-t="ok"></button>
@@ -86,7 +87,7 @@
         <p id="laser-entry-state" class="entry-state"></p>
         <div id="laser-panel" class="laser-panel" hidden>
           <button id="laser-entry-disconnect" class="small" type="button" data-t="disconnect"></button>
-          <a href="#workbench/laser" data-t="diagTitle"></a>
+          <a href="#workbench/diagnostics" data-t="diagTitle"></a>
         </div>
       </div>
       <h2 id="projects-title" class="column-title" data-t="projects"></h2>
@@ -178,19 +179,42 @@
     <nav class="column left" aria-labelledby="workbench-title">
       <h1 id="workbench-title" class="column-title" data-t="areaWorkbench"></h1>
       <ul class="views">
-        <li><a class="view" href="#workbench/laser" data-area="laser"><span data-t="wbLaser"></span></a></li>
+        <li><a class="view" href="#workbench/devices" data-area="devices"><span data-t="wbDevices"></span></a></li>
         <li><a class="view" href="#workbench/data" data-area="data"><span data-t="dataTitle"></span></a></li>
+        <li><a class="view" href="#workbench/diagnostics" data-area="diagnostics"><span data-t="diagTitle"></span></a></li>
         <li><a class="view" href="#workbench/about" data-area="about"><span data-t="aboutTitle"></span></a></li>
       </ul>
     </nav>
     <div class="column right">
       <a class="back" href="#workbench"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="areaWorkbench"></span></a>
-      <div id="wb-laser" class="wb-area">
+      <div id="wb-devices" class="wb-area">
+      <section class="card" aria-labelledby="known-title">
+        <h2 id="known-title" data-t="wbDevices"></h2>
+        <p class="hint" data-t="knownIntro"></p>
+        <ul id="known-list" class="known"></ul>
+        <p id="known-empty" class="empty" data-t="knownEmpty"></p>
+        <p id="known-status" class="result" role="status">
+          <span id="known-status-text"></span>
+          <button id="known-undo" class="small" type="button" hidden data-t="undo"></button>
+        </p>
+      </section>
+      <section class="card" aria-labelledby="auto-title">
+        <h2 id="auto-title" data-t="autoTitle"></h2>
+        <div class="switch-row">
+          <button id="auto-connect" class="switch" type="button" role="switch" aria-checked="false" aria-describedby="auto-hint">
+            <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+            <span data-t="autoLabel"></span>
+          </button>
+        </div>
+        <p id="auto-hint" class="hint"></p>
+      </section>
       <section class="card">
         <h2 data-t="devicesTitle"></h2>
         <p data-t="worksWith"></p>
         <p><a id="devices-link" href="./docs/concept/03-devices/" data-t="devicesLink"></a></p>
       </section>
+      </div>
+      <div id="wb-diagnostics" class="wb-area">
       <section class="card" aria-labelledby="diag-title">
         <h2 id="diag-title" data-t="diagTitle"></h2>
         <p class="hint" data-t="diagIntro"></p>
@@ -229,6 +253,35 @@
       </section>
       </div>
       <div id="wb-data" class="wb-area">
+      <section class="card" aria-labelledby="profile-title">
+        <h2 id="profile-title" data-t="profileTitle"></h2>
+        <p class="hint" data-t="profileIntro"></p>
+        <label for="profile-name" data-t="profileName"></label>
+        <input id="profile-name" autocomplete="organization" enterkeyhint="done">
+        <p class="label-like" id="logo-label" data-t="profileLogo"></p>
+        <div class="logo-row">
+          <img id="logo-preview" alt="" hidden>
+          <button id="logo-choose" type="button" data-t="logoChoose" aria-describedby="logo-label logo-hint"></button>
+          <input id="logo-file" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+          <button id="logo-remove" type="button" data-t="logoRemove" hidden></button>
+        </div>
+        <p id="logo-hint" class="hint" data-t="logoHint"></p>
+        <p class="result" role="status"><span id="logo-status"></span></p>
+      </section>
+      <section class="card" aria-labelledby="backup-title">
+        <h2 id="backup-title" data-t="backupTitle"></h2>
+        <p id="data-summary"></p>
+        <div class="buttons">
+          <button id="backup-save" class="primary" type="button" data-t="backupSave"></button>
+          <button id="backup-load" type="button" data-t="backupLoad"></button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint" data-t="backupHint"></p>
+        <p id="backup-status" class="result" role="status">
+          <span id="backup-status-text"></span>
+          <button id="backup-undo" class="small" type="button" hidden data-t="undo"></button>
+        </p>
+      </section>
       <section class="card">
         <h2 data-t="dataTitle"></h2>
         <p data-t="privacy"></p>
