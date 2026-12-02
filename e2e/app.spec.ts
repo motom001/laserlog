@@ -113,6 +113,8 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   await expect(page.locator('#diag-log')).toContainText('1.8871 m');
 
   const href = await page.getByRole('link', { name: 'Mein Laser wird nicht unterstützt' }).getAttribute('href');
+  const mail = await page.getByRole('link', { name: 'Per E-Mail senden (ohne GitHub-Konto)' }).getAttribute('href');
+  expect(mail).toMatch(/^mailto:devices@laserlog\.de\?subject=laserlog%20report&body=laserlog%20diagnostics/);
   const url = new URL(href!);
   expect(url.searchParams.get('template')).toBe('2-device.yml');
   expect(url.searchParams.get('diagnostics')).toContain('Device family:    Bosch PLR / GLM / UD (bosch)');

@@ -7,7 +7,7 @@ export const REPOSITORY = 'https://github.com/motom001/laserlog';
  * Address for reports by e-mail. Empty means: no e-mail link in the app.
  * Use a project address here, never a private one.
  */
-export const REPORT_EMAIL = '';
+export const REPORT_EMAIL = 'devices@laserlog.de';
 
 /** Issue templates in .github/ISSUE_TEMPLATE. */
 export type IssueKind = 'device' | 'problem';
