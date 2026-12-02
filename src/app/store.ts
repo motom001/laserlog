@@ -55,8 +55,8 @@ export interface Saved {
   profile: Profile;
   /** Room sketches by survey id (src/sketch; openPlan3D's handoff format on export). */
   sketches: Record<string, Sketch>;
-  /** A survey shows its sketch rather than its list. */
-  sketchView: boolean;
+  /** How a survey shows: as a sketch (the default) or as a list. */
+  surveyView: 'sketch' | 'list';
   /** Deviation that still counts as measuring inaccuracy when checking a sketch. */
   tolerance: Tolerance;
   /** After the open measures, guidance also leads to the calculated ones as checks. */
@@ -77,7 +77,7 @@ export const EMPTY: Saved = {
   autoConnect: false,
   profile: { title: '', logo: '' },
   sketches: {},
-  sketchView: false,
+  surveyView: 'sketch',
   tolerance: { ...DEFAULT_TOLERANCE },
   checks: true,
 };
@@ -154,7 +154,7 @@ export function readSaved(raw: unknown): Saved {
     autoConnect: o.autoConnect === true,
     profile: sanitizeProfile(o.profile),
     sketches: sanitizeSketches(o.sketches),
-    sketchView: o.sketchView === true,
+    surveyView: o.surveyView === 'list' ? 'list' : 'sketch',
     tolerance: sanitizeTolerance(o.tolerance),
     checks: o.checks !== false,
   };

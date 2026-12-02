@@ -4,6 +4,20 @@ export default defineConfig({
   testDir: 'e2e',
   use: {
     baseURL: 'http://localhost:4173',
+    // Tests start as someone who has seen the tour (it starts by itself on a first visit) and shows surveys as a
+    // list (the sketch is the default); the tests of the tour and the sketch start from there on their own.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://localhost:4173',
+          localStorage: [
+            { name: 'laserlog.tour', value: 'seen' },
+            { name: 'laserlog.v1', value: '{"surveyView":"list"}' },
+          ],
+        },
+      ],
+    },
     ...(process.env.CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.CHROMIUM_PATH } } : {}),
   },
   projects: [

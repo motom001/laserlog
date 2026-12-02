@@ -15,6 +15,9 @@ The price for this: Bluetooth from a web page only works in **Chrome or Edge** (
 
 ## Getting started
 
+On your first visit a short **tour** shows where everything is. You can take it again at any time: **Tour** on the start page, or the [tour link](https://app.laserlog.de/#tour) itself.
+
+
 1. Switch on Bluetooth on the laser. Close the manufacturer's app, so the laser is free.
 2. Open [laserlog](https://app.laserlog.de/) in Chrome or Edge and press **Connect laser**.
 3. Choose your laser in the list of the browser. Do not pair it in the system settings beforehand; the browser connects it by itself.
@@ -24,7 +27,7 @@ The price for this: Bluetooth from a web page only works in **Chrome or Edge** (
 
 ## Sketch a room
 
-In a survey, **Show as: Sketch** turns the list into a floor plan.
+A survey opens as a **sketch**, a floor plan. **Show as: List** shows the same values as a list, for instance with a screen reader.
 
 1. **Draw roughly.** Once round the room with a finger or the mouse. laserlog finds the corners, makes nearly square corners square and closes the room. Walls drawn clearly slanted stay slanted. **Draw an example** shows how it works.
 2. **Doors and windows:** drag them from *Drag onto a wall* onto a wall. The wall lights up and the opening shows in place while you drag. A tap puts it on the chosen wall. Afterwards slide it along the wall; tap it to remove it (Undo brings it back).

@@ -15,6 +15,9 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 
 ## So startest du
 
+Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jederzeit wieder ansehen: **Rundgang** auf der Startseite oder direkt über den [Link zum Rundgang](https://app.laserlog.de/#tour).
+
+
 1. Bluetooth am Laser einschalten. Die Hersteller-App schließen, damit der Laser frei ist.
 2. [laserlog](https://app.laserlog.de/) in Chrome oder Edge öffnen und **Laser verbinden** drücken.
 3. Den Laser in der Liste des Browsers auswählen. Nicht vorher in den Systemeinstellungen koppeln; der Browser verbindet ihn selbst.
@@ -24,7 +27,7 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 
 ## Raum skizzieren
 
-Im Aufmaß macht **Zeigen als: Skizze** aus der Liste einen Grundriss.
+Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
 
 1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
 2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück).

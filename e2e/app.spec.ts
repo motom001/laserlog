@@ -624,3 +624,57 @@ test('says which version runs, with its commit linked on GitHub, also in the dia
   const issue = new URL((await page.locator('#report-problem').getAttribute('href'))!);
   expect(issue.searchParams.get('diagnostics')).toContain(`App:              laserlog 0.1.0, commit ${short} of `);
 });
+
+/** A first visit: the tour starts by itself, and a survey opens as a sketch. */
+test.describe('on a first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('takes a tour as in Ablago, opens surveys as a sketch, and offers the tour again', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const tour = page.getByRole('dialog', { name: 'Zurück zum Anfang' });
+    await expect(tour).toBeVisible();
+    await expect(tour).toContainText('Rundgang: laserlog im Überblick');
+    await expect(page.getByRole('button', { name: 'Später' })).toBeVisible();
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations).toEqual([]);
+
+    // Through every step to the sketch, which opens a survey on the way, then done.
+    // Each click waits for the next step to show, so a step is never passed by.
+    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Die Skizze' }).isVisible()); i++) {
+      const count = await page.locator('.tour__count').textContent();
+      await page.getByRole('button', { name: 'Weiter' }).click();
+      await expect(page.locator('.tour__count')).not.toHaveText(count ?? '');
+    }
+    await expect(page.getByRole('button', { name: 'Skizze', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Weiter' }).click();
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Seen: it does not come again by itself; a survey shows as a sketch.
+    await page.goto('/#measure/survey');
+    await expect(page.locator('#sketch')).toBeVisible();
+    await expect(page.locator('#list-section')).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // Again from the start page, without "Later"; Esc ends it.
+    await page.goto('/#measure');
+    await page.getByRole('link', { name: 'Rundgang', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Später' })).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('offers the tour again next time after "Later"', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Später' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
+    await page.getByRole('button', { name: 'Überspringen' }).click();
+    await page.reload();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+});

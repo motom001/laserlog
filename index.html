@@ -113,7 +113,7 @@
         <h2 id="recent-title" class="h3" data-t="recent"></h2>
         <ul id="recent-list" class="recent-list"></ul>
       </section>
-      <p class="hint start-help"><span data-t="startHelpLine"></span> <a id="start-guide" href="./help/" data-t="startGuide"></a> · <a href="#workbench/diagnostics" data-t="probeTitle"></a></p>
+      <p class="hint start-help"><span data-t="startHelpLine"></span> <a id="start-guide" href="./help/" data-t="startGuide"></a> · <a href="#workbench/diagnostics" data-t="probeTitle"></a> · <a href="#tour" data-t="tourStart"></a></p>
     </section>
     <section class="column middle" aria-labelledby="project-title">
       <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
@@ -157,8 +157,8 @@
       <!-- A survey as a list of measurements or as a room sketch (src/app/sketchview.ts). -->
       <div id="view-switch" class="view-switch" role="group" aria-labelledby="view-label">
         <span id="view-label" class="view-switch__label" data-t="viewLabel"></span>
-        <button id="view-list" type="button" aria-pressed="true" data-t="viewList"></button>
-        <button id="view-sketch" type="button" aria-pressed="false" data-t="viewSketch"></button>
+        <button id="view-sketch" type="button" aria-pressed="true" data-t="viewSketch"></button>
+        <button id="view-list" type="button" aria-pressed="false" data-t="viewList"></button>
       </div>
       <section class="card" aria-labelledby="live-label">
         <h2 id="live-label" data-t="laser"></h2>
@@ -497,6 +497,7 @@
         <!-- Which build runs, for finding faults: date and commit (src/app/build.ts). -->
         <p id="app-version"><span id="app-version-text"></span><span id="app-commit-wrap" hidden> · <a id="app-commit" href="https://github.com/motom001/laserlog"></a></span></p>
         <p><a id="about" href="./help/" data-t="about"></a></p>
+        <p><a href="#tour" data-t="tourStartLong"></a></p>
         <p><a href="https://github.com/motom001/laserlog" data-t="source"></a> · Apache-2.0</p>
         <p class="support">
           <a href="https://github.com/sponsors/motom001"><span class="support__heart" aria-hidden="true">♥</span> <span data-t="support"></span></a>
