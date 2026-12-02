@@ -16,6 +16,7 @@ import { version } from '../../package.json';
 import { describeBrowser, isAppleMobile, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
+import { swipeable } from './swipe';
 import {
   BackupError,
   LOGO_MAX,
@@ -117,6 +118,7 @@ function applyTexts() {
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('help-more').href = `${docs}guide/`;
   $<HTMLAnchorElement>('way-help').href = `${docs}guide/`;
   $<HTMLAnchorElement>('start-guide').href = `${docs}guide/`;
   $<HTMLAnchorElement>('way-devices').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
@@ -746,6 +748,25 @@ $('copy-all').addEventListener('click', () => void copyText(toTsv(shown(), state
 $('csv').addEventListener('click', downloadCsv);
 $('clear').addEventListener('click', () => removeItems(state.items.map((m) => m.id), 'clear'));
 
+// On a phone the header bar is one line, as in Ablago: logo, Measure | Workbench and one "Menu"
+// holding help, Import and export and Display. The rows move between the menus, so every
+// button keeps its handlers and there is only one of each.
+const phoneHeader = matchMedia('(max-width: 767px)');
+function placeMenus() {
+  const one = phoneHeader.matches;
+  const move = (from: HTMLElement, to: HTMLElement) => to.append(...from.childNodes);
+  if (one && !$('more-export').hasChildNodes()) {
+    move($('export-panel'), $('more-export'));
+    move($('display-panel'), $('more-display'));
+  } else if (!one && $('more-export').hasChildNodes()) {
+    move($('more-export'), $('export-panel'));
+    move($('more-display'), $('display-panel'));
+  }
+  for (const id of ['menu-export', 'menu-display', 'menu-more']) ($(id) as HTMLDetailsElement).open = false;
+}
+placeMenus();
+phoneHeader.addEventListener('change', placeMenus);
+
 // Close an open menu with Escape, a tap elsewhere or a tap on the scrim behind it on a phone.
 document.addEventListener('click', (e) => {
   const target = e.target as HTMLElement;
@@ -831,34 +852,50 @@ function renderColumns() {
   const quickCount = itemsOf(QUICK).length;
   $('start-list').replaceChildren(
     entry('#measure', t('start'), '', page === 'start', 'view'),
-    entry('#measure/quick', t('quick'), count(quickCount, 'measurementsOne', 'measurementsMany'), page === 'survey' && quick, 'view', quickCount || undefined),
+    // Without open measurements no number and no words, as Ablago shows no 0 behind a view.
+    entry('#measure/quick', t('quick'), quickCount ? count(quickCount, 'measurementsOne', 'measurementsMany') : '', page === 'survey' && quick, 'view', quickCount || undefined),
   );
-  $('project-list').replaceChildren(
-    ...state.projects.map((x) =>
-      entry(
-        `#measure/p/${x.id}`,
-        x.name,
-        count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'),
-        page === 'survey' && !quick && x.id === p.id,
-        'view',
-        surveysOf(x.id).length,
-      ),
-    ),
-  );
+  const projects = state.projects.map((x) => {
+    const li = entry(
+      `#measure/p/${x.id}`,
+      x.name,
+      count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'),
+      page === 'survey' && !quick && x.id === p.id,
+      'view',
+      surveysOf(x.id).length,
+    );
+    swipeable(li, li.firstElementChild as HTMLElement, {
+      left: { label: t('remove'), kind: 'remove', act: () => deleteProject(x.id) },
+      right: { label: t('addSurvey'), kind: 'create', act: () => addSurvey(x.id) },
+      used: swipeUsed,
+    });
+    return li;
+  });
+  if (removed?.kind === 'project') projects.splice(Math.min(removed.index, projects.length), 0, removedRow(removed));
+  $('project-list').replaceChildren(...projects);
   $('project-title').textContent = p.name;
-  $('survey-list').replaceChildren(
-    ...surveysOf(p.id).map((x) => {
-      const items = itemsOf(x.id);
-      const rooms = roomsOf(items).length;
-      const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'roomsOne', 'roomsMany') : '']
-        .filter(Boolean)
-        .join(' · ');
-      return entry(`#measure/s/${x.id}`, x.name, sub, !quick && x.id === sv.id, 'entry');
-    }),
-  );
+  const surveys = surveysOf(p.id).map((x) => {
+    const items = itemsOf(x.id);
+    const rooms = roomsOf(items).length;
+    const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'roomsOne', 'roomsMany') : '']
+      .filter(Boolean)
+      .join(' · ');
+    const li = entry(`#measure/s/${x.id}`, x.name, sub, !quick && x.id === sv.id, 'entry');
+    swipeable(li, li.firstElementChild as HTMLElement, {
+      left: { label: t('remove'), kind: 'remove', act: () => deleteSurvey(x.id) },
+      used: swipeUsed,
+    });
+    return li;
+  });
+  if (removed?.kind === 'survey' && removed.projectId === p.id) surveys.splice(Math.min(removed.index, surveys.length), 0, removedRow(removed));
+  $('survey-list').replaceChildren(...surveys);
+  const touch = matchMedia('(pointer: coarse)').matches && !swipeKnown();
+  $('swipe-hint').hidden = !touch;
+  $('swipe-hint-survey').hidden = !touch;
   $('survey-title').textContent = quick ? t('quick') : sv.name;
   $('quick-hint').hidden = !quick;
   $('rename-survey').hidden = quick || !$('survey-name-form').hidden;
+  $('delete-survey').hidden = quick;
   $('back-surveys-text').textContent = quick ? t('projects') : p.name;
   $<HTMLAnchorElement>('back-surveys').href = quick ? '#measure/projects' : `#measure/p/${p.id}`;
   renderStart();
@@ -1066,21 +1103,143 @@ $('add-project').addEventListener('click', () => {
   const sv: Survey = { id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at };
   state.projects.push(p);
   state.surveys.push(sv);
+  removed = null;
   save();
   location.hash = `#measure/p/${p.id}`;
 });
-$('add-survey').addEventListener('click', () => {
-  const p = project();
+function addSurvey(projectId: string) {
   const sv: Survey = {
     id: newId(),
-    projectId: p.id,
-    name: nextName(t('surveyDefault'), surveysOf(p.id).map((x) => x.name)),
+    projectId,
+    name: nextName(t('surveyDefault'), surveysOf(projectId).map((x) => x.name)),
     at: new Date().toISOString(),
   };
   state.surveys.push(sv);
+  removed = null;
   save();
   location.hash = `#measure/s/${sv.id}`;
+}
+$('add-survey').addEventListener('click', () => addSurvey(project().id));
+
+// ---------------------------------------------------------------------------
+// Delete projects and surveys: with Undo in the list, where the entry stood (Ablago principle 5, no "Are you sure?").
+
+interface Removed {
+  kind: 'project' | 'survey';
+  /** The project of a removed survey, to show the row only in its list. */
+  projectId: string;
+  index: number;
+  text: string;
+  undo(): void;
+}
+let removed: Removed | null = null;
+
+/** The row that stands where the deleted entry was: what happened, and Undo. */
+function removedRow(r: Removed): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = 'removed';
+  const p = document.createElement('p');
+  p.className = 'result';
+  p.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.textContent = r.text;
+  const undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'small';
+  undo.textContent = t('undo');
+  undo.addEventListener('click', () => {
+    removed = null;
+    r.undo();
+  });
+  p.append(text, undo);
+  li.append(p);
+  return li;
+}
+
+/** Take back to a saved state: projects, surveys, measurements and the open survey. */
+function snapshot() {
+  const before = structuredClone({ projects: state.projects, surveys: state.surveys, items: state.items, surveyId: state.surveyId });
+  return () => {
+    Object.assign(state, before);
+    settle();
+  };
+}
+
+/** After a change of the structure: make it whole again, save and show it. */
+function settle() {
+  Object.assign(state, ensureStructure(state, { project: format(t('projectDefault'), { n: 1 }), survey: format(t('surveyDefault'), { n: 1 }) }));
+  if (state.surveyId !== QUICK && !state.surveys.some((x) => x.id === state.surveyId)) state.surveyId = state.surveys[0].id;
+  selected.clear();
+  lastMeters = null;
+  save();
+  renderLive();
+  renderList();
+  renderColumns();
+}
+
+function deleteProject(id: string) {
+  const p = state.projects.find((x) => x.id === id);
+  if (!p) return;
+  const undo = snapshot();
+  const index = state.projects.indexOf(p);
+  const gone = new Set(surveysOf(id).map((x) => x.id));
+  state.projects = state.projects.filter((x) => x.id !== id);
+  state.surveys = state.surveys.filter((x) => !gone.has(x.id));
+  state.items = state.items.filter((m) => !gone.has(m.surveyId));
+  removed = { kind: 'project', projectId: id, index, text: t('deletedProject', { name: p.name }), undo };
+  settle();
+}
+
+function deleteSurvey(id: string) {
+  const sv = state.surveys.find((x) => x.id === id);
+  if (!sv) return;
+  const undo = snapshot();
+  const index = surveysOf(sv.projectId).indexOf(sv);
+  state.surveys = state.surveys.filter((x) => x.id !== id);
+  state.items = state.items.filter((m) => m.surveyId !== id);
+  // The project stays open: the next survey of it, if there is one.
+  if (state.surveyId === id) state.surveyId = surveysOf(sv.projectId)[0]?.id ?? '';
+  removed = { kind: 'survey', projectId: sv.projectId, index, text: t('deletedSurvey', { name: sv.name }), undo };
+  settle();
+}
+
+// The buttons in the heads: the same as a swipe, for keyboard, screen reader and mouse. Then the list with Undo shows.
+/** Go to the list and put the keyboard on Undo there (after the new address is shown). */
+let focusAfterRoute: string | null = null;
+function showRemoved(hash: string, list: string) {
+  const target = `${list} .removed button`;
+  if (location.hash === hash) document.querySelector<HTMLElement>(target)?.focus();
+  else {
+    focusAfterRoute = target;
+    location.hash = hash;
+  }
+}
+$('delete-project').addEventListener('click', () => {
+  deleteProject(project().id);
+  showRemoved('#measure/projects', '#project-list');
 });
+$('delete-survey').addEventListener('click', () => {
+  const projectId = survey().projectId;
+  deleteSurvey(survey().id);
+  showRemoved(`#measure/p/${projectId}`, '#survey-list');
+});
+
+/** The hint below the lists stays until the first swipe. */
+const SWIPE_KEY = 'laserlog.swiped';
+function swipeKnown(): boolean {
+  try {
+    return localStorage.getItem(SWIPE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function swipeUsed() {
+  try {
+    localStorage.setItem(SWIPE_KEY, '1');
+  } catch {
+    // only for this visit
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Workbench: your devices, your data
@@ -1370,6 +1529,10 @@ function route() {
 }
 window.addEventListener('hashchange', () => {
   route();
+  if (focusAfterRoute) {
+    document.querySelector<HTMLElement>(focusAfterRoute)?.focus();
+    focusAfterRoute = null;
+  }
   // A step on a phone starts at the top of its column, and focus follows to the new heading.
   if (!measureColumns.wide()) window.scrollTo(0, 0);
 });

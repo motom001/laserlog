@@ -24,10 +24,26 @@
     </nav>
     <div class="appbar__menus">
       <a id="help" class="appbar__help" href="./help/guide/" data-t="help"></a>
+      <!--
+        On a phone one line as in Ablago (rahmen.css, "Kompakter Kopf"): help, Import and export and
+        Display move into this one menu, a sheet from the bottom (src/app/main.ts, placeMenus()).
+      -->
+      <details class="menu" id="menu-more">
+        <summary data-t="menuMore"></summary>
+        <div class="menu__scrim" aria-hidden="true"></div>
+        <div class="menu__panel" id="menu-more-panel">
+          <a id="help-more" class="menu__item" href="./help/guide/"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="help"></span></a>
+          <div class="menu__separator"></div>
+          <p class="menu__group" data-t="menuExport"></p>
+          <div id="more-export"></div>
+          <div class="menu__separator"></div>
+          <div id="more-display"></div>
+        </div>
+      </details>
       <details class="menu" id="menu-export">
         <summary data-t="menuExport"></summary>
         <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel">
+        <div class="menu__panel" id="export-panel">
           <button id="copy-all" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="copy"></span></button>
           <button id="csv" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="csv"></span></button>
           <button id="menu-backup" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="menuBackup"></span></button>
@@ -37,7 +53,7 @@
       <details class="menu" id="menu-display">
         <summary data-t="menuDisplay"></summary>
         <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel">
+        <div class="menu__panel" id="display-panel">
           <p class="menu__group" id="language-label" data-t="language"></p>
           <div role="group" aria-labelledby="language-label" id="language-options"></div>
           <div class="menu__separator"></div>
@@ -94,6 +110,8 @@
       <ul id="start-list" class="views" aria-label="laserlog"></ul>
       <h2 id="projects-title" class="column-title" data-t="projects"></h2>
       <ul id="project-list" class="views"></ul>
+      <!-- On touch screens: swipe a project to the left to delete it, to the right for a new survey (src/app/swipe.ts). -->
+      <p id="swipe-hint" class="hint swipe-hint" data-t="swipeHint" hidden></p>
       <div class="buttons">
         <button id="add-project" class="create" type="button" data-t="addProject"></button>
       </div>
@@ -143,7 +161,10 @@
       <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
       <div class="column-head">
         <h2 id="project-title"></h2>
-        <button id="rename-project" class="small" type="button" data-t="rename" aria-describedby="project-title"></button>
+        <span class="head-buttons">
+          <button id="rename-project" class="small" type="button" data-t="rename" aria-describedby="project-title"></button>
+          <button id="delete-project" class="small" type="button" data-t="remove" aria-describedby="project-title"></button>
+        </span>
       </div>
       <form id="project-name-form" class="rename" hidden>
         <label for="project-name" data-t="projectName"></label>
@@ -153,6 +174,7 @@
         </div>
       </form>
       <ul id="survey-list" class="entries" aria-labelledby="project-title"></ul>
+      <p id="swipe-hint-survey" class="hint swipe-hint" data-t="swipeHintSurvey" hidden></p>
       <div class="buttons">
         <button id="add-survey" class="create" type="button" data-t="addSurvey"></button>
       </div>
@@ -161,7 +183,10 @@
       <a id="back-surveys" class="back" href="#measure"><span class="back-arrow" aria-hidden="true">‹</span> <span id="back-surveys-text"></span></a>
       <div class="column-head">
         <h2 id="survey-title"></h2>
-        <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
+        <span class="head-buttons">
+          <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
+          <button id="delete-survey" class="small" type="button" data-t="remove" aria-describedby="survey-title"></button>
+        </span>
       </div>
       <p id="quick-hint" class="hint" data-t="quickHint" hidden></p>
       <form id="survey-name-form" class="rename" hidden>

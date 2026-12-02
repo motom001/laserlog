@@ -236,19 +236,34 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
   display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.15rem;
   color: var(--text); text-decoration: none;
 }
-/* Areas: the same tab with a border whether chosen or not, so they read as ways; the current one on the soft accent. */
-.appbar__areas { display: flex; gap: 4px; }
-.appbar__areas a {
-  display: flex; align-items: center; padding: 5px 11px;
-  border: 1px solid var(--line-strong); border-radius: var(--radius);
-  color: var(--text); font-weight: 600; text-decoration: none;
+/*
+ * Areas: Measure | Workbench as one switch (Ablago's building block "Umschalter", a segmented
+ * button: equal widths in one frame, the chosen one filled with a line in the accent, never by
+ * colour alone). They stay links, because they lead somewhere. Thomas' wish (decision L16).
+ */
+.appbar__areas {
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 2px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
 }
-.appbar__areas a:hover { background: var(--sink); }
-.appbar__areas a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
+.appbar__areas a {
+  display: flex; align-items: center; justify-content: center; padding: 4px 14px; border-radius: 999px;
+  color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.appbar__areas a:hover { background: var(--sink); color: var(--text); }
+.appbar__areas a[aria-current="page"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
 @media (pointer: coarse) {
-  .appbar__areas a { min-height: 44px; }
+  .appbar__areas a { min-height: 40px; padding: 0 14px; }
 }
 .appbar__menus { display: flex; gap: 8px; margin-inline-start: auto; }
+/* One menu for everything else on a phone (main.ts, placeMenus()); on wider screens the three as before. */
+#menu-more { display: none; }
+#menu-more .menu__item { text-decoration: none; color: inherit; }
+@media (max-width: 767px) {
+  .appbar { flex-wrap: nowrap; gap: 8px; }
+  #help, #menu-export, #menu-display { display: none; }
+  #menu-more { display: block; }
+  .appbar__brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (max-width: 30rem) {
   .appbar { gap: 8px 12px; }
   /* Only the logo on a phone; the name stays for screen readers. */
@@ -659,3 +674,26 @@ button.tile { justify-content: flex-start; }
 .assign { margin-bottom: 0.75rem; }
 .assign select { flex: 1 1 auto; min-width: 0; }
 .assign .inline__row { flex-wrap: wrap; }
+
+/*
+ * Swipe an entry (src/app/swipe.ts): it follows the finger; behind it the action in words,
+ * Delete on the right in the soft red, "+ Survey" on the left in the soft green of Create.
+ * Past the threshold the colour fills. Only while swiping; every action has a button too.
+ */
+.swipe { position: relative; overflow: hidden; border-radius: var(--radius); }
+.swipe > a { position: relative; z-index: 1; transition: transform 0.18s ease-out; }
+.swipe[data-swipe] > a { transition: none; }
+.swipe-act {
+  position: absolute; inset: 0; display: none; align-items: center; padding: 0 16px;
+  font-weight: 600; border-radius: var(--radius);
+}
+.swipe-act--left { justify-content: flex-end; }
+.swipe-act--right { justify-content: flex-start; }
+.swipe[data-swipe="left"] .swipe-act--left, .swipe[data-swipe="right"] .swipe-act--right { display: flex; }
+.swipe-act--remove { background: var(--problem-bg); color: var(--problem); }
+.swipe-act--create { background: var(--ok-bg); color: var(--ok); }
+.swipe-armed .swipe-act--remove { background: var(--problem); color: var(--surface); }
+.swipe-armed .swipe-act--create { background: var(--ok); color: var(--surface); }
+.swipe-hint { margin: 2px 10px 0; }
+.removed .result { margin: 0; }
+.head-buttons { display: inline-flex; flex-wrap: wrap; gap: 6px; }

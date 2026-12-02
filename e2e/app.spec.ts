@@ -57,11 +57,16 @@ test('has no accessibility violations', async ({ page }) => {
   expect(result.violations).toEqual([]);
 });
 
-test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page }) => {
+/** Display: its own menu, on a phone inside the one "Menü" (as in Ablago, the header bar stays one line). */
+async function openDisplay(page: import('@playwright/test').Page, isMobile: boolean) {
+  await page.getByText(isMobile ? 'Menü' : 'Darstellung', { exact: true }).click();
+}
+
+test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page, isMobile }) => {
   await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('1,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
-  await page.getByText('Darstellung', { exact: true }).click();
+  await openDisplay(page, isMobile);
   await page.getByRole('button', { name: 'Hoher Kontrast' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
   await expect(page.getByRole('button', { name: 'Hoher Kontrast' })).toHaveAttribute('aria-pressed', 'true');
@@ -77,11 +82,11 @@ test('has Measure and Workbench in the header bar, with display options and dele
 });
 
 for (const theme of ['Dunkel', 'Hoher Kontrast']) {
-  test(`has no accessibility violations in "${theme}" with the Display menu open`, async ({ page }) => {
+  test(`has no accessibility violations in "${theme}" with the Display menu open`, async ({ page, isMobile }) => {
     await page.goto('/#measure/survey');
     await page.getByLabel('Länge', { exact: true }).fill('2,5');
     await page.getByRole('button', { name: 'Hinzufügen' }).click();
-    await page.getByText('Darstellung', { exact: true }).click();
+    await openDisplay(page, isMobile);
     await page.getByRole('button', { name: theme }).click();
     await expect(page.getByRole('button', { name: theme })).toHaveAttribute('aria-pressed', 'true');
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -119,7 +124,9 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   expect(url.searchParams.get('template')).toBe('2-device.yml');
   expect(url.searchParams.get('diagnostics')).toContain('Device family:    Bosch PLR / GLM / UD (bosch)');
 
-  await expect(page.getByRole('link', { name: 'Hilfe' })).toHaveAttribute('href', './help/de/guide/');
+  // The help link: in the header bar, on a phone inside the one menu.
+  await expect(page.locator('#help')).toHaveAttribute('href', './help/de/guide/');
+  await expect(page.locator('#help-more')).toHaveAttribute('href', './help/de/guide/');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -195,6 +202,49 @@ test('opens on a start page as in Ablago and measures quickly without a project'
   expect(result.violations).toEqual([]);
   await page.getByRole('link', { name: /^Aufmaß 1/ }).click();
   await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+});
+
+test('keeps the header bar in one line on a phone, with one menu for help, export and display', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'On wider screens the menus stand side by side.');
+  await page.goto('/');
+  const bar = await page.locator('.appbar').boundingBox();
+  expect(bar!.height).toBeLessThan(80);
+  await page.getByText('Menü', { exact: true }).click();
+  await expect(page.locator('#help-more')).toBeVisible();
+  await expect(page.locator('#help')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'CSV herunterladen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoher Kontrast' })).toBeVisible();
+});
+
+test('deletes projects and surveys with undo, by button and by swiping', async ({ page }) => {
+  await page.goto('/#measure/projects');
+  await page.getByRole('button', { name: '+ Projekt' }).click();
+  await expect(page.getByRole('heading', { name: 'Projekt 2', level: 2 })).toBeVisible();
+
+  // The button in the head: the list shows what happened and Undo, with the keyboard on it.
+  await page.locator('#delete-project').click();
+  await expect(page.getByText('Projekt „Projekt 2“ gelöscht.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByRole('link', { name: /^Projekt 2/ })).toBeVisible();
+
+  // Swipe with a finger: to the left deletes, to the right adds a survey.
+  await page.goto('/#measure/projects');
+  const swipe = async (name: RegExp, dx: number) => {
+    const link = page.getByRole('link', { name });
+    const box = (await link.boundingBox())!;
+    const at = { pointerType: 'touch', isPrimary: true, pointerId: 7, clientY: box.y + box.height / 2 };
+    await link.dispatchEvent('pointerdown', { ...at, clientX: box.x + box.width / 2 });
+    await link.dispatchEvent('pointermove', { ...at, clientX: box.x + box.width / 2 + dx / 2 });
+    await link.dispatchEvent('pointermove', { ...at, clientX: box.x + box.width / 2 + dx });
+    await link.dispatchEvent('pointerup', { ...at, clientX: box.x + box.width / 2 + dx });
+  };
+  await swipe(/^Projekt 2/, -180);
+  await expect(page.getByText('Projekt „Projekt 2“ gelöscht.')).toBeVisible();
+  await swipe(/^Projekt 1/, 180);
+  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
 });
 
 test('keeps projects and surveys in three columns, as in Ablago', async ({ page, isMobile }) => {

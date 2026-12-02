@@ -10,6 +10,8 @@ laserlog follows the same layout as Ablago and DomusVox: a header on every page 
 
 - **Measure** is everyday work: projects, surveys and the survey itself.
 - **Workbench** holds the set-up: devices, units, language and display, backup and restore, sample project.
+- **Measure** · **Workbench** is one switch (Ablago's segmented button): one frame, the chosen side filled and outlined.
+- **On a phone** the header is one line, as in Ablago: logo, the switch and one **Menu** on the right. It opens as a sheet from the bottom with help, import and export and display.
 - The header also shows **problems**: when dimensions do not fit together, a red line explains what is wrong ("Wall top: 4.36 + 3.45 ≠ 7.83 measured"). Tapping it jumps to the value.
 - A **new version** announces itself in a bar below the header with the button "Reload page", so nobody needs a forced reload (as in Ablago and DomusVox). The page looks when it opens, every five minutes and when it comes back into view. Measurements stay.
 
@@ -50,6 +52,10 @@ Above the projects, the left column has two entries, as Ablago has "Start" and "
 
 - **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column: the date, four tiles with one number each (laser, Quick measure, projects, measured today; the whole tile is a link) and the surveys measured last. The first time, while nothing is measured, ways in stand instead: connect the laser, create a first project, help, which lasers work. A reading that arrives on the start page goes to Quick measure, which opens.
 - **Quick measure** is for measuring without a project, like Ablago's inbox for new post. The values collect there; choose some (or none for all), pick a survey and press "Assign", with undo right there. In the CSV export they stand under "Quick measure".
+
+## Delete projects and surveys
+
+"Delete" stands next to "Rename" in the head of a project and of a survey. On a touch screen an entry can also be swiped: a project to the left deletes it, to the right adds a survey to it; a survey to the left deletes it. The action shows behind the entry while it moves and only happens past a third of its width. A short tip below the list explains this until the first swipe. Ablago has no swipe gestures; they are new in laserlog, and every one of them has its button. What is deleted comes back with Undo in the list, where the entry stood, never with an "Are you sure?".
 
 ## Sketch a room
 
