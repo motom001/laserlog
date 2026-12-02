@@ -15,7 +15,7 @@ Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge*
 
 ## So startest du
 
-Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jederzeit wieder ansehen: **Rundgang** auf der Startseite oder direkt über den [Link zum Rundgang](https://app.laserlog.de/#tour).
+**Neu hier? Kurzer Rundgang** ist die erste Kachel auf der Startseite: Er zeigt, wo was ist und was beim Verbinden des Lasers passiert. Du kannst ihn jederzeit wieder ansehen: **Rundgang** auf der Startseite oder direkt über den [Link zum Rundgang](https://app.laserlog.de/#tour). Der erste Raum und die erste Form erklären sich einmal mit einem eigenen kurzen Rundgang.
 
 
 1. Bluetooth am Laser einschalten. Die Hersteller-App schließen, damit der Laser frei ist.
@@ -27,7 +27,7 @@ Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jede
 
 ## Raum skizzieren
 
-Ein Raum öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
+Ein Raum öffnet als **Skizze**, als Grundriss. Hast du eine ungefähre Größe angegeben, bekommt die gezeichnete Form diese Größe; mit einer Zahl ist das die längste Seite. **Vollbild** zeigt nur die Zeichnung, die Teile und eine Zeile für den nächsten Wert; ✕ beendet es. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
 
 1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
 2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück). Ein **Schacht** (Schacht oder Vorsprung in der Wand) geht genauso: Er teilt die Wand und bringt Breite und Tiefe als Maße mit.

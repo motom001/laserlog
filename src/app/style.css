@@ -913,3 +913,59 @@ dialog.name-dialog::backdrop { background: var(--scrim); }
 }
 .name-dialog__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .name-dialog__buttons .spacer { flex: 1 1 auto; }
+
+/*
+ * Full screen, calm (second hands-on test, #48): only the pieces at the top, a small ✕ and
+ * one slim line below: what comes next, the value, Take (with a laser: press the measure key).
+ */
+.sketch.full .sk-full { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.sketch.full .sk-full__icon, .sketch.full .sk-zoom, .sketch.full .sk-hint, .sketch.full .sk-ask,
+.sketch.full .sk-facts, .sketch.full .sk-problem, .sketch.full .sk-share, .sketch.full #sk-cant,
+.sketch.full .sk-panel > .sk-row:not(.sk-row--what, #sk-oprow, #sk-form) { display: none; }
+.sketch.full .sk-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-height: none; padding: 8px 12px; overflow: visible; }
+.sketch.full .sk-panel > .sk-row--what { flex: 1 1 8rem; min-width: 0; margin: 0; }
+.sketch.full .sk-what { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.sketch.full .sk-what > :not(:first-child) { display: none; }
+.sketch.full #sk-form { flex: 1 1 14rem; margin: 0; flex-wrap: nowrap; }
+.sketch.full #sk-oprow, .sketch.full .sk-helps, .sketch.full .sk-mode { flex: 1 1 100%; }
+/* Toasts stand above the slim line, never under the pieces or the line. */
+.sketch.full .sk-toast { top: auto; bottom: 12px; }
+.sketch.full .sk-tools { right: 64px; }
+.sketch.full #sk-oprow { flex-wrap: wrap; gap: 6px; }
+.sketch.full #sk-oprow button { min-height: 40px; padding: 4px 10px; font-size: 0.8929rem; }
+.sketch.full .sk-tools__label, .sketch.full .sk-piece__grip { display: none; }
+.sketch.full .sk-tools { padding: 4px; }
+.sketch.full .sk-pieces { flex-wrap: wrap; gap: 4px; }
+.sketch.full .sk-piece { min-height: 40px; padding: 4px 8px; }
+
+/*
+ * The tour, unmistakable (second hands-on test, #47): the card in inverted colours with an
+ * accent ring, "🧭 Tour" at the top, round buttons; the page behind it always dimmed.
+ * A deliberate step away from Ablago's look (L22).
+ */
+.tour__card { background: var(--text); color: var(--bg); border: 0; border-radius: 12px; box-shadow: 0 12px 48px rgb(0 0 0 / 50%), 0 0 0 3px var(--accent); }
+.tour__head { color: inherit; opacity: 0.8; }
+.tour__name { font-weight: 600; }
+.tour__where, .tour__after { color: inherit; opacity: 0.85; }
+.tour__end { border-top-color: color-mix(in srgb, currentColor 30%, transparent); }
+.tour__card button { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 55%, transparent); border-radius: 999px; padding-inline: 16px; }
+.tour__card button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); border-color: currentColor; }
+.tour__card button.primary { background: var(--bg); color: var(--text); border-color: var(--bg); }
+.tour__card button.primary:hover:not(:disabled) { background: var(--bg); filter: var(--button-hover); }
+.tour__card :focus-visible { outline-color: var(--bg); }
+.tour__extra { color: var(--text); }
+.tour__extra:not([hidden]) { margin: 0 0 8px; }
+/* A picture of what the browser will show (tours and the page before connecting). */
+.tour-picture { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; font-size: 0.9286rem; color: var(--text); background: var(--sink); border: 1px solid var(--line-strong); border-radius: 8px; }
+.tour-picture__row, .tour-picture__child { padding: 4px 8px; border-radius: 6px; }
+.tour-picture__row--on { background: var(--accent-soft); }
+.tour-picture__note { color: var(--muted); }
+.tour-picture__link { color: var(--accent); }
+.tour-picture__buttons { display: flex; justify-content: flex-end; gap: 14px; color: var(--accent); }
+.tour-picture__head, .tour-picture__child { display: flex; justify-content: space-between; gap: 8px; }
+.tour-picture__child { margin-left: 16px; border-left: 2px solid var(--line); border-radius: 0; }
+.tour-picture__add { color: var(--ok); font-weight: 600; }
+.connect-explain p { margin: 0; }
+/* A long step scrolls in its middle: the head and the buttons always stay in sight. */
+.tour__card { overflow: hidden; }
+.tour__body { min-height: 0; overflow-y: auto; }

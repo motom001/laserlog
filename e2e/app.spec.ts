@@ -567,9 +567,16 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   expect(Math.round(box.width)).toBe(size.width);
   expect(Math.round(box.height)).toBe(size.height);
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+  // Only the pieces, a small ✕ and one slim line (second hands-on test, #48); setting in a piece keeps it.
+  await expect(page.getByRole('button', { name: 'Vollbild beenden' })).toHaveText(/✕/);
+  await expect(page.getByRole('button', { name: 'Beispiel zeichnen' })).toBeHidden();
+  await expect(page.locator('#sk-facts')).toBeHidden();
+  await page.getByRole('button', { name: 'Fenster, auf eine Wand ziehen' }).click();
+  await expect(page.locator('#sketch')).toHaveClass(/full/);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toBeVisible();
   await expect(page.locator('#sketch')).not.toHaveClass(/full/);
+  await page.locator('#sk-undo').click();
   await expect(page.locator('#sk-what')).toContainText('Noch 7 von 7 Maßen offen.');
 
   // The laser: a reading goes to the chosen wall, then laserlog takes the next one.
@@ -767,70 +774,92 @@ test('puts rooms together into a flat, door to door, each room its own survey', 
   await expect(page.locator('#survey-title')).toHaveText('Raum 2');
 });
 
-/** A first visit: the tour starts by itself, and a survey opens as a sketch. */
+/** A first visit: the tours (second hands-on test, #47) and the pages before connecting. */
 test.describe('on a first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('takes a tour as in Ablago, opens surveys as a sketch, and offers the tour again', async ({ page }) => {
+  test('takes the start tour from its tile, then the room and the floor plan tour', async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const tour = page.getByRole('dialog', { name: 'Zurück zum Anfang' });
-    await expect(tour).toBeVisible();
-    await expect(tour).toContainText('Rundgang: laserlog im Überblick');
-    await expect(page.getByRole('button', { name: 'Später' })).toBeVisible();
+    // Nothing opens by itself; the tour is the first tile, highlighted until it was taken.
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const tile = page.getByRole('link', { name: /Neu hier\? Kurzer Rundgang/ });
+    await expect(tile).toHaveClass(/tile--main/);
+    await tile.click();
+    const first = page.getByRole('dialog', { name: isMobile ? 'Die Navigation' : 'Dein Laser' });
+    await expect(first).toBeVisible();
+    await expect(first).toContainText('🧭 Rundgang');
+    await expect(page.getByRole('button', { name: 'Später' })).toBeHidden();
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations).toEqual([]);
-
-    // Through every step to the sketch, which opens a survey on the way, then done.
-    // Each click waits for the next step to show, so a step is never passed by.
-    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Jeder Raum als Skizze' }).isVisible()); i++) {
+    for (let i = 0; i < 8 && !(await page.getByRole('button', { name: 'Fertig' }).isVisible()); i++) {
       const count = await page.locator('.tour__count').textContent();
       await page.getByRole('button', { name: 'Weiter' }).click();
       await expect(page.locator('.tour__count')).not.toHaveText(count ?? '');
     }
-    await expect(page.getByRole('button', { name: 'Skizze', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Weiter' }).click();
+    // The list is still empty: the last step shows how it will look.
+    await expect(page.getByRole('dialog', { name: 'Alles an einem Ort' })).toContainText('So sieht das dann aus');
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(tile).not.toHaveClass(/tile--main/);
+
+    // The first room: its tour comes by itself, once.
+    await page.getByRole('button', { name: 'Erstes Projekt anlegen' }).click();
+    await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    await page.getByRole('button', { name: 'Raum anlegen' }).click();
+    const roomTour = page.getByRole('dialog', { name: 'Hier entsteht dein Raum' });
+    await expect(roomTour).toBeVisible();
+    await expect(roomTour).toContainText('Rundgang · Dein Raum');
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('dialog', { name: 'Zum Schluss: erst mal ausprobieren?' })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Seen: it does not come again by itself; a survey shows as a sketch, and an empty
-    // sketch explains itself once.
-    await page.goto('/#measure/survey');
-    await expect(page.locator('#sketch')).toBeVisible();
-    await expect(page.locator('#list-section')).toBeHidden();
-    const sketchTour = page.getByRole('dialog', { name: 'Den Raum zeichnen' });
-    await expect(sketchTour).toBeVisible();
-    await expect(sketchTour).toContainText('Rundgang: die Skizze');
-    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter' }).click();
-    await expect(page.getByRole('dialog', { name: 'Mehr Platz' })).toBeVisible();
-    await page.getByRole('button', { name: 'Fertig' }).click();
+    // The first shape: what comes next, starting with "Fits" or "Draw again".
+    await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+    const shapeTour = page.getByRole('dialog', { name: 'Erkannt: L-Form' });
+    await expect(shapeTour).toBeVisible();
+    await expect(shapeTour).toContainText('Rundgang · Dein Grundriss');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
     await page.waitForTimeout(600);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     // Again from below the sketch.
     await page.getByRole('button', { name: 'Skizze erklären' }).click();
-    await expect(sketchTour).toBeVisible();
+    await expect(roomTour).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Again from the start page, without "Later"; Esc ends it.
     await page.goto('/#measure');
     await page.getByRole('link', { name: 'Rundgang', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: isMobile ? 'Die Navigation' : 'Dein Laser' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Später' })).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('offers the tour again next time after "Later"', async ({ page }) => {
+  test('says what the browser will ask before the first connection, in two short pages', async ({ page }) => {
+    await page.addInitScript(installFakeLaser);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Später' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
-    await page.getByRole('button', { name: 'Überspringen' }).click();
-    await page.reload();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('#way-connect').click();
+    const one = page.getByRole('dialog', { name: 'Gleich fragt dein Browser' });
+    await expect(one).toBeVisible();
+    await expect(one).toContainText('Schritt 1 von 2');
+    await expect(one.getByRole('heading', { name: 'Gleich fragt dein Browser' })).toBeFocused();
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    await one.getByRole('button', { name: 'Weiter' }).click();
+    const two = page.getByRole('dialog', { name: 'Deinen Laser wählen' });
+    await expect(two).toContainText('Unbekanntes Gerät');
+    await two.getByRole('button', { name: 'Zurück' }).click();
+    await expect(one).toBeVisible();
+    await one.getByRole('button', { name: 'Weiter' }).click();
+    await two.getByRole('button', { name: 'Verbinden' }).click();
+    await expect(page.getByRole('link', { name: /Laser verbunden: UD 50C test/ })).toBeVisible();
+    // Once is enough.
+    expect(await page.evaluate(() => localStorage.getItem('laserlog.connectExplained'))).toBe('seen');
   });
 });

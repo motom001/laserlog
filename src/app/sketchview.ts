@@ -31,6 +31,7 @@ import {
   wallLabel,
   pointInside,
   recognise,
+  fitToSize,
   record,
   recordDiagonal,
   removeOpening,
@@ -93,6 +94,10 @@ export interface SketchHost {
   keepMany: (changed: Record<string, Sketch | undefined>) => void;
   /** Opens another survey of the project. */
   openRoom: (id: string) => void;
+  /** The rough size typed for the room (#48): the recognised shape takes it. */
+  size: () => { a: number; b: number | null } | undefined;
+  /** A drawing just became a shape (named, e.g. "a rectangle"): time for the floor plan tour. */
+  shaped: (shape: string) => void;
 }
 
 export interface SketchView {
@@ -606,7 +611,7 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     const has = !!s;
     $('sk-hint').hidden = has;
-    $('sk-full-text').textContent = t(full ? 'skFullEnd' : 'skFull');
+    fullLabel();
     $('sk-tools').hidden = !has;
     $('sk-zoom').hidden = !has;
     $('sk-example').hidden = has;
@@ -1250,7 +1255,8 @@ export function createSketchView(host: SketchHost): SketchView {
       render();
       return;
     }
-    change(newSketch(r, DEFAULT_HEIGHT));
+    const rough = host.size();
+    change(newSketch(rough ? fitToSize(r, rough.a, rough.b) : r, DEFAULT_HEIGHT));
     const n = r.corners.length;
     const shape = n === 4 && !r.slanted ? t('skRectangle') : n === 6 && !r.slanted ? t('skLShape') : t('skWalls', { n });
     sel = undefined;
@@ -1260,6 +1266,7 @@ export function createSketchView(host: SketchHost): SketchView {
     $('sk-ask-text').textContent = `${r.slanted ? t('skRecognisedSlanted', { shape, n: r.slanted }) : t('skRecognised', { shape })} ${t('skAskFits')}`;
     ask(true);
     $('sk-ask-ok').focus({ preventScroll: true });
+    host.shaped(shape);
     // The pieces nod once, so it is clear they can be dragged.
     if (!reduceMotion()) {
       for (const [k, id] of ['sk-door', 'sk-window', 'sk-shaft'].entries()) {
@@ -1595,13 +1602,21 @@ export function createSketchView(host: SketchHost): SketchView {
   }
   /* ---------- full screen: more room to draw and measure ---------- */
 
+  /** In full screen only a small ✕, named for screen readers (second hands-on test, #48). */
+  function fullLabel() {
+    $('sk-full-text').textContent = full ? '✕' : t('skFull');
+    if (full) $('sk-full').setAttribute('aria-label', t('skFullEnd'));
+    else $('sk-full').removeAttribute('aria-label');
+    $('sk-full').title = full ? t('skFullEnd') : '';
+  }
+
   function setFull(on: boolean) {
     if (on === full) return;
     full = on;
     $('sketch').classList.toggle('full', on);
     document.body.classList.toggle('sketch-full', on);
-    $('sk-full').setAttribute('aria-pressed', String(on));
-    $('sk-full-text').textContent = t(on ? 'skFullEnd' : 'skFull');
+    fullLabel();
+    if (on) ask(false);
     // The browser's own full screen hides its bars too, where it can; without it the page still fills the window.
     try {
       if (on && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -1616,9 +1631,8 @@ export function createSketchView(host: SketchHost): SketchView {
     });
   }
   $('sk-full').addEventListener('click', () => setFull(!full));
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) setFull(false);
-  });
+  // The browser's own full screen may end by itself (a keyboard opening, a piece set in); the
+  // sketch's stays until ✕ or Esc, so setting in or measuring never throws it out.
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && full && !e.defaultPrevented) setFull(false);
   });

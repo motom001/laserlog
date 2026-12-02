@@ -177,3 +177,28 @@ export function recognise(stroke: readonly Point[]): Recognised | undefined {
 }
 
 const round5 = (v: number): number => Math.round(v * 20) / 20 + 0;
+
+/**
+ * The recognised outline at a rough size typed before drawing (second hands-on test, #48):
+ * with length and width the longer side of its bounding box takes the larger value and the
+ * shorter one the smaller; with one value only that is the longest side and the drawing
+ * keeps its proportions. Corners stay on the 5 cm grid, the top left corner where it was.
+ */
+export function fitToSize(r: Recognised, a: number, b: number | null): Recognised {
+  const xs = r.corners.map((p) => p.x);
+  const ys = r.corners.map((p) => p.y);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  const w = Math.max(...xs) - x0;
+  const h = Math.max(...ys) - y0;
+  if (!(w > 0 && h > 0 && a > 0)) return r;
+  let sx: number;
+  let sy: number;
+  if (b && b > 0) {
+    const long = Math.max(a, b);
+    const short = Math.min(a, b);
+    sx = (w >= h ? long : short) / w;
+    sy = (w >= h ? short : long) / h;
+  } else sx = sy = a / Math.max(w, h);
+  return { ...r, corners: r.corners.map((p) => ({ x: round5(x0 + (p.x - x0) * sx), y: round5(y0 + (p.y - y0) * sy) })) };
+}

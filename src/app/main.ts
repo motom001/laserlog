@@ -19,8 +19,8 @@ import { freshUrl, watchForUpdates } from './update';
 import { NARROW, setupColumns } from './columns';
 import { swipeable } from './swipe';
 import { createSketchView } from './sketchview';
-import type { Sketch } from '../sketch';
-import { runTour } from './tour';
+import { fitToSize, untouched, type Sketch } from '../sketch';
+import { explainConnect, roomTourDue, startRoomTour, startShapeTour, startTour, tourState } from './tours';
 import { askName, openMenu, type MenuItem } from './dialogs';
 import {
   BackupError,
@@ -734,13 +734,17 @@ $('laser-problem-ok').addEventListener('click', () => showProblem(null));
 $('probe-stop').addEventListener('click', () => probeAbort?.abort());
 $('diag-copy').addEventListener('click', () => void copyReport());
 
-$('connect').addEventListener('click', () => void connect());
+/** A connection the person starts: the first time two short pages say what the browser will ask (#47). */
+async function connectFirst() {
+  if (status === 'unsupported' || (await explainConnect(tours))) await connect();
+}
+$('connect').addEventListener('click', () => void connectFirst());
 $('laser-entry').addEventListener('click', () => {
   if (status === 'unsupported') location.hash = '#workbench/diagnostics';
   else if (status === 'connected' || status === 'reconnecting') {
     $('laser-panel').hidden = !$('laser-panel').hidden;
     renderStatus();
-  } else void connect();
+  } else void connectFirst();
 });
 $('laser-entry-disconnect').addEventListener('click', () => {
   $<HTMLButtonElement>('disconnect').click();
@@ -1120,7 +1124,7 @@ function renderStart() {
 
 $('way-connect').addEventListener('click', () => {
   if (status === 'unsupported') location.hash = '#measure/quick';
-  else void connect();
+  else void connectFirst();
 });
 $('way-project').addEventListener('click', () => void newProject());
 $('way-try').addEventListener('click', tryWithoutLaser);
@@ -1345,11 +1349,17 @@ async function editSurvey(id: string) {
   );
   if (!r) return;
   if (r === 'remove') return removeSurvey(id);
+  const sizeBefore = JSON.stringify(sv.size ?? null);
   sv.name = r.name;
   if (r.note) sv.note = r.note;
   else delete sv.note;
   if (r.size) sv.size = r.size;
   else delete sv.size;
+  // A new size reshapes a drawing that is still only a drawing (nothing measured, nothing set in).
+  const drawn = state.sketches[id];
+  if (r.size && drawn && JSON.stringify(r.size) !== sizeBefore && untouched(drawn) && !drawn.openings.length) {
+    state.sketches[id] = { ...drawn, corners: fitToSize({ corners: drawn.corners, slanted: 0 }, r.size.a, r.size.b).corners };
+  }
   save();
   renderColumns();
   sketchView.open();
@@ -1857,6 +1867,8 @@ const sketchView = createSketchView({
   name: () => survey().name,
   download,
   current: () => state.surveyId,
+  size: () => (isQuick() ? undefined : survey().size),
+  shaped: (shape) => setTimeout(() => startShapeTour(tours, shape), 300),
   rooms: () => (isQuick() ? [] : surveysOf(survey().projectId).map((x) => ({ id: x.id, name: x.name, sketch: state.sketches[x.id] }))),
   keepMany: (changed) => {
     for (const [id, s] of Object.entries(changed)) keepSketch(id, s);
@@ -1919,114 +1931,26 @@ function renderAll() {
 }
 
 // ---------------------------------------------------------------------------
-// The tour (src/app/tour.ts), as Ablago's: by itself on the first visit, again under #tour.
+// The tours (src/app/tours.ts): the start tour from its tile on the start page or under #tour,
+// the room tour the first time a room opens, the floor plan tour at the first shape (#47).
 
-const TOUR_KEY = 'laserlog.tour';
-function tourState(): string | null {
-  try {
-    return localStorage.getItem(TOUR_KEY);
-  } catch {
-    return 'seen';
-  }
-}
-function startTour(auto: boolean) {
-  const step = (target: string, key: 'Brand' | 'Areas' | 'Laser' | 'Start' | 'Projects' | 'Sketch' | 'Help', go?: string) => ({
-    target,
-    go,
-    title: t(`tour${key}Title`),
-    text: t(`tour${key}Text`),
-    where: t(`tour${key}Where`),
-  });
-  runTour(
-    [
-      step('.appbar__brand', 'Brand', '#measure'),
-      step('.appbar__areas', 'Areas'),
-      // The left column; on a phone it shows on its own at #measure/projects.
-      step('.laser-entry', 'Laser', '#measure/projects'),
-      step('#start-list', 'Start', '#measure/projects'),
-      step('#project-list', 'Projects', '#measure/projects'),
-      step('#view-switch', 'Sketch', '#measure/survey'),
-      step('#help', 'Help'),
-    ],
-    {
-      heading: t('tourHeading'),
-      step: (n, of) => t('tourStep', { n, count: of }),
-      next: t('tourNext'),
-      back: t('tourBack'),
-      done: t('tourDone'),
-      skip: t('tourSkip'),
-      skipTitle: t('tourSkipTitle'),
-      later: t('tourLater'),
-      laterTitle: t('tourLaterTitle'),
-      end: t('tourEnd'),
-    },
-    auto,
-    (how) => {
-      try {
-        localStorage.setItem(TOUR_KEY, how);
-      } catch {
-        // without storage it may come again next time
-      }
-    },
-  );
-}
-// The sketch explains itself the first time an empty one opens (feedback from the first test:
-// the tour did not say how to get to the sketch and how to draw), once and skippable; again
-// with "Explain the sketch" below it.
-const SKETCH_TOUR_KEY = 'laserlog.sketchTour';
-function startSketchTour(auto: boolean) {
-  const step = (target: string, key: 'Draw' | 'Pieces' | 'Measure' | 'Full') => ({
-    target,
-    title: t(`skTour${key}Title`),
-    text: t(`skTour${key}Text`),
-    where: t(`skTour${key}Where`),
-  });
-  runTour(
-    [step('#sk-stage', 'Draw'), step('#sk-stage', 'Pieces'), step('#sk-what', 'Measure'), step('#sk-full', 'Full')],
-    {
-      heading: t('skTourHeading'),
-      step: (n, of) => t('tourStep', { n, count: of }),
-      next: t('tourNext'),
-      back: t('tourBack'),
-      done: t('tourDone'),
-      skip: t('tourSkip'),
-      skipTitle: t('tourSkipTitle'),
-      later: t('tourLater'),
-      laterTitle: t('tourLaterTitle'),
-      end: t('skTourEnd'),
-    },
-    auto,
-    (how) => {
-      try {
-        localStorage.setItem(SKETCH_TOUR_KEY, how);
-      } catch {
-        // without storage it may come again next time
-      }
-    },
-  );
-}
+const tours = { t, fresh: () => fresh(), ended: () => renderStart() };
 function maybeSketchTour() {
   setTimeout(() => {
-    let seen: string | null = 'seen';
-    try {
-      seen = localStorage.getItem(SKETCH_TOUR_KEY);
-    } catch {
-      // no storage: do not push it
-    }
-    if (seen === 'seen' || tourState() !== 'seen' || $('sketch').hidden || $('page-measure').hidden || state.surveyView !== 'sketch') return;
-    // Not over a dialog that is open (e.g. naming the room).
+    if (!roomTourDue() || $('sketch').hidden || $('page-measure').hidden || state.surveyView !== 'sketch') return;
+    // Not over a dialog that is open (e.g. naming the room), nor once the room is drawn.
     if (state.sketches[state.surveyId] || document.querySelector('dialog[open]')) return;
-    startSketchTour(true);
+    startRoomTour(tours, true);
   }, 400);
 }
-$('sk-tour').addEventListener('click', () => startSketchTour(false));
+$('sk-tour').addEventListener('click', () => startRoomTour(tours, false));
 
 // #tour starts it from a link (start page, workbench, the help pages); the address goes back to where it was.
 function tourFromAddress(back = '#measure') {
   if (location.hash !== '#tour') return false;
   history.replaceState(null, '', back);
   route();
-  startTour(false);
+  startTour(tours, false);
   return true;
 }
 window.addEventListener('hashchange', (e) => {
@@ -2036,7 +1960,8 @@ window.addEventListener('hashchange', (e) => {
 
 renderAll();
 sketchView.open();
-if (!tourFromAddress() && tourState() !== 'seen') startTour(true);
+// The start tour no longer opens by itself: its tile leads on the start page (#44).
+tourFromAddress();
 void autoConnect();
 
 // A new version: say so below the header and offer to reload, so nobody needs a forced reload.
