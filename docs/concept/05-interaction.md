@@ -6,13 +6,13 @@ laserlog follows the same layout as Ablago and DomusVox: a header on every page 
 
 | Left | Middle | Right |
 | --- | --- | --- |
-| Logo, then the switch **Measure** · **Workbench** | **Search** across projects, surveys, rooms and notes | Laser status, **Help** and one **Menu** with import and export and the way to the settings |
+| Logo, then the switch **Measure** · **Workbench** | **Search** across projects, surveys, rooms and notes | Laser status and **Help** |
 
 - **Measure** is everyday work: projects, surveys and the survey itself.
-- **Workbench** holds the set-up: devices, **Settings** (language, unit, appearance, text size; later more, such as the measuring tolerance), data with backup and restore, sample project.
+- **Workbench** holds the set-up: devices, **Settings** (language, unit, appearance, text size; later more, such as the measuring tolerance), **Your data** with export and import (CSV, laserlog file), sample project.
 - **Measure** · **Workbench** is one switch (Ablago's segmented button): one frame, the chosen side filled and outlined.
-- **One menu** on every screen width: import and export and "Settings …", which leads to the settings in the Workbench. Things you set once do not sit next to things you do often.
-- **On a phone** the header is one line, as in Ablago: logo, the switch and the **Menu** on the right. It opens as a sheet from the bottom and also holds help.
+- **No menu at the top right**, only **Help**. Settings, import and export are set-up and live in the Workbench. *Copy as table* sits below a survey's list, where its measurements are.
+- **On a phone** the header is one line: logo, the switch and Help.
 - The header also shows **problems**: when dimensions do not fit together, a red line explains what is wrong ("Wall top: 4.36 + 3.45 ≠ 7.83 measured"). Tapping it jumps to the value.
 - A **new version** announces itself in a bar below the header with the button "Reload page", so nobody needs a forced reload (as in Ablago and DomusVox). The page looks when it opens, every five minutes and when it comes back into view. Measurements stay.
 

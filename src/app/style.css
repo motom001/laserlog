@@ -255,15 +255,9 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
   .appbar__areas a { min-height: 40px; padding: 0 14px; }
 }
 .appbar__menus { display: flex; gap: 8px; margin-inline-start: auto; }
-/* One menu on every screen (decision L17); on a phone the help link moves into it and the bar stays one line. */
-#menu-more .menu__item { text-decoration: none; color: inherit; }
-.only-phone,
-.menu__panel .only-phone { display: none; }
+/* Only help at the top right (decision L17); on a phone the bar stays one line. */
 @media (max-width: 767px) {
   .appbar { flex-wrap: nowrap; gap: 8px; }
-  #help { display: none; }
-  .menu__panel .only-phone { display: grid; }
-  .menu__panel .menu__separator.only-phone { display: block; }
   .appbar__brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 30rem) {
@@ -706,3 +700,7 @@ button.tile { justify-content: flex-start; }
 .choices { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .choices .menu__item { border: 1px solid transparent; }
 .choices .menu__item[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-soft); }
+
+/* Below a survey's list: copy it as a table, with the result right there. */
+.list-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.list-actions .result { margin: 0; }

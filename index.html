@@ -24,26 +24,7 @@
     </nav>
     <div class="appbar__menus">
       <a id="help" class="appbar__help" href="./help/guide/" data-t="help"></a>
-      <!--
-        One menu on every screen (decision L17): help (on a phone, where the link above is hidden),
-        the quick ways out (copy, CSV, backup) and the way to the settings in the Workbench.
-        On a phone a sheet from the bottom, as Ablago's menus.
-      -->
-      <details class="menu" id="menu-more">
-        <summary data-t="menuMore"></summary>
-        <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel">
-          <a id="help-more" class="menu__item only-phone" href="./help/guide/"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="help"></span></a>
-          <div class="menu__separator only-phone"></div>
-          <p class="menu__group" data-t="menuExport"></p>
-          <button id="copy-all" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="copy"></span></button>
-          <button id="csv" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="csv"></span></button>
-          <button id="menu-backup" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="menuBackup"></span></button>
-          <p class="result result--good" role="status"><span id="export-status"></span></p>
-          <div class="menu__separator"></div>
-          <a id="menu-settings" class="menu__item" href="#workbench/settings"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="settingsMore"></span></a>
-        </div>
-      </details>
+      <!-- Only help at the top right (decision L17): settings, import and export are set-up and live in the Workbench. -->
     </div>
   </header>
   <!-- Banners below the header, as in Ablago (.banner in style.css). A new version: src/app/update.ts. -->
@@ -236,6 +217,10 @@
         </form>
         <p id="empty" class="empty" data-t="empty"></p>
         <div id="list"></div>
+        <div class="list-actions">
+          <button id="copy-all" class="small" type="button" data-t="copy"></button>
+          <p class="result" role="status"><span id="export-status"></span></p>
+        </div>
       </section>
     </section>
   </main>
@@ -379,6 +364,7 @@
         <div class="buttons">
           <button id="backup-save" class="primary" type="button" data-t="backupSave"></button>
           <button id="backup-load" type="button" data-t="backupLoad"></button>
+          <button id="csv" type="button" data-t="csv"></button>
           <input id="backup-file" type="file" accept=".json,application/json" hidden>
         </div>
         <p class="hint" data-t="backupHint"></p>

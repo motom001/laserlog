@@ -57,10 +57,10 @@ test('has no accessibility violations', async ({ page }) => {
   expect(result.violations).toEqual([]);
 });
 
-/** Display: the settings in the workbench, reached from the one "Menü" at the top right. */
+/** Display: the settings in the Workbench (decision L17: only help at the top right). */
 async function openDisplay(page: import('@playwright/test').Page) {
-  await page.getByText('Menü', { exact: true }).click();
-  await page.getByRole('link', { name: 'Einstellungen …' }).click();
+  await page.locator('#area-workbench').click();
+  await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Einstellungen', level: 2 })).toBeVisible();
 }
 
@@ -125,9 +125,8 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   expect(url.searchParams.get('template')).toBe('2-device.yml');
   expect(url.searchParams.get('diagnostics')).toContain('Device family:    Bosch PLR / GLM / UD (bosch)');
 
-  // The help link: in the header bar, on a phone inside the one menu.
+  // The help link: in the header bar, on every screen.
   await expect(page.locator('#help')).toHaveAttribute('href', './help/de/guide/');
-  await expect(page.locator('#help-more')).toHaveAttribute('href', './help/de/guide/');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -205,16 +204,17 @@ test('opens on a start page as in Ablago and measures quickly without a project'
   await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
 });
 
-test('keeps the header bar in one line on a phone, with one menu for help, export and settings', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'On wider screens help stands beside the menu.');
+test('keeps the header bar in one line on a phone, with only help at the right; export lives in the Workbench', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'On wider screens there is room anyway.');
   await page.goto('/');
   const bar = await page.locator('.appbar').boundingBox();
   expect(bar!.height).toBeLessThan(80);
-  await page.getByText('Menü', { exact: true }).click();
-  await expect(page.locator('#help-more')).toBeVisible();
-  await expect(page.locator('#help')).toBeHidden();
+  await expect(page.locator('#help')).toBeVisible();
+  await expect(page.locator('.appbar details')).toHaveCount(0);
+  await page.locator('#area-workbench').click();
+  await page.getByRole('link', { name: 'Deine Daten' }).click();
   await expect(page.getByRole('button', { name: 'CSV herunterladen' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Einstellungen …' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Alles als laserlog-Datei sichern' })).toBeVisible();
 });
 
 test('deletes projects and surveys with undo, by button and by swiping', async ({ page }) => {
