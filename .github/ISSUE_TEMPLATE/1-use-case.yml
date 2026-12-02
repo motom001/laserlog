@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe the wish from the point of view of a **persona** (see [Personas and use cases](https://motom001.github.io/laserlog/docs/concept/02-personas-use-cases/)).
+        Describe the wish from the point of view of a **persona** (see [Personas and use cases](https://laserlog.de/docs/concept/02-personas-use-cases/)).
         **As** <persona>, **I want** <...>, **so that I** <...>.
         *Deutsch:* **Als** <Persona> **wünsche ich mir** <...>, **damit ich** <...>. German is fine.
   - type: dropdown

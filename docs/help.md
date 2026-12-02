@@ -16,7 +16,7 @@ The price for this: Bluetooth from a web page only works in **Chrome or Edge** (
 ## Getting started
 
 1. Switch on Bluetooth on the laser. Close the manufacturer's app, so the laser is free.
-2. Open [laserlog](https://motom001.github.io/laserlog/) in Chrome or Edge and press **Connect laser**.
+2. Open [laserlog](https://laserlog.de/) in Chrome or Edge and press **Connect laser**.
 3. Choose your laser in the list of the browser. Do not pair it in the system settings beforehand; the browser connects it by itself.
 4. Enter a room, then measure with the button on the laser or with **Measure** in laserlog.
 5. Tick two values for area and perimeter, three for volume.
