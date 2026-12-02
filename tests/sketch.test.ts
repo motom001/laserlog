@@ -1,0 +1,305 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_TOLERANCE,
+  area,
+  centreLine,
+  derive,
+  detail,
+  detailMeasures,
+  helps,
+  indirect,
+  key,
+  later,
+  moveOpening,
+  newSketch,
+  next,
+  placeOpening,
+  recognise,
+  record,
+  recordDiagonal,
+  removeOpening,
+  review,
+  sanitizeSketch,
+  setLintel,
+  toHandoff,
+  wallLength,
+  type Point,
+  type Sketch,
+} from '../src/sketch';
+
+/** A wobbly hand-drawn stroke through the given corners, back to the start. */
+function stroke(corners: [number, number][], wobble = 0.05): Point[] {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2 * wobble;
+  const pts: Point[] = [];
+  const path = [...corners, corners[0]!];
+  for (let k = 0; k < path.length - 1; k++) {
+    const [ax, ay] = path[k]!;
+    const [bx, by] = path[k + 1]!;
+    for (let t = 0; t < 1; t += 0.05) pts.push({ x: ax + (bx - ax) * t + rnd(), y: ay + (by - ay) * t + rnd() });
+  }
+  pts.push({ x: corners[0]![0] + 0.1, y: corners[0]![1] + 0.08 });
+  return pts;
+}
+
+const room = (w = 4, d = 3): Sketch => newSketch(recognise(stroke([[0, 0], [w, 0.1], [w - 0.05, d], [0.08, d - 0.1]]))!);
+const state = (s: Sketch, k: string) => review(s).measures.find((m) => m.key === k)?.state;
+const value = (s: Sketch, k: string) => review(s).measures.find((m) => m.key === k)?.value;
+
+describe('recognising a hand-drawn room', () => {
+  it('turns a wobbly rectangle into four straight walls', () => {
+    const r = recognise(stroke([[0, 0], [4.2, 0.15], [4.1, 3.1], [-0.1, 2.9]]))!;
+    expect(r.corners).toHaveLength(4);
+    expect(r.slanted).toBe(0);
+    const s = newSketch(r);
+    for (let i = 0; i < 4; i++) {
+      const a = s.corners[i]!;
+      const b = s.corners[(i + 1) % 4]!;
+      expect(a.x === b.x || a.y === b.y).toBe(true);
+    }
+    expect(area(s)).toBeGreaterThan(11);
+  });
+
+  it('recognises an L shape with six walls', () => {
+    const r = recognise(stroke([[0, 0], [5, 0.2], [4.9, 2], [2.6, 2.1], [2.5, 4], [0.1, 3.9]]))!;
+    expect(r.corners).toHaveLength(6);
+    expect(r.slanted).toBe(0);
+  });
+
+  it('keeps a clearly slanted wall slanted', () => {
+    const r = recognise(stroke([[0, 0], [4, 0], [4, 2], [2.5, 3.8], [0, 3.8]]))!;
+    expect(r.slanted).toBe(1);
+    expect(r.corners).toHaveLength(5);
+  });
+
+  it('runs clockwise on the plan whichever way it was drawn', () => {
+    const a = recognise(stroke([[0, 0], [0, 3], [4, 3], [4, 0]]))!;
+    const s = newSketch(a);
+    expect(s.corners[0]!.x).toBeLessThanOrEqual(s.corners[1]!.x + 4);
+    // positive signed area: out of the room is left of each wall
+    const sum = s.corners.reduce((acc, p, i) => {
+      const q = s.corners[(i + 1) % 4]!;
+      return acc + p.x * q.y - q.x * p.y;
+    }, 0);
+    expect(sum).toBeGreaterThan(0);
+  });
+
+  it('refuses a scribble or a dot', () => {
+    expect(recognise([{ x: 0, y: 0 }, { x: 0.1, y: 0.1 }, { x: 0.2, y: 0 }, { x: 0.1, y: 0.05 }])).toBeUndefined();
+    expect(recognise(stroke([[0, 0], [5, 0]], 0.01))).toBeUndefined();
+  });
+});
+
+describe('measuring wall by wall', () => {
+  it('starts estimated, then the measured wall changes the sketch', () => {
+    const s = room();
+    expect(state(s, key.wall(0))).toBe('estimated');
+    const m = record(s, key.wall(0), 4.37);
+    expect(wallLength(m, 0)).toBeCloseTo(4.37, 6);
+    expect(state(m, key.wall(0))).toBe('measured');
+    // the opposite wall of a rectangle follows
+    expect(state(m, key.wall(2))).toBe('calculated');
+    expect(value(m, key.wall(2))).toBeCloseTo(4.37, 6);
+    expect(review(m).sure).toBe(false);
+  });
+
+  it('a check measurement does not move the sketch and shows its deviation', () => {
+    let s = record(room(), key.wall(0), 4.37);
+    s = record(s, key.wall(1), 3.02);
+    const before = JSON.stringify(s.corners);
+    const ok = record(s, key.wall(2), 4.372);
+    expect(JSON.stringify(ok.corners)).toBe(before);
+    expect(state(ok, key.wall(2))).toBe('measured');
+    const small = record(s, key.wall(2), 4.378);
+    expect(state(small, key.wall(2))).toBe('tolerance');
+    expect(review(small).problems[0]).toMatchObject({ severity: 'tolerance', code: 'wall', wall: 2 });
+    const big = record(s, key.wall(2), 4.54);
+    expect(state(big, key.wall(2))).toBe('conflict');
+    expect(review(big).problems[0]!.deviation).toBeCloseTo(0.17, 6);
+  });
+
+  it('a tolerance can grow with the length', () => {
+    let s = record(room(), key.wall(0), 4.37);
+    s = record(s, key.wall(2), 4.383);
+    expect(review(s, { base: 0.01, perMetre: 0 }).measures.find((m) => m.key === key.wall(2))!.state).toBe('conflict');
+    expect(review(s, { base: 0.01, perMetre: 0.001 }).measures.find((m) => m.key === key.wall(2))!.state).toBe('tolerance');
+  });
+
+  it('measures the room height', () => {
+    const s = record(room(), key.height, 2.48);
+    expect(state(s, key.height)).toBe('measured');
+    expect(s.height.value).toBe(2.48);
+  });
+
+  it('ignores nonsense', () => {
+    const s = room();
+    expect(record(s, key.wall(0), -1)).toBe(s);
+    expect(record(s, 'nothing', 3)).toBe(s);
+    expect(record(s, key.wall(9), 3)).toBe(s);
+  });
+});
+
+describe('doors and windows', () => {
+  it('sit in a wall, make a chain and can be moved and removed', () => {
+    const placed = placeOpening(room(), 'window', 0, 2)!;
+    expect(placed).toBeDefined();
+    let s = placed.sketch;
+    const w = s.openings[0]!;
+    expect(w.number).toBe(1);
+    expect(w.at).toBeCloseTo(2 - 1.135 / 2, 2);
+    const chain = review(s).measures.filter((m) => m.wall === 0 && m.kind !== 'wall');
+    expect(chain.map((m) => m.kind)).toEqual(['gap', 'width', 'rest']);
+    s = record(s, key.gap(w.id), 1.2);
+    s = record(s, key.width(w.id), 1.01);
+    expect(s.openings[0]!.at).toBe(1.2);
+    s = moveOpening(s, w.id, 0.2);
+    expect(s.openings[0]!.at).toBe(0);
+    expect(s.openings[0]!.gapMeasured).toBe(false);
+    s = removeOpening(s, w.id);
+    expect(s.openings).toHaveLength(0);
+  });
+
+  it('refuses an opening where there is no room', () => {
+    const s = placeOpening(room(), 'door', 0, 1)!.sketch;
+    expect(placeOpening(s, 'window', 0, 1.2)).toBeUndefined();
+  });
+
+  it('flags openings longer than their wall', () => {
+    let s = placeOpening(room(), 'door', 1, 1.5)!.sketch;
+    const id = s.openings[0]!.id;
+    s = record(s, key.width(id), 5);
+    expect(review(s).problems.some((p) => p.code === 'overfull')).toBe(true);
+  });
+
+  it('a measured rest makes the wall calculated', () => {
+    let s = placeOpening(room(), 'door', 0, 1.5)!.sketch;
+    const id = s.openings[0]!.id;
+    s = record(s, key.gap(id), 0.5);
+    s = record(s, key.width(id), 0.9);
+    s = record(s, key.rest(0), 2.5);
+    expect(wallLength(s, 0)).toBeCloseTo(3.9, 6);
+    expect(state(s, key.wall(0))).toBe('calculated');
+  });
+
+  it('measures a window in detail and checks inner against outer', () => {
+    let s = placeOpening(room(), 'window', 0, 2)!.sketch;
+    const id = s.openings[0]!.id;
+    s = detail(s, id);
+    expect(review(s).measures.some((m) => m.key === key.detail(id, 'sill'))).toBe(true);
+    s = record(s, key.detail(id, 'frameWidth'), 1.1);
+    s = record(s, key.detail(id, 'glassWidth'), 1.15);
+    expect(state(s, key.detail(id, 'glassWidth'))).toBe('conflict');
+    expect(review(s).problems.some((p) => p.code === 'nested' && p.inner === 'glassWidth')).toBe(true);
+    // the reveal width is the opening's width
+    s = record(s, key.detail(id, 'revealWidth'), 1.2);
+    expect(s.openings[0]!.width).toBe(1.2);
+    expect(detailMeasures(s.openings[0]!).some((m) => m.detail!.id === 'rise')).toBe(false);
+    s = setLintel(s, id, 'round');
+    expect(detailMeasures(s.openings[0]!).find((m) => m.detail!.id === 'rise')).toMatchObject({ state: 'calculated', value: 0.6 });
+    expect(next(s, key.detail(id, 'revealWidth'))).toBe(key.detail(id, 'revealHeight'));
+  });
+
+  it('door details: clear width inside reveal inside frame', () => {
+    let s = placeOpening(room(), 'door', 1, 1.5)!.sketch;
+    const id = s.openings[0]!.id;
+    s = detail(s, id);
+    const ids = detailMeasures(s.openings[0]!).map((m) => m.detail!.id);
+    expect(ids).toEqual(['revealWidth', 'frameWidth', 'clearWidth', 'revealHeight', 'frameHeight', 'clearHeight', 'wallThickness']);
+  });
+});
+
+describe('guidance round the room', () => {
+  it('goes wall, its openings, the next wall, then height, then checks', () => {
+    let s = placeOpening(room(), 'door', 1, 1.5)!.sketch;
+    const id = s.openings[0]!.id;
+    expect(next(s, undefined)).toBe(key.wall(0));
+    s = record(s, key.wall(0), 4.1);
+    expect(next(s, key.wall(0))).toBe(key.wall(1));
+    s = record(s, key.wall(1), 3);
+    expect(next(s, key.wall(1))).toBe(key.gap(id));
+    s = record(s, key.gap(id), 0.8);
+    s = record(s, key.width(id), 0.9);
+    // the rest and walls 2, 3 are calculated now; the height is still open
+    expect(next(s, key.width(id))).toBe(key.height);
+    s = record(s, key.height, 2.5);
+    // then the calculated ones as checks, round the room again
+    expect(next(s, key.height)).toBe(key.rest(1));
+    expect(next(s, key.height, DEFAULT_TOLERANCE, { checks: false })).toBeUndefined();
+  });
+
+  it('comes back to measures put off at the end', () => {
+    let s = later(room(), key.height);
+    expect(next(s, undefined)).toBe(key.wall(0));
+    s = record(s, key.wall(0), 4);
+    s = record(s, key.wall(1), 3);
+    expect(next(s, key.wall(1))).toBe(key.height);
+    s = record(s, key.height, 2.5);
+    expect(s.later).toEqual([]);
+  });
+});
+
+describe("can't reach it", () => {
+  it('offers only what fits', () => {
+    const s = room();
+    expect(helps(s, key.wall(0))).toEqual(['parts', 'diagonal', 'opposite', 'indirect', 'later']);
+    expect(helps(s, key.height)).toEqual(['parts', 'indirect', 'later']);
+    const m = record(s, key.wall(0), 4);
+    expect(helps(m, key.wall(0))).toEqual(['parts', 'diagonal', 'opposite', 'indirect']);
+  });
+
+  it('works out a wall from a diagonal, or checks the corner', () => {
+    let s = room();
+    expect(recordDiagonal(s, 0, 5).outcome).toBe('needNeighbour');
+    s = record(s, key.wall(1), 3);
+    const d = recordDiagonal(s, 0, 5);
+    expect(d.outcome).toBe('derived');
+    expect(wallLength(d.sketch, 0)).toBeCloseTo(4, 6);
+    expect(state(d.sketch, key.wall(0))).toBe('calculated');
+    expect(review(d.sketch).measures.find((m) => m.key === key.wall(0))!.via).toBe('diagonal');
+    const c = recordDiagonal(record(s, key.wall(0), 4), 0, 5.04);
+    expect(c.outcome).toBe('checked');
+    expect(review(c.sketch).problems).toContainEqual(expect.objectContaining({ code: 'diagonal', severity: 'conflict' }));
+    expect(recordDiagonal(s, 0, 2).outcome).toBe('tooShort');
+  });
+
+  it('works out a length indirectly', () => {
+    expect(indirect(5, 3)).toBeCloseTo(4, 9);
+    expect(indirect(3, 5)).toBeUndefined();
+    const s = derive(room(), key.height, 2.6, 'indirect');
+    expect(state(s, key.height)).toBe('calculated');
+    const checked = record(s, key.height, 2.64);
+    expect(review(checked).problems[0]).toMatchObject({ code: 'height', severity: 'conflict' });
+  });
+});
+
+describe('stored and exported', () => {
+  it('reads back what it wrote and drops garbage', () => {
+    let s = placeOpening(room(), 'window', 0, 2)!.sketch;
+    s = record(s, key.wall(0), 4.2);
+    s = detail(s, s.openings[0]!.id);
+    s = later(s, key.wall(1));
+    expect(sanitizeSketch(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    expect(sanitizeSketch(null)).toBeUndefined();
+    expect(sanitizeSketch({ version: 1, corners: [{ x: 0, y: 0 }] })).toBeUndefined();
+    const bad = sanitizeSketch({ ...s, openings: [{ id: '<x>', kind: 'door', wall: 0, at: 1, width: 1 }], walls: ['a'] })!;
+    expect(bad.openings).toHaveLength(0);
+    expect(bad.walls[0]).toBeNull();
+  });
+
+  it('hands openPlan3D walls on their centre lines', () => {
+    let s = record(room(4, 3), key.wall(0), 4);
+    s = record(s, key.wall(1), 3);
+    s = placeOpening(s, 'window', 0, 2)!.sketch;
+    const h = toHandoff(s, 'Kitchen');
+    expect(h.walls).toHaveLength(4);
+    // a 4 × 3 room with 12 cm walls: centre lines 4.12 × 3.12
+    expect(h.walls.map((w) => w.dimensions[0]).sort()).toEqual([3.12, 3.12, 4.12, 4.12]);
+    expect(h.windows[0]).toMatchObject({ parentIdentifier: 'wall-1', sillHeight: 0.9, category: { window: {} } });
+    for (const b of [...h.walls, ...h.windows]) {
+      expect(b.transform).toHaveLength(16);
+      expect(b.transform.every(Number.isFinite)).toBe(true);
+    }
+    expect(h.sections[0]).toMatchObject({ displayName: 'Kitchen' });
+    expect(centreLine(s)).toHaveLength(4);
+  });
+});
