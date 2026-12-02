@@ -642,6 +642,50 @@ test('says which version runs, with its commit linked on GitHub, also in the dia
   expect(issue.searchParams.get('diagnostics')).toContain(`App:              laserlog 0.1.0, commit ${short} of `);
 });
 
+test('puts rooms together into a flat, door to door, each room its own survey', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Tür, auf eine Wand ziehen' }).click();
+  // Alone in its project, a door leads nowhere yet: only outside or "don't know yet".
+  await page.getByRole('button', { name: 'Wohin führt Tür 1?' }).click();
+  await expect(page.locator('#sk-leads-box')).toContainText('Kein anderer Raum dieses Projekts hat schon eine Skizze.');
+  await page.getByRole('button', { name: 'Wohin führt Tür 1?' }).click();
+
+  // The next room: its own survey in the same project, its own sketch and door.
+  await page.locator('#add-survey').evaluate((b: HTMLButtonElement) => b.click());
+  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 2');
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Tür, auf eine Wand ziehen' }).click();
+  await page.getByRole('button', { name: 'Wohin führt Tür 1?' }).click();
+  await expect(page.locator('#sk-leads-box')).toContainText('Aufmaß 1');
+  await page.locator('#sk-leads-box').getByRole('button', { name: /^Tür 1 frei/ }).click();
+  await expect(page.locator('#sk-toast')).toHaveText('Tür 1 führt zu Aufmaß 1, Tür 1. Die Räume sind zusammengesetzt.');
+  await expect(page.locator('#sk-facts')).toContainText('Verbunden:');
+  await expect(page.locator('#sk-facts')).toContainText('in 2 Räumen');
+  await expect(page.locator('#sk-problem')).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Aufmaß 1 öffnen' })).toBeVisible();
+  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Aufmaß 1');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+
+  // openPlan3D gets the whole flat: both rooms, the shared door once.
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Als openPlan3D-Datei sichern' }).click();
+  const plan = JSON.parse(await (await import('node:fs/promises')).readFile((await (await download).path())!, 'utf8'));
+  expect(plan.walls).toHaveLength(12);
+  expect(plan.doors).toHaveLength(1);
+  expect(plan.sections).toHaveLength(2);
+
+  // The other room opens from the drawing, and its door knows where it leads; Undo lets both go.
+  await page.getByRole('link', { name: 'Aufmaß 1 öffnen' }).press('Enter');
+  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 1');
+  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Aufmaß 2');
+  await page.getByRole('link', { name: 'Aufmaß 2 öffnen' }).press('Enter');
+  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 2');
+});
+
 /** A first visit: the tour starts by itself, and a survey opens as a sketch. */
 test.describe('on a first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });

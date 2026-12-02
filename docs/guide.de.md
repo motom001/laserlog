@@ -30,13 +30,23 @@ Beim ersten Besuch zeigt ein kurzer **Rundgang**, wo was ist. Du kannst ihn jede
 Ein Aufmaß öffnet als **Skizze**, als Grundriss. **Zeigen als: Liste** zeigt dieselben Werte als Liste, etwa für einen Screenreader.
 
 1. **Grob zeichnen.** Einmal mit dem Finger oder der Maus um den Raum. laserlog findet die Ecken, macht fast rechte Winkel rechtwinklig und schließt den Raum. Deutlich schräg gezeichnete Wände bleiben schräg. **Beispiel zeichnen** zeigt, wie es geht.
-2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück).
+2. **Türen und Fenster** aus *Auf eine Wand ziehen* auf eine Wand ziehen. Die Wand leuchtet auf, die Öffnung erscheint schon beim Ziehen an ihrem Platz. Antippen setzt sie auf die gewählte Wand. Danach entlang der Wand schieben; antippen, um sie zu entfernen (Rückgängig holt sie zurück). Ein **Schacht** (Schacht oder Vorsprung in der Wand) geht genauso: Er teilt die Wand und bringt Breite und Tiefe als Maße mit.
 3. **Wert für Wert messen.** Einen Wert antippen, dann mit dem Laser messen oder eintippen. laserlog geht zum nächsten offenen Wert, rund um den Raum, und zoomt dorthin. **Alles zeigen** zeigt wieder den ganzen Raum. Zwei Finger oder das Mausrad zoomen, ein Finger auf freier Fläche schiebt.
 4. **Komme nicht ran?** neben dem gewählten Wert bietet die Wege, die passen: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
 5. **Prüfen.** Sind alle offenen Werte da, führt laserlog durch die berechneten als Kontrollmaße. Ein Kontrollmaß verschiebt nichts, es zeigt die Abweichung: in der Toleranz gelb (±), darüber rot (!), mit der Abweichung in cm über dem Grundriss. Die Toleranz stellst du in der **Werkbank** unter *Einstellungen*, *Skizzen prüfen* ein.
 
 6. **Fenster und Türen genauer:** antippen, dann **… genauer messen**. Es zeigt sich von vorn, mit Leibung, Rahmen und Glas in Breite und Höhe, Brüstungshöhe, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett; bei einer Tür Leibung, Zarge außen, lichtes Innenmaß und Wandstärke. Der gewählte Wert leuchtet in der Ansicht auf. Ist das Glas nicht kleiner als der Rahmen oder der Rahmen nicht kleiner als die Leibung, wird es rot.
 7. **Weiter in openPlan3D:** **In openPlan3D öffnen** nimmt den Raum mit, um in 2D und 3D weiterzuplanen. Der Raum steckt nur im Link, nichts wird hochgeladen. **Als openPlan3D-Datei sichern** gibt dasselbe als Datei. Die ganze Skizze mit allen Werten steckt in der laserlog-Datei (Werkbank, *Deine Daten*).
+
+## Räume zur Wohnung zusammensetzen
+
+Miss jeden Raum als eigenes Aufmaß im selben Projekt. Dann verbinde sie Tür für Tür; laserlog rastet Räume nie an ihren Wänden ein.
+
+1. Eine Tür antippen, dann **Wohin führt Tür …?** Es zeigt die anderen Räume des Projekts mit kleinem Grundriss und nummerierten Türen, frei oder schon verbunden. Wähle dort dieselbe Tür, oder **Nach draußen** oder **Weiß noch nicht**.
+2. Die Räume sind sofort zusammengesetzt: Der andere Raum wird gedreht und verschoben, bis seine Tür dieser gegenüberliegt, mit der Wand dazwischen (die an der Tür gemessene Wandstärke, sonst 12 cm). Die Lage wird nicht gespeichert, ein Raum folgt also von selbst, wenn sich eines seiner Maße ändert.
+3. Die verbundenen Räume erscheinen blass um den geöffneten, mit Name und Fläche; antippen öffnet einen, ebenso **Zu …** an der Tür. **Alles zeigen** zeigt die ganze Wohnung. Unter dem Grundriss: die verbundene Fläche und die Zahl der Räume.
+4. Die Breite einer verbundenen Tür gilt in beiden Räumen. Liegt ein Raum in einem anderen oder treffen sich zwei Türen eines Rings von Räumen nicht, sagt laserlog das über dem Grundriss: Ein Maß oder eine Tür passt noch nicht.
+5. **In openPlan3D öffnen** und die Datei nehmen dann die ganze Wohnung mit, eine gemeinsame Tür nur einmal.
 
 Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
 

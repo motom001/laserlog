@@ -40,6 +40,16 @@ import {
   openPlanFileName,
   wallLength,
   wallOfKey,
+  layout,
+  joined,
+  overlaps,
+  flatArea,
+  joinDoors,
+  flatHandoff,
+  partner,
+  place as placeIn,
+  unplace,
+  type Flat,
   type Help,
   type Lintel,
   type Measure,
@@ -74,6 +84,14 @@ export interface SketchHost {
   /** Name of the survey, for the openPlan3D file. */
   name: () => string;
   download: (text: string, type: string, file: string) => void;
+  /** The open survey. */
+  current: () => string;
+  /** The surveys of the open project, in order, with their sketches. */
+  rooms: () => { id: string; name: string; sketch: Sketch | undefined }[];
+  /** Keeps the sketches of other surveys (undefined removes one). */
+  keepMany: (changed: Record<string, Sketch | undefined>) => void;
+  /** Opens another survey of the project. */
+  openRoom: (id: string) => void;
 }
 
 export interface SketchView {
@@ -98,6 +116,8 @@ interface Gesture {
   m0?: Point;
   s0?: number;
   before?: Sketch;
+  /** Another room of the flat under the finger: a tap opens it. */
+  room?: string;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -129,7 +149,8 @@ export function createSketchView(host: SketchHost): SketchView {
   let H = 0;
   let stroke: Point[] | null = null;
   let preview: { kind: OpeningKind | 'shaft'; wall: number; along: number } | null = null;
-  let history: (Sketch | undefined)[] = [];
+  /** Undo steps: this room's sketch, and those of other rooms a step changed (joined doors). */
+  let history: { own: Sketch | undefined; others?: Record<string, Sketch | undefined> }[] = [];
   let fitted = false;
   let R: Review | undefined;
   /** The window or door measured in detail, by id. */
@@ -137,11 +158,57 @@ export function createSketchView(host: SketchHost): SketchView {
 
   const tol = () => host.tolerance();
   const sketch = () => host.sketch();
-  const change = (s: Sketch | undefined) => {
-    history.push(sketch());
+  const change = (s: Sketch | undefined, others?: Record<string, Sketch | undefined>) => {
+    const ids = Object.keys(others ?? {});
+    const rooms = host.rooms();
+    history.push(ids.length ? { own: sketch(), others: Object.fromEntries(ids.map((id) => [id, rooms.find((r) => r.id === id)?.sketch])) } : { own: sketch() });
     if (history.length > 60) history.shift();
+    if (ids.length) host.keepMany(others!);
     host.keep(s);
   };
+
+  /* ---------- the flat: the rooms of the project joined door to door (src/sketch/flat.ts) ---------- */
+
+  interface FlatNow {
+    cur: string;
+    rooms: { id: string; name: string; sketch: Sketch | undefined }[];
+    all: Record<string, Sketch | undefined>;
+    flat: Flat;
+    /** The rooms joined with this one, this one included, in project order. */
+    group: string[];
+  }
+  let F: FlatNow | undefined;
+  function flatNow(): FlatNow {
+    const rooms = host.rooms();
+    const cur = host.current();
+    const order = rooms.map((r) => r.id);
+    const all: Record<string, Sketch | undefined> = Object.fromEntries(rooms.map((r) => [r.id, r.sketch]));
+    all[cur] = sketch();
+    const flat = layout(all, order);
+    return { cur, rooms, all, flat, group: all[cur] ? joined(flat, order, cur).filter((id) => all[id]) : [] };
+  }
+  const roomName = (id: string) => F?.rooms.find((r) => r.id === id)?.name ?? '?';
+  /** The other rooms of the flat, in this room's own drawing. */
+  function neighbours(): { id: string; sketch: Sketch; corners: Point[]; here: (q: Point) => Point }[] {
+    const P = F?.flat.placements[F.cur];
+    if (!F || !P || F.group.length < 2) return [];
+    return F.group
+      .filter((id) => id !== F!.cur && F!.flat.placements[id])
+      .map((id) => {
+        const Q = F!.flat.placements[id]!;
+        const sk = F!.all[id]!;
+        const here = (q: Point) => unplace(P, placeIn(Q, q));
+        return { id, sketch: sk, corners: sk.corners.map(here), here };
+      });
+  }
+  /** Where a door leads, for its label: "→ Bath", "→ outside", "→ ?". */
+  function leadsText(o: Opening): string | undefined {
+    if (o.kind !== 'door' || !F) return undefined;
+    if (o.leadsTo === 'outside') return `→ ${t('skOutside')}`;
+    const p = partner(F.all, o);
+    if (p) return `→ ${roomName(p.survey)}`;
+    return F.rooms.some((r) => r.id !== F!.cur && r.sketch) ? '→ ?' : undefined;
+  }
 
   /* ---------- numbers and names ---------- */
 
@@ -319,6 +386,7 @@ export function createSketchView(host: SketchHost): SketchView {
     if (s && R) {
       const sp = s.corners.map(toS);
       const wallPx = Math.max(4, WALL_THICKNESS * cam.s);
+      h += roomsSvg(wallPx);
       h += `<polygon points="${sp.map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--accent-soft)" stroke="var(--text)" stroke-width="${wallPx}" stroke-linejoin="miter"/>`;
       if (preview) {
         const w = preview.kind === 'door' ? 0.885 : preview.kind === 'shaft' ? 0.6 : 1.135;
@@ -352,6 +420,27 @@ export function createSketchView(host: SketchHost): SketchView {
     if (focused) svg.querySelector<SVGGElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   }
 
+  /** The joined rooms around this one, faint, each with its name and area; a tap opens it. */
+  function roomsSvg(wallPx: number): string {
+    const crossing = F ? new Set(overlaps(F.all, F.flat, F.group, F.cur)) : new Set<string>();
+    let h = '';
+    for (const r of neighbours()) {
+      const sp = r.corners.map(toS);
+      const name = roomName(r.id);
+      h += `<g data-survey="${esc(r.id)}" class="sk-room" role="link" tabindex="0" aria-label="${esc(t('skOpenRoom', { name }))}">`;
+      h += `<polygon points="${sp.map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--sink)" stroke="${crossing.has(r.id) ? 'var(--problem)' : 'var(--line-strong)'}" stroke-width="${wallPx}" stroke-linejoin="miter"/>`;
+      for (const o of r.sketch.openings) {
+        const a = toS(r.here(along(r.sketch, o.wall, o.at)));
+        const b = toS(r.here(along(r.sketch, o.wall, o.at + o.width)));
+        h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--surface)" stroke-width="${wallPx + 2}"/>`;
+      }
+      const c = toS(r.here(pointInside(r.sketch.corners)));
+      h += `<text x="${c.x}" y="${c.y - 2}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--muted)">${esc(name)}</text>`;
+      h += `<text x="${c.x}" y="${c.y + 14}" text-anchor="middle" font-size="12" fill="var(--muted)">${nf(1).format(area(r.sketch))} m²</text></g>`;
+    }
+    return h;
+  }
+
   function openingSvg(s: Sketch, o: Opening, wallPx: number): string {
     const d = direction(s, o.wall);
     const out = outward(s, o.wall);
@@ -367,6 +456,11 @@ export function createSketchView(host: SketchHost): SketchView {
       const sweep = d.x * inn.y - d.y * inn.x > 0 ? 0 : 1;
       g += `<line x1="${s1.x}" y1="${s1.y}" x2="${tip.x}" y2="${tip.y}" stroke="${on ? 'var(--accent)' : 'var(--text)'}" stroke-width="2"/>`;
       g += `<path d="M${tip.x},${tip.y} A${L},${L} 0 0 ${sweep} ${s2.x},${s2.y}" fill="none" stroke="var(--muted)" stroke-dasharray="4 3"/>`;
+      const lead = leadsText(o);
+      if (lead && L > 30) {
+        const m = { x: (s1.x + s2.x) / 2 + inn.x * L * 0.45, y: (s1.y + s2.y) / 2 + inn.y * L * 0.45 };
+        g += `<text class="sk-lead" x="${m.x}" y="${m.y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)" stroke="var(--surface)" stroke-width="3" paint-order="stroke">${esc(lead)}</text>`;
+      }
     } else {
       const k = sw / 2 - 1;
       for (const f of [-k, 0, k]) {
@@ -539,10 +633,12 @@ export function createSketchView(host: SketchHost): SketchView {
       perimeter: `${approx}${host.length(perimeter(s))}`,
       height: `${height.state === 'estimated' ? '≈ ' : ''}${host.length(height.value)}`,
     });
+    if (F && F.group.length > 1) facts.textContent += ` · ${t('skJoined', { area: `${nf(2).format(flatArea(F.all, F.group))} m²`, n: F.group.length })}`;
     const worst = R.problems[0];
-    problem.hidden = !worst;
+    const flatProblem = flatProblemText();
+    problem.hidden = !worst && !flatProblem;
     problem.classList.toggle('sk-problem--warn', worst?.severity === 'tolerance');
-    problem.textContent = worst ? problemText(worst) + (R.problems.length > 1 ? ` ${t('skMore', { count: R.problems.length - 1 })}` : '') : '';
+    problem.textContent = worst ? problemText(worst) + (R.problems.length > 1 ? ` ${t('skMore', { count: R.problems.length - 1 })}` : '') : (flatProblem ?? '');
 
     const m = measureOf(sel);
     if (mode && mode.key !== sel) mode = null;
@@ -558,7 +654,14 @@ export function createSketchView(host: SketchHost): SketchView {
       // In the detail view its own header leads back to the sketch.
       $('sk-detail-open').hidden = detailOpen === opening.id;
       $('sk-detail-open').textContent = t('skDetailOpen', { name: openingName(opening) });
+      const door = opening.kind === 'door';
+      $('sk-leads').hidden = !door;
+      $('sk-leads').textContent = t('skLeadsTo', { name: openingName(opening) });
+      const p = door && F ? partner(F.all, opening) : undefined;
+      $('sk-goto').hidden = !p;
+      if (p) $('sk-goto').textContent = t('skGoTo', { name: roomName(p.survey) });
     }
+    if (!opening || opening.kind !== 'door' || mode || leadsFor !== opening.id) closeLeads();
     renderMode();
     if (m) {
       const value = document.createElement('span');
@@ -568,6 +671,19 @@ export function createSketchView(host: SketchHost): SketchView {
       b.textContent = nameOf(m);
       what.replaceChildren(b, ' · ', value, ' ', small(stateText(m)));
     } else what.replaceChildren(...progress());
+  }
+  /** A room of the flat that lies in this one, or a door of a ring that misses its partner. */
+  function flatProblemText(): string | undefined {
+    if (!F || F.group.length < 2) return undefined;
+    const s = sketch()!;
+    const miss = F.flat.mismatches.find((m) => m.a.survey === F!.cur || m.b.survey === F!.cur);
+    if (miss) {
+      const [mine, theirs] = miss.a.survey === F.cur ? [miss.a, miss.b] : [miss.b, miss.a];
+      const o = s.openings.find((q) => q.id === mine.opening);
+      if (o) return t('skMismatch', { name: openingName(o), room: roomName(theirs.survey), dev: cm(miss.apart) });
+    }
+    const crossing = overlaps(F.all, F.flat, F.group, F.cur);
+    return crossing.length ? t('skOverlap', { name: crossing.map(roomName).join(', ') }) : undefined;
   }
   function small(text: string) {
     const el = document.createElement('small');
@@ -608,6 +724,7 @@ export function createSketchView(host: SketchHost): SketchView {
   function render() {
     const s = sketch();
     R = s ? review(s, tol()) : undefined;
+    F = flatNow();
     if (sel && !measureOf(sel)) sel = undefined;
     if (detailOpen && !s?.openings.some((o) => o.id === detailOpen)) detailOpen = undefined;
     draw();
@@ -766,7 +883,7 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     $('sk-share').hidden = !s;
     if (!s) return;
-    const plan = toHandoff(s, host.name());
+    const plan = flatPlan() ?? toHandoff(s, host.name());
     const json = JSON.stringify(plan);
     if (json === shared) return;
     shared = json;
@@ -779,15 +896,158 @@ export function createSketchView(host: SketchHost): SketchView {
   }
   $('sk-openplan-file').addEventListener('click', () => {
     const s = sketch();
-    if (s) host.download(`${JSON.stringify(toHandoff(s, host.name()), null, 2)}\n`, 'application/json', openPlanFileName(host.name()));
+    if (s) host.download(`${JSON.stringify(flatPlan() ?? toHandoff(s, host.name()), null, 2)}\n`, 'application/json', openPlanFileName(host.name()));
   });
+  /** The joined rooms as one plan, when this room is joined with others. */
+  function flatPlan() {
+    if (!F || F.group.length < 2) return undefined;
+    return flatHandoff(F.all, F.flat, F.group, Object.fromEntries(F.rooms.map((r) => [r.id, r.name])));
+  }
+
+  /* ---------- where a door leads: the same door in another room of the project ---------- */
+
+  let leadsFor: string | undefined;
+  function closeLeads() {
+    leadsFor = undefined;
+    $('sk-leads-box').hidden = true;
+    $('sk-leads').setAttribute('aria-expanded', 'false');
+  }
+  /** A small plan of a room with its doors numbered, so the right one is easy to find. */
+  function miniPlan(sk: Sketch): SVGSVGElement {
+    const xs = sk.corners.map((p) => p.x);
+    const ys = sk.corners.map((p) => p.y);
+    const x0 = Math.min(...xs);
+    const y0 = Math.min(...ys);
+    const k = Math.min(104 / (Math.max(...xs) - x0 || 1), 64 / (Math.max(...ys) - y0 || 1));
+    const P = (q: Point) => ({ x: 8 + (q.x - x0) * k, y: 8 + (q.y - y0) * k });
+    let h = `<polygon points="${sk.corners.map(P).map((p) => `${p.x},${p.y}`).join(' ')}" fill="var(--accent-soft)" stroke="var(--text)" stroke-width="2"/>`;
+    for (const o of sk.openings) {
+      const a = P(along(sk, o.wall, o.at));
+      const b = P(along(sk, o.wall, o.at + o.width));
+      const door = o.kind === 'door';
+      h += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${door ? 'var(--accent)' : 'var(--surface)'}" stroke-width="4"/>`;
+      if (door) {
+        const inn = outward(sk, o.wall);
+        const m = { x: (a.x + b.x) / 2 - inn.x * 9, y: (a.y + b.y) / 2 - inn.y * 9 };
+        h += `<text x="${m.x}" y="${m.y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${o.number}</text>`;
+      }
+    }
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    el.setAttribute('viewBox', `0 0 ${16 + (Math.max(...xs) - x0) * k} ${16 + (Math.max(...ys) - y0) * k}`);
+    el.setAttribute('aria-hidden', 'true');
+    el.classList.add('sk-mini');
+    el.innerHTML = h;
+    return el;
+  }
+  function leadButton(lead: string, title: string, sub: string, pressed: boolean): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.lead = lead;
+    b.setAttribute('aria-pressed', String(pressed));
+    const head = document.createElement('b');
+    head.textContent = title;
+    b.append(head, small(sub));
+    return b;
+  }
+  function openLeads(o: Opening) {
+    if (!F) return;
+    leadsFor = o.id;
+    const box = $('sk-leads-box');
+    const intro = document.createElement('p');
+    intro.textContent = t('skLeadsSub', { name: openingName(o) });
+    const parts: HTMLElement[] = [intro];
+    const others = F.rooms.filter((r) => r.id !== F!.cur);
+    for (const r of others) {
+      const sec = document.createElement('div');
+      sec.className = 'sk-leads__room';
+      const head = document.createElement('b');
+      head.textContent = r.name;
+      sec.append(head);
+      const doors = r.sketch?.openings.filter((q) => q.kind === 'door') ?? [];
+      if (!r.sketch) sec.append(small(t('skLeadsNoSketch')));
+      else if (!doors.length) sec.append(miniPlan(r.sketch), small(t('skLeadsNoDoor')));
+      else {
+        const list = document.createElement('div');
+        list.className = 'sk-leads__doors';
+        for (const q of doors) {
+          const p = partner(F.all, q);
+          const mine = p?.survey === F.cur && p.opening.id === o.id;
+          const sub = mine ? t('skLeadsHere') : q.leadsTo === 'outside' ? t('skOutside') : p ? t('skLeadsTaken', { name: roomName(p.survey) }) : t('skLeadsFree');
+          list.append(leadButton(`${r.id}|${q.id}`, openingName(q), sub, mine));
+        }
+        sec.append(miniPlan(r.sketch), list);
+      }
+      parts.push(sec);
+    }
+    if (!others.some((r) => r.sketch)) parts.push(small(t('skLeadsNone')));
+    const row = document.createElement('div');
+    row.className = 'sk-leads__doors';
+    row.append(
+      leadButton('outside', t('skLeadsOutside'), t('skLeadsOutsideSub'), o.leadsTo === 'outside'),
+      leadButton('none', t('skLeadsUnknown'), t('skLeadsUnknownSub'), !o.leadsTo),
+    );
+    parts.push(row);
+    box.replaceChildren(...parts);
+    box.hidden = false;
+    $('sk-leads').setAttribute('aria-expanded', 'true');
+    box.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+  }
+  $('sk-leads').addEventListener('click', () => {
+    const o = measureOf(sel)?.opening;
+    if (!o) return;
+    if (leadsFor === o.id) closeLeads();
+    else openLeads(o);
+  });
+  $('sk-leads-box').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lead]');
+    const s = sketch();
+    const o = measureOf(sel)?.opening;
+    if (!b || !s || !o || !F) return;
+    const lead = b.dataset.lead!;
+    const [survey, opening] = lead.split('|') as [string, string | undefined];
+    const target = lead === 'outside' ? 'outside' : lead === 'none' ? undefined : { survey, opening: opening! };
+    const changed = joinDoors({ ...F.all, [F.cur]: s }, { survey: F.cur, opening: o.id }, target);
+    const own = changed[F.cur];
+    if (!own) return;
+    delete changed[F.cur];
+    const wasAlone = F.group.length < 2;
+    change(own, changed);
+    closeLeads();
+    render();
+    $('sk-leads').focus();
+    if (target === 'outside') toast(t('skLeadsOutsideToast', { name: openingName(o) }));
+    else if (!target) toast(t('skLeadsCleared', { name: openingName(o) }));
+    else {
+      const q = F.all[target.survey]?.openings.find((x) => x.id === target.opening);
+      toast(t('skLeadsJoined', { name: openingName(o), room: roomName(target.survey), door: q ? openingName(q) : '' }));
+      if (wasAlone) fitAll();
+    }
+  });
+  $('sk-goto').addEventListener('click', () => {
+    const o = measureOf(sel)?.opening;
+    const p = o && F ? partner(F.all, o) : undefined;
+    if (p) host.openRoom(p.survey);
+  });
+  /** The rooms this one is joined with stay in step: a door's width goes to its partner too. */
+  function partnerWidth(s: Sketch, k: string): Record<string, Sketch> | undefined {
+    const p = parseKey(k);
+    const o = p?.kind === 'width' ? s.openings.find((q) => q.id === p.id) : undefined;
+    const other = o && F ? partner(F.all, o) : undefined;
+    if (!o || !other) return undefined;
+    const c = structuredClone(other.sketch);
+    const q = c.openings.find((x) => x.id === other.opening.id)!;
+    q.width = o.width;
+    q.widthMeasured = o.widthMeasured;
+    return { [other.survey]: c };
+  }
 
   /* ---------- measuring ---------- */
 
   function commit(k: string, v: number, how: string) {
     const s = sketch();
     if (!s) return;
-    change(record(s, k, v, tol()));
+    const after = record(s, k, v, tol());
+    change(after, partnerWidth(after, k));
     sel = k;
     render();
     const m = measureOf(k);
@@ -941,7 +1201,7 @@ export function createSketchView(host: SketchHost): SketchView {
       const st = judge(tol(), v - e, e);
       toast(st === 'measured' ? t('skSquare', { value: host.length(v) }) : st === 'tolerance' ? t('skSquareTolerance', { value: host.length(v), dev: cm(v - e) }) : t('skNotSquare', { value: host.length(v) }));
     } else {
-      history.push(s);
+      history.push({ own: s });
       host.keep(res.sketch);
       mode = null;
       sel = m.key;
@@ -1034,7 +1294,9 @@ export function createSketchView(host: SketchHost): SketchView {
   $('sk-undo').addEventListener('click', () => {
     if (!history.length) return;
     const was = sketch();
-    host.keep(history.pop());
+    const step = history.pop()!;
+    if (step.others) host.keepMany(step.others);
+    host.keep(step.own);
     mode = null;
     const s = sketch();
     if (!s) emptyView();
@@ -1048,10 +1310,14 @@ export function createSketchView(host: SketchHost): SketchView {
   const zoomBy = (f: number) => animateTo({ x: cam.x, y: cam.y, s: Math.max(15, Math.min(400, cam.s * f)) });
   $('sk-zoom-in').addEventListener('click', () => zoomBy(1.4));
   $('sk-zoom-out').addEventListener('click', () => zoomBy(1 / 1.4));
-  $('sk-all').addEventListener('click', () => {
+  /** The whole flat in sight, or the room alone. */
+  function fitAll() {
     const s = sketch();
-    if (s) animateTo(fitView(s));
-  });
+    if (!s) return;
+    const pts = [...s.corners, ...neighbours().flatMap((r) => r.corners)];
+    animateTo(fitView({ ...s, corners: pts }));
+  }
+  $('sk-all').addEventListener('click', fitAll);
 
   /* ---------- pointers on the drawing: draw, pan, pinch, tap, slide an opening ---------- */
 
@@ -1079,7 +1345,7 @@ export function createSketchView(host: SketchHost): SketchView {
       gesture = { type: 'draw' };
     } else if (tag) gesture = { type: 'tap', key: tag.getAttribute('data-key')! };
     else if (op) gesture = { type: 'opening', id: op.getAttribute('data-opening')!, moved: 0, before: s };
-    else gesture = { type: 'pan', last: pos(e), moved: 0 };
+    else gesture = { type: 'pan', last: pos(e), moved: 0, room: target.closest('[data-survey]')?.getAttribute('data-survey') ?? undefined };
   });
   svg.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
@@ -1132,10 +1398,13 @@ export function createSketchView(host: SketchHost): SketchView {
     } else if (g.type === 'tap') select(sel === g.key ? undefined : g.key);
     else if (g.type === 'opening') {
       if (g.moved) {
-        history.push(g.before);
+        history.push({ own: g.before });
         render();
       } else select(`width:${g.id}`);
-    } else if (g.type === 'pan' && g.moved! < 6) select(undefined);
+    } else if (g.type === 'pan' && g.moved! < 6) {
+      if (g.room) host.openRoom(g.room);
+      else select(undefined);
+    }
   };
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
@@ -1153,6 +1422,12 @@ export function createSketchView(host: SketchHost): SketchView {
     { passive: false },
   );
   svg.addEventListener('keydown', (e) => {
+    const room = (e.target as Element).closest?.('[data-survey]');
+    if (room && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      host.openRoom(room.getAttribute('data-survey')!);
+      return;
+    }
     const k = (e.target as Element).closest?.('[data-key]');
     if (k && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
@@ -1282,7 +1557,11 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     const o = measureOf(sel)?.opening;
     if (!s || !o) return;
-    change(removeOpening(s, o.id));
+    // Its partner door in the other room leads nowhere any more.
+    const freed = o.leadsTo && o.leadsTo !== 'outside' && F ? joinDoors({ ...F.all, [F.cur]: s }, { survey: F.cur, opening: o.id }, undefined) : {};
+    const own = freed[host.current()] ?? s;
+    delete freed[host.current()];
+    change(removeOpening(own, o.id), freed);
     if (detailOpen === o.id) detailOpen = undefined;
     sel = undefined;
     render();
@@ -1319,6 +1598,7 @@ export function createSketchView(host: SketchHost): SketchView {
       mode = null;
       history = [];
       stroke = null;
+      closeLeads();
       fitted = false;
       const r = stage.getBoundingClientRect();
       W = r.width;

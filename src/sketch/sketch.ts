@@ -30,6 +30,8 @@ export interface Opening {
   detailed: boolean;
   /** Detail measures taken so far (see DETAILS), metres. */
   details: Record<string, number>;
+  /** A door: the same door in another survey's sketch, or outside. */
+  leadsTo?: { survey: string; opening: string } | 'outside';
 }
 
 export interface Sketch {
@@ -777,6 +779,11 @@ export function sanitizeSketch(raw: unknown): Sketch | undefined {
       lintel: q.lintel === 'segmental' || q.lintel === 'round' ? q.lintel : 'straight',
       detailed: q.detailed === true || Object.keys(details).length > 0,
       details,
+      ...(q.kind === 'door' && q.leadsTo === 'outside'
+        ? { leadsTo: 'outside' as const }
+        : q.kind === 'door' && q.leadsTo && typeof q.leadsTo === 'object' && typeof q.leadsTo.survey === 'string' && /^[\w-]{1,60}$/.test(q.leadsTo.survey) && typeof q.leadsTo.opening === 'string' && /^[\w-]{1,40}$/.test(q.leadsTo.opening)
+          ? { leadsTo: { survey: q.leadsTo.survey, opening: q.leadsTo.opening } }
+          : {}),
     });
   }
   const h = o.height;
