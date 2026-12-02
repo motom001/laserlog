@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Help
+    url: https://laserlog.de/docs/help/
+    about: How laserlog works, how to start and what to do when the laser is not found.
   - name: Supported devices and browsers
     url: https://laserlog.de/docs/concept/03-devices/
     about: Check whether your laser and browser are supported.

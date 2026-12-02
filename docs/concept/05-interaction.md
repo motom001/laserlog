@@ -11,6 +11,7 @@ laserlog follows the same layout as Ablago and DomusVox: a header on every page 
 - **Measure** is everyday work: projects, surveys and the survey itself.
 - **Workbench** holds the set-up: devices, units, language and display, backup and restore, sample project.
 - The header also shows **problems**: when dimensions do not fit together, a red line explains what is wrong ("Wall top: 4.36 + 3.45 ≠ 7.83 measured"). Tapping it jumps to the value.
+- A **new version** announces itself in a bar below the header with the button "Reload page", so nobody needs a forced reload (as in Ablago and DomusVox). The page looks when it opens, every five minutes and when it comes back into view. Measurements stay.
 
 ## Workbench
 
