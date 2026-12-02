@@ -10,7 +10,7 @@ test.use({ locale: 'de-DE' });
 
 test('measures with a laser, groups by room and calculates the area', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
   // AutoSync must be switched on so the laser button sends values.
@@ -32,7 +32,7 @@ test('measures with a laser, groups by room and calculates the area', async ({ p
 });
 
 test('works without Bluetooth by typing values, and keeps them after reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await expect(page.getByText('Safari auf iPhone')).toBeVisible();
   await page.getByLabel('Länge', { exact: true }).fill('342 cm');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
@@ -49,7 +49,7 @@ test('works without Bluetooth by typing values, and keeps them after reload', as
 
 test('has no accessibility violations', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByText('Wert eintippen').click();
   await page.getByLabel('Länge', { exact: true }).fill('2,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
@@ -58,7 +58,7 @@ test('has no accessibility violations', async ({ page }) => {
 });
 
 test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('1,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.getByText('Darstellung', { exact: true }).click();
@@ -78,7 +78,7 @@ test('has Measure and Workbench in the header bar, with display options and dele
 
 for (const theme of ['Dunkel', 'Hoher Kontrast']) {
   test(`has no accessibility violations in "${theme}" with the Display menu open`, async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#measure/survey');
     await page.getByLabel('Länge', { exact: true }).fill('2,5');
     await page.getByRole('button', { name: 'Hinzufügen' }).click();
     await page.getByText('Darstellung', { exact: true }).click();
@@ -91,14 +91,14 @@ for (const theme of ['Dunkel', 'Hoher Kontrast']) {
 
 test('names the laser family when the browser reports no device name', async ({ page }) => {
   await page.addInitScript(installFakeLaser, { nameless: true });
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await expect(page.locator('#status')).toHaveText('Verbunden mit Bosch PLR / GLM / UD');
 });
 
 test('shows diagnostics in the workbench and fills the issue report', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_1887);
   await page.getByRole('link', { name: 'Werkbank' }).click();
@@ -159,8 +159,44 @@ test('notices a new version and reloads under a fresh address', async ({ page })
   await expect(page).toHaveURL(/\?v=next#workbench$/);
 });
 
-test('keeps projects and surveys in three columns, as in Ablago', async ({ page, isMobile }) => {
+test('opens on a start page as in Ablago and measures quickly without a project', async ({ page }) => {
+  await page.addInitScript(installFakeLaser);
   await page.goto('/');
+  // The first time: ways in instead of tiles.
+  await expect(page.getByText('Noch ist laserlog leer. So geht es los:')).toBeVisible();
+  await page.locator('#way-connect').click();
+  await expect(page.getByRole('link', { name: /Laser verbunden: UD 50C test/ })).toBeVisible();
+
+  // A reading on the start page goes to Quick measure, which opens.
+  await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_1887);
+  await expect(page.getByRole('heading', { name: 'Schnell messen', level: 2 })).toBeVisible();
+  await expect(page.locator('#live')).toHaveText('1,887 m');
+  await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_4998);
+  await expect(page.getByLabel('4,998 m auswählen')).toBeVisible();
+
+  // Assign the chosen one to a survey, with undo right there.
+  await page.getByLabel('4,998 m auswählen').check();
+  await page.getByRole('button', { name: 'Ausgewählte zuordnen' }).click();
+  await expect(page.getByText('1 Messung nach „Aufmaß 1“ verschoben.')).toBeVisible();
+  await expect(page.getByLabel('4,998 m auswählen')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByLabel('4,998 m auswählen')).toBeVisible();
+  await page.getByRole('button', { name: 'Alle zuordnen' }).click();
+  await expect(page.getByText('2 Messungen nach „Aufmaß 1“ verschoben.')).toBeVisible();
+
+  // The start page: tiles with one number each and the surveys measured last.
+  await page.goto('/#measure');
+  await expect(page.locator('#start-tiles')).toContainText('Schnell messen✓ Nichts offen');
+  await expect(page.locator('#start-tiles')).toContainText('Heute gemessen2');
+  await expect(page.locator('#recent-list')).toContainText('Aufmaß 1');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+  await page.getByRole('link', { name: /^Aufmaß 1/ }).click();
+  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+});
+
+test('keeps projects and surveys in three columns, as in Ablago', async ({ page, isMobile }) => {
+  await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('2,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
@@ -190,7 +226,7 @@ test('keeps projects and surveys in three columns, as in Ablago', async ({ page,
 
 test('moves and collapses the columns with the grips', async ({ page, isMobile }) => {
   test.skip(isMobile, 'On a phone there is one column at a time, without grips.');
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   const left = page.getByRole('separator', { name: 'Projekte einklappen' });
   const width = async () => (await page.locator('#page-measure .column.left').boundingBox())!.width;
   const before = await width();
@@ -225,7 +261,7 @@ test('moves and collapses the columns with the grips', async ({ page, isMobile }
 
 test('shows a lost laser as a red banner below the header bar, in German, with Connect again', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
   await page.evaluate(() => (window as any).__laser.drop());
@@ -243,7 +279,7 @@ test('shows a lost laser as a red banner below the header bar, in German, with C
 
 test('says in the banner when the chosen device is not a supported laser', async ({ page }) => {
   await page.addInitScript(installFakeLaser, { noService: true });
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByRole('button', { name: 'Laser verbinden' }).click();
   const banner = page.locator('#laser-problem');
   await expect(banner).toContainText('Dieses Gerät ist kein unterstützter Laser.');
@@ -254,7 +290,7 @@ test('says in the banner when the chosen device is not a supported laser', async
 test('has one place for the laser on the left, with its state as a dot and in words', async ({ page, isMobile }) => {
   test.skip(isMobile, 'On a phone the survey card keeps "Connect laser".');
   await page.addInitScript(installFakeLaser);
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   const entry = page.locator('#laser-entry');
   await expect(entry).toHaveAccessibleName('Laser verbinden');
   await expect(page.locator('#laser-entry-state')).toHaveText('Nicht verbunden');
@@ -280,7 +316,7 @@ test('has one place for the laser on the left, with its state as a dot and in wo
 
 test('remembers the laser under Your devices and connects it by itself where the browser can', async ({ page }) => {
   await page.addInitScript(installFakeLaser, { remembers: true });
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.locator(isMobileLayout(page) ? '#connect' : '#laser-entry').click();
   await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
   await page.goto('/#workbench/devices');
@@ -321,7 +357,7 @@ test('says honestly when the browser cannot connect a known laser by itself', as
 });
 
 test('saves everything as a laserlog file and loads it back, with undo', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('3,42');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.goto('/#workbench/data');
@@ -372,7 +408,7 @@ test('shows the way to Bluetooth on an iPhone: Bluefy and this address, in two t
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.88 Mobile/15E148 Safari/604.1',
   });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/#measure/survey');
   const way = page.locator('#ios-way');
   await expect(way).toContainText('kostenlosen App Bluefy');
   await expect(page.locator('#unsupported')).toBeHidden();

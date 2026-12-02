@@ -90,12 +90,55 @@
           <a href="#workbench/diagnostics" data-t="diagTitle"></a>
         </div>
       </div>
+      <!-- Start and Quick measure, as Ablago's "Start" and "New post" above the views. -->
+      <ul id="start-list" class="views" aria-label="laserlog"></ul>
       <h2 id="projects-title" class="column-title" data-t="projects"></h2>
       <ul id="project-list" class="views"></ul>
       <div class="buttons">
         <button id="add-project" class="create" type="button" data-t="addProject"></button>
       </div>
     </nav>
+    <!--
+      Start page, as Ablago's (web/src/ablage/Startseite.tsx): over the middle and the right
+      column, with a few tiles of one number each and the surveys measured last; the first
+      time ways in instead (connect, first project, help). src/app/main.ts, renderStart().
+    -->
+    <section id="start" class="column right start" aria-labelledby="start-title" hidden>
+      <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
+      <div class="start-head">
+        <h2 id="start-title" data-t="start"></h2>
+        <p id="start-date" class="hint"></p>
+      </div>
+      <div id="start-ways" class="ways" hidden>
+        <p data-t="startEmpty"></p>
+        <button id="way-connect" class="tile tile--main" type="button">
+          <span id="way-connect-title" class="tile-title"></span>
+          <span id="way-connect-sub" class="tile-sub"></span>
+        </button>
+        <a id="way-quick" class="tile tile--done" href="#measure/quick" hidden>
+          <span id="way-quick-title" class="tile-title"></span>
+          <span class="tile-sub" data-t="startConnectedSub"></span>
+        </a>
+        <button id="way-project" class="tile" type="button">
+          <span class="tile-title" data-t="startProject"></span>
+          <span class="tile-sub" data-t="startProjectSub"></span>
+        </button>
+        <a id="way-help" class="tile" href="./help/">
+          <span class="tile-title" data-t="startHelp"></span>
+          <span class="tile-sub" data-t="startHelpSub"></span>
+        </a>
+        <a id="way-devices" class="tile" href="./help/">
+          <span class="tile-title" data-t="startDevices"></span>
+          <span class="tile-sub" data-t="startDevicesSub"></span>
+        </a>
+      </div>
+      <div id="start-tiles" class="tiles"></div>
+      <section id="start-recent" class="recent" aria-labelledby="recent-title">
+        <h2 id="recent-title" class="h3" data-t="recent"></h2>
+        <ul id="recent-list" class="recent-list"></ul>
+      </section>
+      <p class="hint start-help"><span data-t="startHelpLine"></span> <a id="start-guide" href="./help/" data-t="startGuide"></a> · <a href="#workbench/diagnostics" data-t="probeTitle"></a></p>
+    </section>
     <section class="column middle" aria-labelledby="project-title">
       <a class="back" href="#measure/projects"><span class="back-arrow" aria-hidden="true">‹</span> <span data-t="projects"></span></a>
       <div class="column-head">
@@ -114,12 +157,13 @@
         <button id="add-survey" class="create" type="button" data-t="addSurvey"></button>
       </div>
     </section>
-    <section class="column right" aria-labelledby="survey-title">
+    <section id="survey-column" class="column right" aria-labelledby="survey-title">
       <a id="back-surveys" class="back" href="#measure"><span class="back-arrow" aria-hidden="true">‹</span> <span id="back-surveys-text"></span></a>
       <div class="column-head">
         <h2 id="survey-title"></h2>
         <button id="rename-survey" class="small" type="button" data-t="rename" aria-describedby="survey-title"></button>
       </div>
+      <p id="quick-hint" class="hint" data-t="quickHint" hidden></p>
       <form id="survey-name-form" class="rename" hidden>
         <label for="survey-name" data-t="surveyName"></label>
         <div class="inline__row">
@@ -180,6 +224,14 @@
             <button id="undo" class="small" type="button" hidden data-t="undo"></button>
           </p>
         </div>
+        <!-- Quick measure only: move the chosen measurements (or all) into a survey, with undo. -->
+        <form id="assign" class="assign" hidden>
+          <label for="assign-to" data-t="assignTo"></label>
+          <div class="inline__row">
+            <select id="assign-to"></select>
+            <button id="assign-go" type="submit"></button>
+          </div>
+        </form>
         <p id="empty" class="empty" data-t="empty"></p>
         <div id="list"></div>
       </section>

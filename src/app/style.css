@@ -606,3 +606,56 @@ button.switch[aria-checked="true"] .switch__knob { transform: translateX(16px); 
 @media (pointer: coarse) {
   .ios-way a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/*
+ * Start page (Ablago "Startseite", web/src/ablage/Startseite.tsx): over the middle and
+ * the right column. Tiles (Ablago "Kachel", web/src/bausteine/kachel): neutral surface
+ * with a line, the title on top, one large number in the accent, a quiet line below;
+ * the whole tile is a link. Green with a tick only where empty means "done". From 420 px
+ * down a tile becomes a row: title left, number right. The first time "ways in"
+ * (Ablago "Einstiege") stand instead of the tiles.
+ */
+.column.right.start > * { max-width: 72rem; }
+.start-head .hint { margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+.tiles:empty { display: none; }
+.tile {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px;
+  min-width: 0; min-height: 120px; padding: 18px 20px; text-align: left; white-space: normal;
+  font: inherit; font-weight: 400; color: inherit; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+button.tile { justify-content: flex-start; }
+.tile:hover, button.tile:hover:not(:disabled) { background: var(--surface); border-color: var(--accent); }
+.tile-title { font-weight: 600; }
+.tile-number { font-size: calc(28px * var(--scale)); font-weight: 700; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tile-state { display: inline-flex; align-items: center; gap: 8px; margin-block: 4px; font-size: 1.0714rem; font-weight: 700; line-height: 1.3; color: var(--accent); }
+.tile-state .dot { width: 0.75rem; height: 0.75rem; }
+.tile-empty { font-weight: 600; color: var(--muted); }
+.tile-empty.good { color: var(--ok); }
+.tile-sub { color: var(--muted); font-size: 0.8929rem; }
+@media (max-width: 420px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tiles .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; min-height: 0; padding: 12px 14px; }
+  .tiles .tile-title, .tiles .tile-sub, .tiles .tile-empty { grid-column: 1; }
+  .tiles .tile-number { grid-column: 2; grid-row: 1 / span 2; font-size: calc(22px * var(--scale)); }
+  /* The laser's state is words, not a number: it stays below the title. */
+  .tiles .tile-state { grid-column: 1; margin-block: 0; }
+}
+.ways { display: flex; flex-direction: column; gap: 10px; }
+.ways .tile { min-height: 0; padding: 14px 18px; }
+.ways .tile--main { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.ways .tile--done { border-color: var(--ok); background: var(--ok-bg); }
+.ways .tile--done:hover { background: var(--ok-bg); }
+.recent h2 { font-size: 1.0714rem; }
+.recent-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 4px 16px; }
+.recent-list .entry { background: var(--surface); border: 1px solid var(--line); border-left-width: 3px; }
+.recent-list .entry:hover { border-left-color: var(--accent); }
+@media (pointer: coarse) {
+  .start-help a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Quick measure: assign the chosen measurements to a survey (field and button in one row). */
+.assign { margin-bottom: 0.75rem; }
+.assign select { flex: 1 1 auto; min-width: 0; }
+.assign .inline__row { flex-wrap: wrap; }

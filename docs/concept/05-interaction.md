@@ -40,9 +40,16 @@ Complete openness: everything can leave laserlog and come back.
 | --- | --- | --- |
 | Create, rename, archive projects (e.g. one per customer or per flat). | The surveys of the selected project (e.g. one per room or floor), with state: how many values are measured, any problems. | The survey itself: a quick **list** of measurements, or a **sketch** with dimension chains. |
 
-The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the survey first, "‹ Project" leads to its surveys, "‹ Projects" to all projects.
+The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the start page first; in a survey "‹ Project" leads to its surveys, "‹ Projects" to all projects.
 
 The Workbench uses the same columns: its areas on the left (devices and diagnostics, your data, about), the chosen area on the right.
+
+## Start and Quick measure
+
+Above the projects, the left column has two entries, as Ablago has "Start" and "New post" above its views:
+
+- **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column: the date, four tiles with one number each (laser, Quick measure, projects, measured today; the whole tile is a link) and the surveys measured last. The first time, while nothing is measured, ways in stand instead: connect the laser, create a first project, help, which lasers work. A reading that arrives on the start page goes to Quick measure, which opens.
+- **Quick measure** is for measuring without a project, like Ablago's inbox for new post. The values collect there; choose some (or none for all), pick a survey and press "Assign", with undo right there. In the CSV export they stand under "Quick measure".
 
 ## Sketch a room
 

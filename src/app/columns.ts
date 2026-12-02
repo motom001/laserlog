@@ -60,6 +60,8 @@ export interface Columns {
   openRight(): void;
   /** True while the columns stand side by side (not on a phone). */
   wide(): boolean;
+  /** Show or leave out the middle column, e.g. for a page over middle and right (Ablago's start page). */
+  setMiddle(middle: boolean): void;
 }
 
 const key = (place: Place) => `laserlog.columns.${place}`;
@@ -106,6 +108,7 @@ function chevron(dir: 'left' | 'right'): SVGSVGElement {
 export function setupColumns(o: ColumnsOptions): Columns {
   const narrowUpTo = o.narrowUpTo ?? NARROW;
   let s = read(o.place);
+  let middle = o.middle;
   const root = o.root;
   root.classList.add('three');
 
@@ -213,11 +216,11 @@ export function setupColumns(o: ColumnsOptions): Columns {
 
   function render() {
     const isWide = wide();
-    const rightClosed = s.rightClosed && o.middle;
+    const rightClosed = s.rightClosed && middle;
     root.classList.toggle('left-closed', isWide && s.leftClosed);
     root.classList.toggle('right-closed', isWide && rightClosed);
-    root.classList.toggle('without-middle', !o.middle);
-    root.style.gridTemplateColumns = isWide ? template(s, total(), o.middle) : '';
+    root.classList.toggle('without-middle', !middle);
+    root.style.gridTemplateColumns = isWide ? template(s, total(), middle) : '';
     const { l, m } = widths();
     const names = o.names();
     const t = o.texts();
@@ -231,7 +234,7 @@ export function setupColumns(o: ColumnsOptions): Columns {
     tabLeft.el.setAttribute('aria-label', t.expand(names.left));
     tabLeft.text.textContent = names.left;
 
-    gripRight.el.hidden = !isWide || !o.middle || rightClosed;
+    gripRight.el.hidden = !isWide || !middle || rightClosed;
     gripRight.el.style.left = `${l + m}px`;
     gripRight.el.setAttribute('aria-valuenow', String(Math.round(m)));
     gripRight.el.setAttribute('aria-label', t.collapse(names.right));
@@ -249,6 +252,11 @@ export function setupColumns(o: ColumnsOptions): Columns {
   return {
     render,
     wide,
+    setMiddle(next: boolean) {
+      if (!o.middle || next === middle) return;
+      middle = next;
+      render();
+    },
     openRight() {
       if (s.rightClosed) save({ ...s, rightClosed: false });
     },

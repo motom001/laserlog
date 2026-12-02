@@ -5,8 +5,12 @@ import {
   formatLength,
   formatPower,
   groupByRoom,
+  measuredToday,
+  moveItems,
   nextName,
   parseLength,
+  QUICK,
+  recentSurveys,
   roomsOf,
   sanitize,
   sanitizeProjects,
@@ -58,7 +62,7 @@ describe('rooms', () => {
 });
 
 describe('export', () => {
-  const labels = { project: 'Projekt', survey: 'Aufmaß', room: 'Raum', note: 'Notiz', meters: 'Länge (m)', time: 'Zeit' };
+  const labels = { project: 'Projekt', quick: 'Schnell messen', survey: 'Aufmaß', room: 'Raum', note: 'Notiz', meters: 'Länge (m)', time: 'Zeit' };
   const data = (items: Measurement[]) => ({
     projects: [{ id: 'p1', name: 'Altbau', at: '' }],
     surveys: [{ id: 's1', projectId: 'p1', name: 'EG', at: '' }],
@@ -71,6 +75,10 @@ describe('export', () => {
   it('writes English CSV and defuses formulas', () => {
     const csv = toCsv(data([m(2, 'Hall', '=SUM(A1)')]), labels, 'en');
     expect(csv.split('\r\n')[1]).toBe("Altbau,EG,Hall,'=SUM(A1),2.0000,2026-12-02T10:00:00.000Z");
+  });
+  it('names quick measurements in the survey column', () => {
+    const csv = toCsv(data([{ ...m(1, 'Flur'), surveyId: QUICK }]), labels, 'de-DE');
+    expect(csv.split('\r\n')[1]).toBe(';Schnell messen;Flur;;1,0000;2026-12-02T10:00:00.000Z');
   });
   it('writes tab-separated text for pasting', () => {
     expect(toTsv([m(2, 'Hall', 'a\tb')], 'cm', 'en')).toBe('Hall\ta b\t200.0 cm');
@@ -107,6 +115,30 @@ describe('projects and surveys', () => {
     );
     expect(out.surveys.map((s) => [s.projectId, s.name])).toEqual([['p1', 'EG'], ['p2', 'Aufmaß 1']]);
     expect(out.items.map((i) => i.surveyId)).toEqual(['s1', 's1']);
+  });
+  it('keeps quick measurements without a project', () => {
+    const out = ensureStructure({ projects: [], surveys: [], items: [{ ...m(1), surveyId: QUICK }] }, names);
+    expect(out.items[0].surveyId).toBe(QUICK);
+  });
+  it('moves measurements into a survey and lists surveys by their latest measurement', () => {
+    const items = [{ ...m(1), surveyId: QUICK }, { ...m(2), surveyId: QUICK }];
+    expect(moveItems(items, ['1'], 's2').map((i) => i.surveyId)).toEqual(['s2', QUICK]);
+    const data = {
+      projects: [{ id: 'p1', name: 'A', at: '' }],
+      surveys: [
+        { id: 'a', projectId: 'p1', name: 'A', at: '2026-11-01T00:00:00.000Z' },
+        { id: 'b', projectId: 'p1', name: 'B', at: '2026-11-02T00:00:00.000Z' },
+        { id: 'c', projectId: 'p1', name: 'C', at: '2026-11-03T00:00:00.000Z' },
+      ],
+      items: [{ ...m(1), surveyId: 'a' }],
+    };
+    expect(recentSurveys(data, 2).map((s) => s.id)).toEqual(['a', 'c']);
+  });
+  it('counts what was measured today', () => {
+    const now = new Date(2026, 11, 2, 15);
+    const today = { ...m(1), at: new Date(2026, 11, 2, 9).toISOString() };
+    const before = { ...m(2), at: new Date(2026, 11, 1, 9).toISOString() };
+    expect(measuredToday([today, before], now)).toEqual([today]);
   });
   it('reads back only well-formed projects and surveys', () => {
     expect(sanitizeProjects([{ id: 'p', name: 'A' }, { name: 'no id' }, null])).toHaveLength(1);

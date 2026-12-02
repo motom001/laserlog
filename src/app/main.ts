@@ -38,9 +38,13 @@ import {
   formatLength,
   formatPower,
   groupByRoom,
+  measuredToday,
+  moveItems,
   newId,
   nextName,
   parseLength,
+  QUICK,
+  recentSurveys,
   roomsOf,
   toCsv,
   toTsv,
@@ -67,7 +71,7 @@ Object.assign(
   state,
   ensureStructure(state, { project: format(LANGUAGES[lang].projectDefault, { n: 1 }), survey: format(LANGUAGES[lang].surveyDefault, { n: 1 }) }),
 );
-if (!state.surveys.some((x) => x.id === state.surveyId)) state.surveyId = state.surveys[0].id;
+if (state.surveyId !== QUICK && !state.surveys.some((x) => x.id === state.surveyId)) state.surveyId = state.surveys[0].id;
 let status: LaserMeterStatus = isWebBluetoothAvailable() ? 'idle' : 'unsupported';
 let connection: LaserMeterConnection | null = null;
 let lastMeters: number | null = null;
@@ -95,6 +99,10 @@ const project = () => state.projects.find((p) => p.id === survey().projectId) ??
 const surveysOf = (projectId: string) => state.surveys.filter((x) => x.projectId === projectId);
 const itemsOf = (surveyId: string) => state.items.filter((m) => m.surveyId === surveyId);
 const shown = () => itemsOf(state.surveyId);
+/** Quick measure is open on the right: measurements without a project (QUICK). */
+const isQuick = () => state.surveyId === QUICK;
+/** What stands over the middle and right column: the start page or a survey (Quick measure included). */
+let page: 'start' | 'survey' = 'start';
 
 // ---------------------------------------------------------------------------
 // Static texts and preferences
@@ -109,6 +117,9 @@ function applyTexts() {
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
   const docs = lang === 'de' ? './help/de/' : './help/';
   $<HTMLAnchorElement>('help').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('way-help').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('start-guide').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('way-devices').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
   $<HTMLAnchorElement>('auto-help').href = `${docs}guide/#${lang === 'de' ? 'laser-von-selbst-verbinden' : 'connect-the-laser-by-itself'}`;
   $<HTMLAnchorElement>('diag-help').href = `${docs}guide/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
   $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
@@ -217,6 +228,7 @@ function renderStatus() {
   }
   if ($('laser-announce').textContent !== texts[status]) $('laser-announce').textContent = texts[status];
   renderDiagnostics();
+  renderStart();
 }
 
 /** A laser problem, said in the person's language; the English details go to the diagnostics log. */
@@ -343,6 +355,11 @@ document.addEventListener('visibilitychange', () => {
 // Measurements
 
 function addMeasurement(meters: number, source: Measurement['source']) {
+  // A reading on the start page goes to Quick measure, which opens, so the value is never out of sight.
+  if (page === 'start' && !location.hash.startsWith('#workbench')) {
+    openSurvey(QUICK);
+    location.hash = '#measure/quick';
+  }
   const item: Measurement = {
     id: newId(),
     meters,
@@ -391,6 +408,7 @@ function renderList() {
       return section;
     }),
   );
+  renderAssign();
   renderCalc();
 }
 
@@ -474,6 +492,7 @@ function showUndo(where: 'list' | 'clear', text: string, undo: () => void) {
 }
 
 function renderCalc() {
+  renderAssignLabel();
   const values = state.items.filter((m) => selected.has(m.id)).map((m) => m.meters);
   const calc = calculate(values);
   const show = calc.count > 0 && !location.hash.startsWith('#workbench');
@@ -520,7 +539,7 @@ function showExportResult(text: string, good: boolean) {
 }
 
 function downloadCsv() {
-  const csv = toCsv(state, { project: t('csvProject'), survey: t('csvSurvey'), room: t('csvRoom'), note: t('csvNote'), meters: t('csvMeters'), time: t('csvTime') }, locale());
+  const csv = toCsv(state, { project: t('csvProject'), quick: t('quick'), survey: t('csvSurvey'), room: t('csvRoom'), note: t('csvNote'), meters: t('csvMeters'), time: t('csvTime') }, locale());
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
@@ -756,7 +775,7 @@ const measureColumns = setupColumns({
   middle: true,
   names: () => ({ left: t('projects'), right: t('survey') }),
   texts: columnTexts,
-  title: () => survey().name,
+  title: () => (isQuick() ? t('quick') : survey().name),
 });
 const workbenchColumns = setupColumns({
   root: $('page-workbench'),
@@ -808,9 +827,22 @@ function entry(href: string, name: string, sub: string, current: boolean, cls: '
 function renderColumns() {
   const p = project();
   const sv = survey();
+  const quick = isQuick();
+  const quickCount = itemsOf(QUICK).length;
+  $('start-list').replaceChildren(
+    entry('#measure', t('start'), '', page === 'start', 'view'),
+    entry('#measure/quick', t('quick'), count(quickCount, 'measurementsOne', 'measurementsMany'), page === 'survey' && quick, 'view', quickCount || undefined),
+  );
   $('project-list').replaceChildren(
     ...state.projects.map((x) =>
-      entry(`#measure/p/${x.id}`, x.name, count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'), x.id === p.id, 'view', surveysOf(x.id).length),
+      entry(
+        `#measure/p/${x.id}`,
+        x.name,
+        count(surveysOf(x.id).length, 'surveysOne', 'surveysMany'),
+        page === 'survey' && !quick && x.id === p.id,
+        'view',
+        surveysOf(x.id).length,
+      ),
     ),
   );
   $('project-title').textContent = p.name;
@@ -821,12 +853,15 @@ function renderColumns() {
       const sub = [count(items.length, 'measurementsOne', 'measurementsMany'), rooms ? count(rooms, 'roomsOne', 'roomsMany') : '']
         .filter(Boolean)
         .join(' · ');
-      return entry(`#measure/s/${x.id}`, x.name, sub, x.id === sv.id, 'entry');
+      return entry(`#measure/s/${x.id}`, x.name, sub, !quick && x.id === sv.id, 'entry');
     }),
   );
-  $('survey-title').textContent = sv.name;
-  $('back-surveys-text').textContent = p.name;
-  $<HTMLAnchorElement>('back-surveys').href = `#measure/p/${p.id}`;
+  $('survey-title').textContent = quick ? t('quick') : sv.name;
+  $('quick-hint').hidden = !quick;
+  $('rename-survey').hidden = quick || !$('survey-name-form').hidden;
+  $('back-surveys-text').textContent = quick ? t('projects') : p.name;
+  $<HTMLAnchorElement>('back-surveys').href = quick ? '#measure/projects' : `#measure/p/${p.id}`;
+  renderStart();
   measureColumns.render();
   workbenchColumns.render();
 }
@@ -842,6 +877,148 @@ function openSurvey(id: string) {
   renderLive();
   renderList();
 }
+
+// ---------------------------------------------------------------------------
+// Start page and Quick measure, as Ablago's start page and "New post"
+
+/** A tile (Ablago "Kachel"): a way with one number; empty says so in words, green with a tick only where empty means done. */
+function tile(href: string, title: string, value: number | HTMLElement, sub: string, empty?: { text: string; good: boolean }): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.className = 'tile';
+  a.href = href;
+  const head = document.createElement('span');
+  head.className = 'tile-title';
+  head.textContent = title;
+  a.append(head);
+  if (value === 0 && empty) {
+    const e = document.createElement('span');
+    e.className = `tile-empty${empty.good ? ' good' : ''}`;
+    e.textContent = `${empty.good ? '✓ ' : ''}${empty.text}`;
+    a.append(e);
+    return a;
+  }
+  if (typeof value === 'number') {
+    const n = document.createElement('span');
+    n.className = 'tile-number';
+    n.textContent = value.toLocaleString(locale());
+    a.append(n);
+  } else a.append(value);
+  if (sub) {
+    const below = document.createElement('span');
+    below.className = 'tile-sub';
+    below.textContent = sub;
+    a.append(below);
+  }
+  return a;
+}
+
+const surveyHref = (id: string) => (id === QUICK ? '#measure/quick' : `#measure/s/${id}`);
+const surveyName = (id: string) => (id === QUICK ? t('quick') : (state.surveys.find((x) => x.id === id)?.name ?? ''));
+
+function renderStart() {
+  if ($('start').hidden) return;
+  $('start-date').textContent = new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const empty = state.items.length === 0;
+  const live = status === 'connected' || status === 'reconnecting';
+  const name = connection?.deviceName ?? diag.deviceName ?? diag.adapterName ?? t('laser');
+
+  // The first time: ways in instead of tiles (Ablago "Einstiege").
+  $('start-ways').hidden = !empty;
+  $('way-connect').hidden = live;
+  $<HTMLButtonElement>('way-connect').disabled = status === 'requesting' || status === 'connecting';
+  $('way-connect-title').textContent = t('connect');
+  $('way-connect-sub').textContent = status === 'unsupported' ? t('statusUnsupported') : t('startConnectSub');
+  $('way-quick').hidden = !live;
+  $('way-quick-title').textContent = t('startConnected', { name });
+
+  const tiles: HTMLElement[] = [];
+  if (!empty) {
+    const state_ = document.createElement('span');
+    state_.className = 'tile-state';
+    const d = document.createElement('span');
+    d.className = 'dot';
+    d.setAttribute('aria-hidden', 'true');
+    d.dataset.state = $('laser-entry-dot').dataset.state ?? '';
+    const words = document.createElement('span');
+    words.textContent = live ? name : $('laser-entry-state').textContent ?? '';
+    state_.append(d, words);
+    tiles.push(tile('#workbench/devices', t('laser'), state_, t('tileLaserSub')));
+    const quick = itemsOf(QUICK).length;
+    tiles.push(tile('#measure/quick', t('quick'), quick, t('tileQuickSub'), { text: t('tileQuickEmpty'), good: true }));
+    tiles.push(tile('#measure/projects', t('projects'), state.projects.length, count(state.surveys.length, 'surveysOne', 'surveysMany')));
+    const today = measuredToday(state.items);
+    const where = [...new Set(today.map((m) => m.surveyId))].reverse();
+    const names = where.slice(0, 3).map(surveyName).filter(Boolean).join(', ');
+    tiles.push(
+      tile(where.length ? surveyHref(where[0]) : '#measure/quick', t('tileToday'), today.length, t('tileTodayIn', { names }), {
+        text: t('tileTodayEmpty'),
+        good: false,
+      }),
+    );
+  }
+  $('start-tiles').replaceChildren(...tiles);
+
+  // Measured last, as Ablago's "Recently opened": the surveys with their project.
+  const recent = empty ? [] : recentSurveys(state).filter((x) => itemsOf(x.id).length > 0);
+  $('start-recent').hidden = recent.length === 0;
+  $('recent-list').replaceChildren(
+    ...recent.map((x) => {
+      const p = state.projects.find((q) => q.id === x.projectId);
+      return entry(`#measure/s/${x.id}`, x.name, [p?.name ?? '', count(itemsOf(x.id).length, 'measurementsOne', 'measurementsMany')].join(' · '), false, 'entry');
+    }),
+  );
+}
+
+$('way-connect').addEventListener('click', () => {
+  if (status === 'unsupported') location.hash = '#measure/quick';
+  else void connect();
+});
+$('way-project').addEventListener('click', () => $('add-project').click());
+
+/** Quick measure: the field to assign the chosen measurements (or all) to a survey. */
+function renderAssign() {
+  const items = itemsOf(QUICK);
+  const form = $('assign');
+  form.hidden = !isQuick() || items.length === 0 || state.surveys.length === 0;
+  if (form.hidden) return;
+  const select = $<HTMLSelectElement>('assign-to');
+  const keep = select.value || recentSurveys(state, 1)[0]?.id;
+  select.replaceChildren(
+    ...state.projects.map((p) => {
+      const group = document.createElement('optgroup');
+      group.label = p.name;
+      group.append(...surveysOf(p.id).map((x) => new Option(x.name, x.id)));
+      return group;
+    }),
+  );
+  if (keep && state.surveys.some((x) => x.id === keep)) select.value = keep;
+  renderAssignLabel();
+}
+function renderAssignLabel() {
+  const chosen = itemsOf(QUICK).some((m) => selected.has(m.id));
+  $('assign-go').textContent = t(chosen ? 'assignSelected' : 'assignAll');
+}
+$('assign').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const target = $<HTMLSelectElement>('assign-to').value;
+  if (!state.surveys.some((x) => x.id === target)) return;
+  const quick = itemsOf(QUICK);
+  const chosen = quick.filter((m) => selected.has(m.id));
+  const ids = (chosen.length ? chosen : quick).map((m) => m.id);
+  const before = state.items.slice();
+  state.items = moveItems(state.items, ids, target);
+  ids.forEach((id) => selected.delete(id));
+  save();
+  renderList();
+  renderColumns();
+  const name = surveyName(target);
+  showUndo('list', ids.length === 1 ? t('assignedOne', { name }) : t('assignedMany', { count: ids.length, name }), () => {
+    state.items = before;
+    save();
+    renderList();
+    renderColumns();
+  });
+});
 
 /** Rename in place: the heading with a small button, which turns into a field with "Done". */
 function setupRename(kind: 'project' | 'survey') {
@@ -1153,17 +1330,33 @@ function route() {
       else link.removeAttribute('aria-current');
     }
   } else {
+    // #measure is the start page, as Ablago's; #measure/survey the survey open last.
     let level = 'survey';
     if (kind === 'projects') level = 'projects';
     else if (kind === 'p' && state.projects.some((p) => p.id === id)) {
       level = 'surveys';
+      page = 'survey';
       // Side by side the right column shows a survey of the chosen project: the last one used there.
-      if (project().id !== id) openSurvey(surveysOf(id).at(-1)!.id);
+      if (isQuick() || project().id !== id) openSurvey(surveysOf(id).at(-1)!.id);
     } else if (kind === 's' && state.surveys.some((x) => x.id === id)) {
+      page = 'survey';
       openSurvey(id);
       measureColumns.openRight();
-    }
+    } else if (kind === 'quick') {
+      page = 'survey';
+      openSurvey(QUICK);
+      measureColumns.openRight();
+    } else if (kind === 'survey') {
+      page = 'survey';
+      measureColumns.openRight();
+    } else page = 'start';
     $('page-measure').dataset.level = level;
+    // Start page and Quick measure stand over the middle and the right column.
+    const middle = page === 'survey' && !isQuick();
+    measureColumns.setMiddle(middle);
+    $('page-measure').querySelector<HTMLElement>('.column.middle')!.hidden = !middle && level !== 'surveys';
+    $('start').hidden = page !== 'start';
+    $('survey-column').hidden = page === 'start';
   }
   renderColumns();
   document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
