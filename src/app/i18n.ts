@@ -134,12 +134,9 @@ export const en = {
   domusvoxRetake: 'Take it again',
   domusvoxUnreadable: 'This link from DomusVox cannot be read. Open it again from DomusVox.',
   domusvoxRoomDefault: 'Room {n}',
-<<<<<<< HEAD
   skBackToDomusVox: 'Back to DomusVox on {host}',
   skBackHint: 'Takes the whole floor back. DomusVox shows what changes before it takes it over.',
   skBackLoose: 'Not joined by a door yet, so they go back where they were drawn: {rooms}.',
-=======
->>>>>>> origin/claude/project-thread-kwiyrh
   diagTitle: 'Diagnostics',
   diagIntro: 'What laserlog knows about the browser and the laser. It helps when something does not work or when you contribute a new device.',
   diagLog: 'Log',
@@ -621,12 +618,9 @@ export const de: Texts = {
   domusvoxRetake: 'Neu übernehmen',
   domusvoxUnreadable: 'Dieser Link aus DomusVox lässt sich nicht lesen. Öffne ihn noch einmal aus DomusVox.',
   domusvoxRoomDefault: 'Raum {n}',
-<<<<<<< HEAD
   skBackToDomusVox: 'Zurück an DomusVox auf {host}',
   skBackHint: 'Nimmt die ganze Etage mit. DomusVox zeigt, was sich ändert, bevor es übernimmt.',
   skBackLoose: 'Noch nicht über eine Tür verbunden, darum gehen sie dorthin zurück, wo sie gezeichnet sind: {rooms}.',
-=======
->>>>>>> origin/claude/project-thread-kwiyrh
   diagTitle: 'Diagnose',
   diagIntro: 'Was laserlog über Browser und Laser weiß. Das hilft, wenn etwas nicht klappt oder du ein neues Gerät beisteuerst.',
   diagLog: 'Protokoll',

@@ -6,10 +6,7 @@
 import { add, intersect, scale, signedArea, sub, unit, type Point } from './geometry';
 import { WALL_THICKNESS, DEFAULT_HEIGHT, type Opening, type OpeningKind, type Sketch, SKETCH_VERSION } from './sketch';
 import type { Handoff, HandoffBlock } from './openplan';
-<<<<<<< HEAD
 import { flatHandoff, layout } from './flat';
-=======
->>>>>>> origin/claude/project-thread-kwiyrh
 
 export const ROUND_TRIP_VERSION = 1;
 export const FROM_DOMUSVOX = '#/domusvox/v1/';
@@ -210,10 +207,7 @@ export function roomsFromTrip(trip: RoundTrip, surveyId: (i: number) => string):
         height: { value: r3(own > 0 ? own : fallbackHeight), measured: false },
         later: [],
         counter: 1,
-<<<<<<< HEAD
         thicknesses: edgeWalls.map((w) => r3(w?.thickness ?? WALL_THICKNESS)),
-=======
->>>>>>> origin/claude/project-thread-kwiyrh
       },
       edgeWalls,
       centre: pts,
@@ -286,7 +280,6 @@ export function roomsFromTrip(trip: RoundTrip, surveyId: (i: number) => string):
   }
   return out.map((r) => ({ domusvoxId: r.domusvoxId, name: r.name, sketch: r.sketch }));
 }
-<<<<<<< HEAD
 
 /* ---------- back to DomusVox ---------- */
 
@@ -355,5 +348,3 @@ export function looseRooms(rooms: readonly ProjectRoom[]): ProjectRoom[] {
   const first = order.find((id) => sketches[id]);
   return rooms.filter((r) => r.sketch && first && flat.root[r.id] !== flat.root[first]);
 }
-=======
->>>>>>> origin/claude/project-thread-kwiyrh
