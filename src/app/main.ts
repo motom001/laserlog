@@ -18,6 +18,7 @@ import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
 import { swipeable } from './swipe';
 import { createSketchView } from './sketchview';
+import { runTour } from './tour';
 import {
   BackupError,
   LOGO_MAX,
@@ -1579,10 +1580,10 @@ const sketchView = createSketchView({
 });
 /** Quick measure has no room, so no sketch. */
 function sketchShown() {
-  return state.sketchView && !isQuick() && page === 'survey';
+  return state.surveyView === 'sketch' && !isQuick() && page === 'survey';
 }
 function renderSurveyView() {
-  const sketch = state.sketchView && !isQuick();
+  const sketch = state.surveyView === 'sketch' && !isQuick();
   $('view-switch').hidden = isQuick();
   $('view-list').setAttribute('aria-pressed', String(!sketch));
   $('view-sketch').setAttribute('aria-pressed', String(sketch));
@@ -1594,8 +1595,9 @@ function renderSurveyView() {
 }
 for (const [id, on] of [['view-list', false], ['view-sketch', true]] as const) {
   $(id).addEventListener('click', () => {
-    if (state.sketchView === on) return;
-    state.sketchView = on;
+    const view = on ? 'sketch' : 'list';
+    if (state.surveyView === view) return;
+    state.surveyView = view;
     save();
     renderSurveyView();
     if (on) sketchView.open();
@@ -1613,8 +1615,74 @@ function renderAll() {
   route();
 }
 
+// ---------------------------------------------------------------------------
+// The tour (src/app/tour.ts), as Ablago's: by itself on the first visit, again under #tour.
+
+const TOUR_KEY = 'laserlog.tour';
+function tourState(): string | null {
+  try {
+    return localStorage.getItem(TOUR_KEY);
+  } catch {
+    return 'seen';
+  }
+}
+function startTour(auto: boolean) {
+  const step = (target: string, key: 'Brand' | 'Areas' | 'Laser' | 'Start' | 'Projects' | 'Sketch' | 'Help', go?: string) => ({
+    target,
+    go,
+    title: t(`tour${key}Title`),
+    text: t(`tour${key}Text`),
+    where: t(`tour${key}Where`),
+  });
+  runTour(
+    [
+      step('.appbar__brand', 'Brand', '#measure'),
+      step('.appbar__areas', 'Areas'),
+      // The left column; on a phone it shows on its own at #measure/projects.
+      step('.laser-entry', 'Laser', '#measure/projects'),
+      step('#start-list', 'Start', '#measure/projects'),
+      step('#project-list', 'Projects', '#measure/projects'),
+      step('#view-switch', 'Sketch', '#measure/survey'),
+      step('#help', 'Help'),
+    ],
+    {
+      heading: t('tourHeading'),
+      step: (n, of) => t('tourStep', { n, count: of }),
+      next: t('tourNext'),
+      back: t('tourBack'),
+      done: t('tourDone'),
+      skip: t('tourSkip'),
+      skipTitle: t('tourSkipTitle'),
+      later: t('tourLater'),
+      laterTitle: t('tourLaterTitle'),
+      end: t('tourEnd'),
+    },
+    auto,
+    (how) => {
+      try {
+        localStorage.setItem(TOUR_KEY, how);
+      } catch {
+        // without storage it may come again next time
+      }
+    },
+  );
+}
+// #tour starts it from a link (start page, workbench, the help pages); the address goes back to where it was.
+function tourFromAddress(back = '#measure') {
+  if (location.hash !== '#tour') return false;
+  history.replaceState(null, '', back);
+  route();
+  startTour(false);
+  return true;
+}
+window.addEventListener('hashchange', (e) => {
+  const was = new URL(e.oldURL).hash;
+  void tourFromAddress(was && was !== '#tour' ? was : '#measure');
+});
+
 renderAll();
 sketchView.open();
+if (!tourFromAddress() && tourState() !== 'seen') startTour(true);
 void autoConnect();
 
 // A new version: say so below the header and offer to reload, so nobody needs a forced reload.
