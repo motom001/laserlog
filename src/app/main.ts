@@ -129,11 +129,11 @@ function applyTexts() {
     el.textContent = t(el.dataset.t as TextKey);
   }
   $<HTMLInputElement>('room').placeholder = t('roomPlaceholder');
-  $<HTMLAnchorElement>('about').href = lang === 'de' ? './docs/de/' : './docs/';
-  const docs = lang === 'de' ? './docs/de/' : './docs/';
-  $<HTMLAnchorElement>('help').href = `${docs}help/`;
-  $<HTMLAnchorElement>('diag-help').href = `${docs}help/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
-  $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './docs/de/concept/03-devices/' : './docs/concept/03-devices/';
+  $<HTMLAnchorElement>('about').href = lang === 'de' ? './help/de/' : './help/';
+  const docs = lang === 'de' ? './help/de/' : './help/';
+  $<HTMLAnchorElement>('help').href = `${docs}guide/`;
+  $<HTMLAnchorElement>('diag-help').href = `${docs}guide/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
+  $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './help/de/concept/03-devices/' : './help/concept/03-devices/';
   const root = document.documentElement;
   if (state.theme === 'auto') root.removeAttribute('data-theme');
   else root.dataset.theme = state.theme;

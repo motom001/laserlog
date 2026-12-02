@@ -117,7 +117,7 @@ test('shows diagnostics in the workbench and fills the issue report', async ({ p
   expect(url.searchParams.get('template')).toBe('2-device.yml');
   expect(url.searchParams.get('diagnostics')).toContain('Device family:    Bosch PLR / GLM / UD (bosch)');
 
-  await expect(page.getByRole('link', { name: 'Hilfe' })).toHaveAttribute('href', './docs/de/help/');
+  await expect(page.getByRole('link', { name: 'Hilfe' })).toHaveAttribute('href', './help/de/guide/');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });

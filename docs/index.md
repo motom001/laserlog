@@ -19,7 +19,7 @@
 4. Tick two values for area and perimeter, three for volume.
 5. **Copy** pastes into a spreadsheet, **Download CSV** gives you a file.
 
-Stuck? The [help](help.md) explains how laserlog works, how to start and what to do when the laser is not found.
+Stuck? The [help](guide.md) explains how laserlog works, how to start and what to do when the laser is not found.
 
 ## Concept
 
