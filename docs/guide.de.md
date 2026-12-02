@@ -67,4 +67,4 @@ Beide öffnen ein neues GitHub-Issue, in dem der Diagnose-Bericht schon steht. D
 
 Der Bericht enthält Browser, Gerätenamen, Dienste und die Rohdaten, die der Laser gesendet hat. Er enthält **keine** Bluetooth-Adresse, **keine** Seriennummer und **nicht** deine Messliste. Schau ihn trotzdem kurz an, bevor du ihn abschickst.
 
-Ohne GitHub-Konto kannst du den Bericht per E-Mail schicken, sobald der E-Mail-Link in der Werkbank erscheint.
+Ohne GitHub-Konto nimm in der Werkbank **Per E-Mail senden**: Dein Mailprogramm öffnet sich mit dem Bericht an devices@laserlog.de.

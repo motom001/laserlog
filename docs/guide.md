@@ -67,4 +67,4 @@ Both open a new GitHub issue with the diagnostics report already filled in. You 
 
 The report contains the browser, the device name, the services and the frames the laser sent. It contains **no** Bluetooth address, **no** serial number and **not** your measurements list. Please check it before you send it anyway.
 
-Without a GitHub account you can send the report by e-mail, once the e-mail link appears in the Workbench.
+Without a GitHub account, use **Send by e-mail** in the Workbench: it opens your mail program with the report addressed to devices@laserlog.de.
