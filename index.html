@@ -25,24 +25,28 @@
     <div class="appbar__menus">
       <details class="menu" id="menu-export">
         <summary data-t="menuExport"></summary>
+        <div class="menu__scrim" aria-hidden="true"></div>
         <div class="menu__panel">
-          <button id="copy-all" type="button" data-t="copy"></button>
-          <button id="csv" type="button" data-t="csv"></button>
-          <p id="export-status" class="menu__status" role="status"></p>
+          <button id="copy-all" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="copy"></span></button>
+          <button id="csv" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="csv"></span></button>
+          <p class="result result--good" role="status"><span id="export-status"></span></p>
         </div>
       </details>
       <details class="menu" id="menu-display">
         <summary data-t="menuDisplay"></summary>
+        <div class="menu__scrim" aria-hidden="true"></div>
         <div class="menu__panel">
-          <label for="lang" data-t="language"></label>
-          <select id="lang">
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </select>
-          <label for="unit" data-t="unit"></label>
-          <select id="unit"></select>
-          <button id="large-text" type="button" aria-pressed="false" data-t="largeText"></button>
-          <button id="high-contrast" type="button" aria-pressed="false" data-t="highContrast"></button>
+          <p class="menu__group" id="language-label" data-t="language"></p>
+          <div role="group" aria-labelledby="language-label" id="language-options"></div>
+          <div class="menu__separator"></div>
+          <p class="menu__group" id="unit-label" data-t="unit"></p>
+          <div role="group" aria-labelledby="unit-label" id="unit-options"></div>
+          <div class="menu__separator"></div>
+          <p class="menu__group" id="theme-label" data-t="theme"></p>
+          <div role="group" aria-labelledby="theme-label" id="theme-options"></div>
+          <div class="menu__separator"></div>
+          <p class="menu__group" id="text-size-label" data-t="textSize"></p>
+          <div role="group" aria-labelledby="text-size-label" id="text-size-options"></div>
         </div>
       </details>
     </div>
@@ -88,12 +92,12 @@
     <section aria-labelledby="list-title">
       <div class="list-head">
         <h2 id="list-title" data-t="listTitle"></h2>
-        <p id="list-status" class="list-status" role="status">
+        <p id="list-status" class="result" role="status">
           <span id="list-status-text"></span>
-          <button id="undo" type="button" hidden data-t="undo"></button>
+          <button id="undo" class="small" type="button" hidden data-t="undo"></button>
         </p>
       </div>
-      <p id="empty" class="hint" data-t="empty"></p>
+      <p id="empty" class="empty" data-t="empty"></p>
       <div id="list"></div>
     </section>
   </main>
@@ -109,11 +113,11 @@
       <h2 data-t="dataTitle"></h2>
       <p data-t="privacy"></p>
       <div class="buttons">
-        <button id="clear" type="button" class="danger" data-t="clearAll"></button>
+        <button id="clear" type="button" data-t="clearAll"></button>
       </div>
-      <p id="clear-status" class="list-status" role="status">
+      <p id="clear-status" class="result" role="status">
         <span id="clear-status-text"></span>
-        <button id="clear-undo" type="button" hidden data-t="undo"></button>
+        <button id="clear-undo" class="small" type="button" hidden data-t="undo"></button>
       </p>
     </section>
     <section class="card">

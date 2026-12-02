@@ -63,7 +63,8 @@ test('has Measure and Workbench in the header bar, with display options and dele
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.getByText('Darstellung', { exact: true }).click();
   await page.getByRole('button', { name: 'Hoher Kontrast' }).click();
-  await expect(page.locator('html')).toHaveClass(/high-contrast/);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
+  await expect(page.getByRole('button', { name: 'Hoher Kontrast' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Werkbank' }).click();
   await expect(page.getByRole('heading', { name: 'Werkbank', level: 1 })).toBeVisible();
@@ -73,3 +74,16 @@ test('has Measure and Workbench in the header bar, with display options and dele
   await page.getByRole('link', { name: 'Messen' }).click();
   await expect(page.locator('#live')).toHaveText('1,500 m');
 });
+
+for (const theme of ['Dunkel', 'Hoher Kontrast']) {
+  test(`has no accessibility violations in "${theme}" with the Display menu open`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('Länge', { exact: true }).fill('2,5');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
+    await page.getByText('Darstellung', { exact: true }).click();
+    await page.getByRole('button', { name: theme }).click();
+    await expect(page.getByRole('button', { name: theme })).toHaveAttribute('aria-pressed', 'true');
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(result.violations).toEqual([]);
+  });
+}
