@@ -15,7 +15,7 @@
 
 1. App öffnen und **Laser verbinden** drücken. Vorher die Hersteller-App schließen, damit der Laser frei ist.
 2. Den Laser in der Liste des Browsers auswählen.
-3. Raum eintragen, dann mit der Taste am Laser messen. Jeder Wert landet in der Liste.
+3. Raum eintragen, dann mit der Messtaste am Laser-Gerät selbst messen (nicht in der App). Jeder Wert landet in der Liste.
 4. Zwei Werte ankreuzen für Fläche und Umfang, drei für Volumen.
 5. **Kopieren** fügt in eine Tabelle ein, **CSV herunterladen** liefert eine Datei.
 
