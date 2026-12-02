@@ -256,6 +256,27 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
 }
 
 /*
+ * Banner below the header (Ablago "vertretungsbanner erreichbarkeit"): full width, one line of text
+ * and a small inverted button. --new in the accent (a new version), --problem in red (something is
+ * wrong, e.g. the laser is gone), --back in green (works again). States are said in words too.
+ */
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  --banner: var(--accent); --banner-text: var(--accent-text);
+  background: var(--banner); color: var(--banner-text); font-size: 0.9643rem;
+}
+.banner[hidden] { display: none; }
+.banner--problem { --banner: var(--problem); --banner-text: var(--surface); }
+.banner--back { --banner: var(--ok); --banner-text: var(--surface); }
+.banner p { margin: 0; flex: 1 1 18rem; }
+.banner a { color: inherit; }
+.banner button,
+.banner button:hover:not(:disabled) { background: var(--banner-text); border-color: var(--banner-text); color: var(--banner); }
+.banner__buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.banner button:focus-visible, .banner a:focus-visible { outline: var(--focus-width) solid var(--banner-text); outline-offset: 2px; }
+
+/*
  * Menu (Ablago "Menü"): a button with an arrow; the list floats below with
  * plain rows, a ✓ marks the current choice. On a phone the list is a sheet
  * from the bottom with a scrim behind.
@@ -380,6 +401,39 @@ time { color: var(--muted); font-size: 0.8929rem; font-variant-numeric: tabular-
 .calc dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.25rem 1rem; margin: 0.5rem auto 0; }
 .calc dt { color: var(--muted); font-size: 0.8929rem; }
 .calc dd { margin: 0 0 0.25rem; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Help link in the header bar: a quiet link, it leads somewhere. */
+.appbar__help { display: inline-flex; align-items: center; padding: 0 4px; font-weight: 600; }
+@media (pointer: coarse) {
+  .appbar__help { min-height: 44px; }
+}
+
+/* Workbench diagnostics: facts as label and value, the log as monospace text. */
+.subhead { margin-top: 1.25rem; font-size: 1rem; }
+.subhead + p { margin-top: 4px; }
+.facts { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: 2px 16px; margin: 0.75rem 0 0; }
+.facts > div { display: contents; }
+.facts dt { color: var(--muted); font-size: 0.8929rem; }
+.facts dd { margin: 0; overflow-wrap: anywhere; font-size: 0.9286rem; }
+@media (max-width: 30rem) {
+  .facts { grid-template-columns: 1fr; }
+  .facts dd { margin-bottom: 4px; }
+}
+.log {
+  max-height: 16rem; overflow: auto; margin: 0.5rem 0 0; padding: 8px 10px;
+  background: var(--sink); border: 1px solid var(--line); border-radius: var(--radius);
+  font: 0.8125rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+/* Steps of a guide; the current one gets the soft accent, as a chosen row does. */
+.steps { margin: 0.5rem 0 0; padding-inline-start: 1.5rem; }
+.steps li { padding: 4px 8px; border-radius: var(--radius); }
+.steps li + li { margin-top: 2px; }
+.steps li[aria-current="step"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.links { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; }
+.links li + li { margin-top: 4px; }
+@media (pointer: coarse) {
+  .links a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }

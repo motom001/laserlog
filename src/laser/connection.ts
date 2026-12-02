@@ -11,6 +11,7 @@
 // via isWebBluetoothAvailable().
 
 import { laserMeterAdapters, type LaserMeterAdapter } from './adapters';
+import { logEvent, propertyNames, toHex, type LaserDiagnostics, type LaserEvent } from './diagnostics';
 
 export type LaserMeterStatus =
   | 'unsupported'
@@ -21,6 +22,20 @@ export type LaserMeterStatus =
   | 'reconnecting'
   | 'disconnected'
   | 'error';
+
+/** What went wrong, so apps can say it in their own language. */
+export type LaserErrorCode = 'unsupported' | 'no-service' | 'not-connected' | 'cannot-measure' | 'lost';
+
+/** An error of the laser module; message stays English for logs and reports. */
+export class LaserError extends Error {
+  constructor(
+    readonly code: LaserErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'LaserError';
+  }
+}
 
 export interface LaserReading {
   /** Distance as reported by the device, in metres. */
@@ -36,6 +51,7 @@ export interface LaserMeterConnection {
   measure(): Promise<void>;
   /** True when the connected device family supports remote measurement. */
   readonly canMeasure: boolean;
+  /** Name the browser reports, else the detected family name, else null. */
   readonly deviceName: string | null;
 }
 
@@ -43,6 +59,12 @@ export interface ConnectOptions {
   onReading: (r: LaserReading) => void;
   onStatus?: (s: LaserMeterStatus) => void;
   onError?: (e: Error) => void;
+  /**
+   * Filled while connecting and running: device, profile and a log of frames.
+   * Pass one from createDiagnostics(); onDiagnostics fires after every change.
+   */
+  diagnostics?: LaserDiagnostics;
+  onDiagnostics?: (d: LaserDiagnostics) => void;
 }
 
 /** How many times to retry after an unexpected GATT drop, and the base backoff. */
@@ -77,16 +99,26 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * (device sleep, out of range); calling disconnect() stops that.
  */
 export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMeterConnection> {
-  const { onReading, onStatus, onError } = opts;
-  const status = (s: LaserMeterStatus) => onStatus?.(s);
+  const { onReading, onStatus, onError, diagnostics: diag, onDiagnostics } = opts;
+  const log = (kind: LaserEvent['kind'], text: string, hex?: string) => {
+    if (!diag) return;
+    logEvent(diag, { at: Date.now(), kind, text, hex });
+    onDiagnostics?.(diag);
+  };
+  const status = (s: LaserMeterStatus) => {
+    log('status', s);
+    onStatus?.(s);
+  };
 
   if (!isWebBluetoothAvailable()) {
     status('unsupported');
-    throw new Error('Web Bluetooth is not available in this browser.');
+    throw new LaserError('unsupported', 'Web Bluetooth is not available in this browser.');
   }
 
   status('requesting');
   const device = await navigator.bluetooth.requestDevice(buildRequestOptions());
+  if (diag) diag.deviceName = device.name || null;
+  log('info', device.name ? `chosen device "${device.name}"` : 'chosen device (browser reports no name)');
 
   let adapter: LaserMeterAdapter | null = null;
   let characteristic: BluetoothRemoteGATTCharacteristic | null = null;
@@ -96,6 +128,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     const value = (event.target as BluetoothRemoteGATTCharacteristic).value;
     if (!value || !adapter) return;
     const meters = adapter.parseDistanceMeters(value);
+    log('rx', meters === null ? 'no distance' : `${meters.toFixed(4)} m`, toHex(value));
     if (meters === null) return;
     onReading({ meters, timestamp: Date.now() });
   }
@@ -110,15 +143,25 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
           const service = await server.getPrimaryService(profile.service);
           characteristic = await service.getCharacteristic(profile.characteristic);
           adapter = candidate;
+          if (diag) {
+            diag.adapterId = candidate.id;
+            diag.adapterName = candidate.name;
+            diag.service = String(profile.service);
+            diag.characteristic = String(profile.characteristic);
+            diag.properties = propertyNames(characteristic.properties);
+          }
+          log('info', `found ${candidate.id} profile ${profile.service}`);
           break;
         } catch {
           // profile not present on this device — try the next
+          log('info', `no ${candidate.id} profile ${profile.service}`);
         }
       }
       if (adapter) break;
     }
     if (!adapter || !characteristic) {
-      throw new Error('This device does not expose a supported laser-meter service.');
+      log('error', 'no supported laser-meter service');
+      throw new LaserError('no-service', 'This device does not expose a supported laser-meter service.');
     }
     await characteristic.startNotifications(); // enables indications too
     characteristic.addEventListener('characteristicvaluechanged', onValueChanged);
@@ -126,15 +169,18 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
   }
 
   async function write(frame: Uint8Array): Promise<void> {
-    if (!characteristic) throw new Error('The laser meter is not connected.');
+    if (!characteristic) throw new LaserError('not-connected', 'The laser meter is not connected.');
     // Cast bridges the generic Uint8Array<ArrayBufferLike> to the DOM BufferSource type.
     // The Universal Distance 50C only accepts writes without response.
-    if (characteristic.properties.write) await characteristic.writeValueWithResponse(frame as BufferSource);
+    const withResponse = characteristic.properties.write;
+    log('tx', withResponse ? 'write with response' : 'write without response', toHex(frame));
+    if (withResponse) await characteristic.writeValueWithResponse(frame as BufferSource);
     else await characteristic.writeValueWithoutResponse(frame as BufferSource);
   }
 
   async function handleDrop(): Promise<void> {
     if (manualDisconnect) return;
+    log('info', 'link dropped (gattserverdisconnected)');
     characteristic?.removeEventListener('characteristicvaluechanged', onValueChanged);
     characteristic = null;
     status('reconnecting');
@@ -145,13 +191,14 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
         await establish();
         status('connected');
         return;
-      } catch {
+      } catch (e) {
         // keep retrying until attempts run out
+        log('error', `reconnect attempt ${attempt} failed: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
     if (!manualDisconnect) {
       status('disconnected');
-      onError?.(new Error('Lost the connection to the laser meter and could not reconnect.'));
+      onError?.(new LaserError('lost', 'Lost the connection to the laser meter and could not reconnect.'));
     }
   }
 
@@ -162,6 +209,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     await establish();
   } catch (e) {
     device.removeEventListener('gattserverdisconnected', handleDrop);
+    log('error', e instanceof Error ? `${e.name}: ${e.message}` : String(e));
     status('error');
     throw e;
   }
@@ -169,14 +217,15 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
 
   return {
     get deviceName() {
-      return device.name ?? null;
+      // Some browsers (e.g. Chrome on Windows for some lasers) report no name: fall back to the family.
+      return device.name || adapter?.name || null;
     },
     get canMeasure() {
       return !!adapter?.measureFrame;
     },
     async measure() {
       const frame = adapter?.measureFrame?.();
-      if (!frame) throw new Error('This laser meter cannot be triggered remotely.');
+      if (!frame) throw new LaserError('cannot-measure', 'This laser meter cannot be triggered remotely.');
       await write(frame);
     },
     async disconnect() {

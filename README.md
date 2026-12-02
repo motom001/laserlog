@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/logo/laserlog-wordmark.svg" alt="laserlog" width="260"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo/laserlog-wordmark-dark.svg"><img src="docs/assets/logo/laserlog-wordmark.svg" alt="laserlog" width="260"></picture></p>
 
 **Free web app for Bluetooth laser distance meters.** Measure with your laser, collect the values by room, add notes, calculate area and volume, copy or export as CSV. No app to install, no account, no subscription, no upload.
 

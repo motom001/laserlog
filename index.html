@@ -23,6 +23,7 @@
       <a id="area-workbench" href="#workbench" data-t="areaWorkbench"></a>
     </nav>
     <div class="appbar__menus">
+      <a id="help" class="appbar__help" href="./docs/help/" data-t="help"></a>
       <details class="menu" id="menu-export">
         <summary data-t="menuExport"></summary>
         <div class="menu__scrim" aria-hidden="true"></div>
@@ -51,6 +52,20 @@
       </details>
     </div>
   </header>
+  <!-- Banners below the header, as in Ablago (.banner in style.css). A new version: src/app/update.ts. -->
+  <div class="banners" aria-live="polite">
+    <div id="update" class="banner banner--new" hidden>
+      <p><strong data-t="updateAvailable"></strong> <span data-t="updateHint"></span></p>
+      <button id="update-reload" class="small" type="button" data-t="updateReload"></button>
+    </div>
+    <div id="laser-problem" class="banner banner--problem" role="alert" hidden>
+      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench" data-t="problemDetails"></a></p>
+      <span class="banner__buttons">
+        <button id="laser-reconnect" class="small" type="button" data-t="reconnect"></button>
+        <button id="laser-problem-ok" class="small" type="button" data-t="ok"></button>
+      </span>
+    </div>
+  </div>
 
   <main id="page-measure">
     <h1 class="visually-hidden" data-t="areaMeasure"></h1>
@@ -58,7 +73,6 @@
       <h2 id="live-label" data-t="laser"></h2>
       <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
       <p id="unsupported" class="note" hidden data-t="unsupported"></p>
-      <p id="error" class="problem" hidden role="alert"></p>
       <output id="live" class="live" aria-live="polite"></output>
       <div class="buttons">
         <button id="connect" class="primary" type="button" data-t="connect"></button>
@@ -108,6 +122,42 @@
       <h2 data-t="devicesTitle"></h2>
       <p data-t="worksWith"></p>
       <p><a id="devices-link" href="./docs/concept/03-devices/" data-t="devicesLink"></a></p>
+    </section>
+    <section class="card" aria-labelledby="diag-title">
+      <h2 id="diag-title" data-t="diagTitle"></h2>
+      <p class="hint" data-t="diagIntro"></p>
+      <dl id="diag-facts" class="facts"></dl>
+      <h3 id="diag-log-title" class="subhead" data-t="diagLog"></h3>
+      <pre id="diag-log" class="log" role="region" tabindex="0" aria-labelledby="diag-log-title"></pre>
+      <div class="buttons">
+        <button id="diag-copy" type="button" data-t="diagCopy"></button>
+      </div>
+      <p class="result" role="status"><span id="diag-status"></span></p>
+
+      <h3 class="subhead" data-t="probeTitle"></h3>
+      <p data-t="probeIntro"></p>
+      <ol id="probe-steps" class="steps">
+        <li><strong data-t="probeStep1Title"></strong> <span data-t="probeStep1"></span></li>
+        <li><strong data-t="probeStep2Title"></strong> <span data-t="probeStep2"></span></li>
+        <li><strong data-t="probeStep3Title"></strong> <span data-t="probeStep3"></span></li>
+        <li><strong data-t="probeStep4Title"></strong> <span data-t="probeStep4"></span></li>
+        <li><strong data-t="probeStep5Title"></strong> <span data-t="probeStep5"></span></li>
+        <li><strong data-t="probeStep6Title"></strong> <span data-t="probeStep6"></span></li>
+      </ol>
+      <div class="buttons">
+        <button id="probe" type="button" data-t="probeStart"></button>
+        <button id="probe-stop" type="button" data-t="probeStop" hidden></button>
+      </div>
+      <p class="result" role="status"><span id="probe-status"></span></p>
+
+      <h3 class="subhead" data-t="reportTitle"></h3>
+      <p data-t="reportIntro"></p>
+      <ul class="links">
+        <li><a id="report-device" href="https://github.com/motom001/laserlog/issues/new?template=2-device.yml" data-t="reportDevice"></a></li>
+        <li><a id="report-problem" href="https://github.com/motom001/laserlog/issues/new?template=3-problem.yml" data-t="reportProblem"></a></li>
+        <li id="report-mail-item" hidden><a id="report-mail" href="mailto:" data-t="reportMail"></a></li>
+      </ul>
+      <p class="hint"><span data-t="diagPrivacy"></span> <a id="diag-help" href="./docs/help/#report-a-problem" data-t="diagHelp"></a></p>
     </section>
     <section class="card">
       <h2 data-t="dataTitle"></h2>

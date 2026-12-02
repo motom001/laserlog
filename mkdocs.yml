@@ -52,6 +52,7 @@ plugins:
           copyright: laserlog-Mitwirkende · Apache-2.0 · keine Verbindung zu Herstellern · <a href="https://github.com/sponsors/motom001">Projekt unterstützen</a>
           nav_translations:
             Home: Start
+            Help: Hilfe
             Concept: Konzept
             Vision: Zielbild
             Personas and use cases: Personas und Anwendungsfälle
@@ -68,6 +69,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Help: help.md
   - Concept:
       - Vision: concept/01-vision.md
       - Personas and use cases: concept/02-personas-use-cases.md
