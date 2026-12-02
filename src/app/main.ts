@@ -1,4 +1,5 @@
 import {
+  LaserError,
   connectLaserMeter,
   createDiagnostics,
   formatReport,
@@ -194,14 +195,45 @@ function renderStatus() {
   renderDiagnostics();
 }
 
-function showError(message: string | null) {
-  const el = $('error');
-  el.hidden = !message;
-  el.textContent = message ? t('errorPrefix', { message }) : '';
+/** A laser problem, said in the person's language; the English details go to the diagnostics log. */
+type Problem = 'lost' | 'no-service' | 'connect' | 'measure';
+let problem: Problem | null = null;
+
+function problemOf(e: unknown, fallback: Problem): Problem {
+  if (e instanceof LaserError) {
+    if (e.code === 'lost') return 'lost';
+    if (e.code === 'no-service') return 'no-service';
+  }
+  return fallback;
+}
+
+/** Red banner below the header bar, as in Ablago when the server is gone. */
+function showProblem(p: Problem | null) {
+  problem = p;
+  renderProblem();
+}
+
+function renderProblem() {
+  $('laser-problem').hidden = problem === null;
+  if (problem === null) return;
+  const texts: Record<Problem, [TextKey, TextKey]> = {
+    lost: ['problemLostTitle', 'problemLost'],
+    'no-service': ['problemNoServiceTitle', 'problemNoService'],
+    connect: ['problemConnectTitle', 'problemConnect'],
+    measure: ['problemMeasureTitle', 'problemMeasure'],
+  };
+  $('laser-problem-title').textContent = t(texts[problem][0]);
+  $('laser-problem-text').textContent = t(texts[problem][1]);
+  $('laser-reconnect').hidden = status === 'unsupported';
+}
+
+function logError(e: unknown) {
+  logEvent(diag, { at: Date.now(), kind: 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+  renderDiagnostics();
 }
 
 async function connect() {
-  showError(null);
+  showProblem(null);
   // A new device: forget the old one, keep the log.
   Object.assign(diag, { ...createDiagnostics(), events: diag.events });
   try {
@@ -213,7 +245,11 @@ async function connect() {
         status = s;
         renderStatus();
       },
-      onError: (e) => showError(e.message),
+      onError: (e) => {
+        connection = null;
+        showProblem(problemOf(e, 'lost'));
+        renderStatus();
+      },
     });
     renderStatus();
     void keepAwake();
@@ -222,7 +258,7 @@ async function connect() {
     const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
     logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     status = cancelled ? 'idle' : 'error';
-    if (!cancelled) showError(e instanceof Error ? e.message : String(e));
+    if (!cancelled) showProblem(problemOf(e, 'connect'));
     renderStatus();
   }
 }
@@ -530,7 +566,7 @@ async function probe() {
   } catch (e) {
     const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
     logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
-    setResult(cancelled ? '' : t('errorPrefix', { message: e instanceof Error ? e.message : String(e) }), cancelled ? null : 'problem');
+    setResult(cancelled ? '' : `${t('problemConnectTitle')} ${t('problemConnect')}`, cancelled ? null : 'problem');
   } finally {
     probeAbort = null;
     $<HTMLButtonElement>('probe').disabled = false;
@@ -543,6 +579,11 @@ async function probe() {
 // Wiring
 
 $('probe').addEventListener('click', () => void probe());
+$('laser-reconnect').addEventListener('click', () => {
+  location.hash = '#measure';
+  void connect();
+});
+$('laser-problem-ok').addEventListener('click', () => showProblem(null));
 $('probe-stop').addEventListener('click', () => probeAbort?.abort());
 $('diag-copy').addEventListener('click', () => void copyReport());
 
@@ -553,7 +594,10 @@ $('disconnect').addEventListener('click', () => {
   connection = null;
 });
 $('measure').addEventListener('click', () => {
-  connection?.measure().catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)));
+  connection?.measure().catch((e: unknown) => {
+    logError(e);
+    showProblem('measure');
+  });
 });
 
 const roomInput = $<HTMLInputElement>('room');
@@ -628,6 +672,7 @@ $('calc-clear').addEventListener('click', () => {
 function renderAll() {
   applyTexts();
   renderStatus();
+  renderProblem();
   renderLive();
   renderList();
   route();
