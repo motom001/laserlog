@@ -65,6 +65,11 @@ export interface ConnectOptions {
    */
   diagnostics?: LaserDiagnostics;
   onDiagnostics?: (d: LaserDiagnostics) => void;
+  /**
+   * A device the person allowed before (from navigator.bluetooth.getDevices()),
+   * to connect without the chooser. Without it the chooser opens.
+   */
+  device?: BluetoothDevice;
 }
 
 /** How many times to retry after an unexpected GATT drop, and the base backoff. */
@@ -74,6 +79,34 @@ const RECONNECT_BASE_DELAY_MS = 600;
 /** Feature-detect Web Bluetooth (false on SSR and unsupported browsers, e.g. iOS Safari). */
 export function isWebBluetoothAvailable(): boolean {
   return typeof navigator !== 'undefined' && !!navigator.bluetooth;
+}
+
+/** Can this browser list lasers allowed before, so a page can connect without the chooser? */
+export function canRememberDevices(): boolean {
+  return isWebBluetoothAvailable() && typeof navigator.bluetooth.getDevices === 'function';
+}
+
+/**
+ * Wait until a laser allowed before shows up (switched on, in range) and resolve
+ * with it. Prefers `name`; resolves null when the browser lists none. Uses
+ * watchAdvertisements() where the browser has it, else returns the device at once
+ * and leaves the retry to the GATT connect.
+ */
+export async function waitForKnownDevice(name: string | null, signal?: AbortSignal): Promise<BluetoothDevice | null> {
+  if (!canRememberDevices()) return null;
+  const devices = await navigator.bluetooth.getDevices();
+  const device = devices.find((d) => name && d.name === name) ?? devices[0];
+  if (!device) return null;
+  if (typeof device.watchAdvertisements !== 'function') return device;
+  const controller = new AbortController();
+  signal?.addEventListener('abort', () => controller.abort());
+  await device.watchAdvertisements({ signal: controller.signal });
+  await new Promise<void>((resolve, reject) => {
+    device.addEventListener('advertisementreceived', () => resolve(), { once: true });
+    controller.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+  });
+  controller.abort();
+  return device;
 }
 
 /** Build `requestDevice` options covering every registered adapter (filters are OR'd). */
@@ -116,7 +149,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
   }
 
   status('requesting');
-  const device = await navigator.bluetooth.requestDevice(buildRequestOptions());
+  const device = opts.device ?? (await navigator.bluetooth.requestDevice(buildRequestOptions()));
   if (diag) diag.deviceName = device.name || null;
   log('info', device.name ? `chosen device "${device.name}"` : 'chosen device (browser reports no name)');
 

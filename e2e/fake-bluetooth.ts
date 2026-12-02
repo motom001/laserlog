@@ -3,7 +3,8 @@
 // With { nameless: true } the browser reports no device name, as Chrome on Windows does for some lasers.
 // With { noService: true } the chosen device offers no laser service.
 // window.__laser.drop() cuts the link for good, as when the laser switches itself off.
-export function installFakeLaser(options: { nameless?: boolean; noService?: boolean } = {}) {
+// With { remembers: true } the browser lists the laser as allowed before (getDevices) and it advertises soon.
+export function installFakeLaser(options: { nameless?: boolean; noService?: boolean; remembers?: boolean } = {}) {
   const listeners = new Set<(e: Event) => void>();
   const writes: number[][] = [];
   const requests: unknown[] = [];
@@ -26,11 +27,15 @@ export function installFakeLaser(options: { nameless?: boolean; noService?: bool
     for (const fn of listeners) fn({ target: characteristic } as unknown as Event);
   }
   const deviceListeners = new Set<() => void>();
+  const advertListeners = new Set<() => void>();
   let reachable = true;
   const device = {
     name: options.nameless ? undefined : 'UD 50C test',
-    addEventListener: (_: string, fn: () => void) => deviceListeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => deviceListeners.delete(fn),
+    addEventListener: (type: string, fn: () => void) => (type === 'advertisementreceived' ? advertListeners : deviceListeners).add(fn),
+    removeEventListener: (type: string, fn: () => void) => (type === 'advertisementreceived' ? advertListeners : deviceListeners).delete(fn),
+    watchAdvertisements: async () => {
+      setTimeout(() => advertListeners.forEach((fn) => fn()), 50);
+    },
     gatt: {
       connected: true,
       connect: async () => {
@@ -60,6 +65,7 @@ export function installFakeLaser(options: { nameless?: boolean; noService?: bool
       return device;
     },
     getAvailability: async () => true,
+    ...(options.remembers ? { getDevices: async () => [device] } : {}),
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth });
   (window as unknown as { __laser: unknown }).__laser = { emit, writes, requests, drop };

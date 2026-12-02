@@ -6,6 +6,8 @@ import {
   isWebBluetoothAvailable,
   logEvent,
   probeLaserMeter,
+  canRememberDevices,
+  waitForKnownDevice,
   type Environment,
   type LaserMeterConnection,
   type LaserMeterStatus,
@@ -14,6 +16,19 @@ import { version } from '../../package.json';
 import { describeBrowser, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
+import {
+  BackupError,
+  LOGO_MAX,
+  THEMES,
+  TEXT_SIZES,
+  parseBackup,
+  readSaved,
+  rememberDevice,
+  toBackup,
+  type Saved,
+  type TextSize,
+  type Theme,
+} from './store';
 import { LANGUAGES, format, pickLanguage, type Lang, type TextKey } from './i18n';
 import {
   UNITS,
@@ -26,60 +41,21 @@ import {
   nextName,
   parseLength,
   roomsOf,
-  sanitize,
-  sanitizeProjects,
-  sanitizeSurveys,
   toCsv,
   toTsv,
   type Measurement,
   type Project,
   type Survey,
-  type Unit,
 } from './model';
 
 const STORE_KEY = 'laserlog.v1';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-interface Saved {
-  projects: Project[];
-  surveys: Survey[];
-  items: Measurement[];
-  /** The survey open on the right. */
-  surveyId: string;
-  room: string;
-  unit: Unit;
-  lang: Lang | null;
-  theme: Theme;
-  textSize: TextSize;
-}
-
-/** Display choices as in Ablago: appearance and text size. */
-const THEMES = ['auto', 'light', 'dark', 'contrast'] as const;
-type Theme = (typeof THEMES)[number];
-const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15 } as const;
-type TextSize = keyof typeof TEXT_SIZES;
-
 function load(): Saved {
-  const fallback: Saved = { projects: [], surveys: [], items: [], surveyId: '', room: '', unit: 'm', lang: null, theme: 'auto', textSize: 'normal' };
   try {
-    // largeText and highContrast are the two switches of the first version.
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as
-      | (Partial<Saved> & { largeText?: unknown; highContrast?: unknown })
-      | null;
-    if (!raw) return fallback;
-    return {
-      projects: sanitizeProjects(raw.projects),
-      surveys: sanitizeSurveys(raw.surveys),
-      items: sanitize(raw.items),
-      surveyId: typeof raw.surveyId === 'string' ? raw.surveyId : '',
-      room: typeof raw.room === 'string' ? raw.room : '',
-      unit: UNITS.includes(raw.unit as Unit) ? (raw.unit as Unit) : 'm',
-      lang: raw.lang && raw.lang in LANGUAGES ? raw.lang : null,
-      theme: THEMES.includes(raw.theme as Theme) ? (raw.theme as Theme) : raw.highContrast === true ? 'contrast' : 'auto',
-      textSize: raw.textSize && raw.textSize in TEXT_SIZES ? raw.textSize : raw.largeText === true ? 'large' : 'normal',
-    };
+    return readSaved(JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null'));
   } catch {
-    return fallback;
+    return readSaved(null);
   }
 }
 
@@ -223,7 +199,8 @@ function renderStatus() {
   // The laser entry on the left: what a press does as its name, the state as a dot and in words.
   const connected = status === 'connected';
   $('laser-entry-name').textContent = connected ? name : live || busy || status === 'unsupported' ? t('laser') : t('connect');
-  $('laser-entry-state').textContent = status === 'unsupported' ? t('statusUnsupported') : texts[status];
+  $('laser-entry-state').textContent =
+    status === 'unsupported' ? t('statusUnsupported') : waiting && !live ? t('autoWaiting', { name: waiting.name }) : texts[status];
   // A problem (e.g. the laser was lost) shows red until it is dealt with, as the banner does.
   $('laser-entry-dot').dataset.state = problem && !connected ? 'error' : status;
   const entry = $<HTMLButtonElement>('laser-entry');
@@ -275,7 +252,8 @@ function logError(e: unknown) {
   renderDiagnostics();
 }
 
-async function connect() {
+async function connect(device?: BluetoothDevice) {
+  stopWaiting();
   showProblem(null);
   // A new device: forget the old one, keep the log.
   Object.assign(diag, { ...createDiagnostics(), events: diag.events });
@@ -284,8 +262,10 @@ async function connect() {
       diagnostics: diag,
       onDiagnostics: renderDiagnostics,
       onReading: (r) => addMeasurement(r.meters, 'laser'),
+      device,
       onStatus: (s) => {
         status = s;
+        if (s === 'connected') rememberConnected();
         renderStatus();
       },
       onError: (e) => {
@@ -302,6 +282,40 @@ async function connect() {
     logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     status = cancelled ? 'idle' : 'error';
     if (!cancelled) showProblem(problemOf(e, 'connect'));
+    renderStatus();
+  }
+}
+
+/** Remember the laser for "Your devices" and for connecting by itself next time. */
+function rememberConnected() {
+  const name = connection?.deviceName ?? diag.deviceName ?? diag.adapterName;
+  if (!name) return;
+  state.devices = rememberDevice(state.devices, name, diag.adapterName ?? '');
+  save();
+  renderWorkbench();
+}
+
+/** Connect a known laser by itself: wait until it shows up, then connect without the chooser. */
+let waiting: { name: string; abort: AbortController } | null = null;
+function stopWaiting() {
+  waiting?.abort.abort();
+  waiting = null;
+}
+async function autoConnect() {
+  if (!state.autoConnect || !canRememberDevices() || connection || waiting) return;
+  const name = state.devices[0]?.name ?? null;
+  const abort = new AbortController();
+  waiting = { name: name ?? t('laser'), abort };
+  renderStatus();
+  try {
+    const device = await waitForKnownDevice(name, abort.signal);
+    if (waiting?.abort !== abort) return;
+    waiting = null;
+    if (device) await connect(device);
+    else renderStatus();
+  } catch (e) {
+    if (waiting?.abort === abort) waiting = null;
+    if (!(e instanceof DOMException && e.name === 'AbortError')) logError(e);
     renderStatus();
   }
 }
@@ -657,7 +671,7 @@ $('diag-copy').addEventListener('click', () => void copyReport());
 
 $('connect').addEventListener('click', () => void connect());
 $('laser-entry').addEventListener('click', () => {
-  if (status === 'unsupported') location.hash = '#workbench/laser';
+  if (status === 'unsupported') location.hash = '#workbench/diagnostics';
   else if (status === 'connected' || status === 'reconnecting') {
     $('laser-panel').hidden = !$('laser-panel').hidden;
     renderStatus();
@@ -886,12 +900,185 @@ $('add-survey').addEventListener('click', () => {
   location.hash = `#measure/s/${sv.id}`;
 });
 
+// ---------------------------------------------------------------------------
+// Workbench: your devices, your data
+
+const plural = (n: number, one: TextKey, many: TextKey) => count(n, one, many);
+const summary = (x: Saved) =>
+  [
+    plural(x.projects.length, 'projectsOne', 'projectsMany'),
+    plural(x.surveys.length, 'surveysOne', 'surveysMany'),
+    plural(x.items.length, 'measurementsOne', 'measurementsMany'),
+    plural(x.devices.length, 'devicesOne', 'devicesMany'),
+  ].join(' · ');
+
+function renderWorkbench() {
+  $('known-empty').hidden = state.devices.length > 0;
+  $('known-list').replaceChildren(
+    ...state.devices.map((d) => {
+      const li = document.createElement('li');
+      const text = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = d.name;
+      const sub = document.createElement('span');
+      sub.className = 'entry-sub';
+      const when = d.lastAt ? new Date(d.lastAt).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }) : '';
+      sub.textContent = [d.family && d.family !== d.name ? d.family : '', when ? t('knownLast', { time: when }) : ''].filter(Boolean).join(' · ');
+      text.append(name, sub);
+      const forget = document.createElement('button');
+      forget.type = 'button';
+      forget.className = 'small';
+      forget.textContent = t('forget');
+      forget.setAttribute('aria-label', t('forgetItem', { name: d.name }));
+      forget.addEventListener('click', () => {
+        const before = state.devices;
+        state.devices = state.devices.filter((x) => x !== d);
+        save();
+        renderWorkbench();
+        showUndoAt('known', t('forgotten', { name: d.name }), () => {
+          state.devices = before;
+          save();
+          renderWorkbench();
+        });
+      });
+      li.append(text, forget);
+      return li;
+    }),
+  );
+  const can = canRememberDevices();
+  const sw = $<HTMLButtonElement>('auto-connect');
+  sw.setAttribute('aria-checked', String(state.autoConnect && can));
+  sw.disabled = !can;
+  sw.querySelector('.switch__state')?.remove();
+  const word = document.createElement('span');
+  word.className = 'switch__state';
+  word.textContent = state.autoConnect && can ? t('on') : t('off');
+  sw.append(word);
+  $('auto-hint').textContent = can ? t('autoYes') : t('autoNo');
+
+  const nameField = $<HTMLInputElement>('profile-name');
+  if (document.activeElement !== nameField) nameField.value = state.profile.title;
+  const preview = $<HTMLImageElement>('logo-preview');
+  preview.hidden = !state.profile.logo;
+  if (state.profile.logo) preview.src = state.profile.logo;
+  else preview.removeAttribute('src');
+  $('logo-remove').hidden = !state.profile.logo;
+  $('data-summary').textContent = summary(state);
+}
+
+/** Result with Undo right below what was pressed (Ablago "Ergebnis am Knopf"). */
+function showUndoAt(where: 'known' | 'backup', text: string, undo: (() => void) | null, good = true) {
+  const textEl = $(`${where}-status-text`);
+  const btn = $<HTMLButtonElement>(`${where}-undo`);
+  textEl.textContent = text;
+  textEl.parentElement?.classList.toggle('result--good', good && !undo);
+  textEl.parentElement?.classList.toggle('result--problem', !good);
+  btn.hidden = !undo;
+  btn.onclick = () => {
+    undo?.();
+    textEl.textContent = '';
+    btn.hidden = true;
+  };
+}
+
+$('auto-connect').addEventListener('click', () => {
+  state.autoConnect = !state.autoConnect;
+  save();
+  renderWorkbench();
+  if (state.autoConnect) void autoConnect();
+  else {
+    stopWaiting();
+    renderStatus();
+  }
+});
+
+$('profile-name').addEventListener('input', () => {
+  state.profile.title = $<HTMLInputElement>('profile-name').value;
+  save();
+});
+$('logo-choose').addEventListener('click', () => $('logo-file').click());
+$('logo-file').addEventListener('change', () => {
+  const input = $<HTMLInputElement>('logo-file');
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  const result = (text: string, good: boolean) => {
+    $('logo-status').textContent = text;
+    $('logo-status').parentElement?.classList.toggle('result--good', good);
+    $('logo-status').parentElement?.classList.toggle('result--problem', !good);
+  };
+  if (!['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'].includes(file.type)) return result(t('logoWrongType'), false);
+  const reader = new FileReader();
+  reader.onload = () => {
+    const url = String(reader.result);
+    if (url.length > LOGO_MAX) return result(t('logoTooBig'), false);
+    state.profile.logo = url;
+    save();
+    renderWorkbench();
+    result(t('logoSaved'), true);
+  };
+  reader.readAsDataURL(file);
+});
+$('logo-remove').addEventListener('click', () => {
+  state.profile.logo = '';
+  save();
+  renderWorkbench();
+  $('logo-status').textContent = '';
+  $('logo-choose').focus();
+});
+
+function download(text: string, type: string, file: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function saveBackup(): string {
+  const file = `laserlog-${new Date().toISOString().slice(0, 10)}.json`;
+  download(toBackup(state, `laserlog ${version}`), 'application/json', file);
+  return file;
+}
+$('backup-save').addEventListener('click', () => showUndoAt('backup', t('backupSaved', { file: saveBackup() }), null));
+$('menu-backup').addEventListener('click', () => showExportResult(t('backupSaved', { file: saveBackup() }), true));
+$('backup-load').addEventListener('click', () => $('backup-file').click());
+$('backup-file').addEventListener('change', async () => {
+  const input = $<HTMLInputElement>('backup-file');
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const loaded = parseBackup(await file.text());
+    const before = structuredClone(state);
+    replaceState(loaded);
+    showUndoAt('backup', t('backupLoaded', { summary: summary(state) }), () => replaceState(before));
+  } catch (e) {
+    const code = e instanceof BackupError ? e.code : 'json';
+    showUndoAt('backup', t(code === 'json' ? 'backupNotJson' : code === 'format' ? 'backupNotOurs' : 'backupNewer'), null, false);
+  }
+});
+
+/** Everything new at once (import, undo of an import); the Workbench stays where it is. */
+function replaceState(next: Saved) {
+  Object.assign(state, structuredClone(next));
+  Object.assign(state, ensureStructure(state, { project: t('projectDefault').replace('{n}', '1'), survey: t('surveyDefault').replace('{n}', '1') }));
+  if (!state.surveys.some((x) => x.id === state.surveyId)) state.surveyId = state.surveys[0].id;
+  if (state.lang) lang = state.lang;
+  selected.clear();
+  lastMeters = null;
+  save();
+  $<HTMLInputElement>('room').value = state.room;
+  renderAll();
+}
+
 // Areas: Measure and Workbench, as links in the header bar. The address says
 // which column a phone shows: #measure/projects, #measure/p/<project> (its
 // surveys), #measure/s/<survey> or #measure (the open survey); #workbench (the
 // areas) and #workbench/<area>.
-const WB_AREAS = ['laser', 'data', 'about'] as const;
-let wbArea: (typeof WB_AREAS)[number] = 'laser';
+const WB_AREAS = ['devices', 'data', 'diagnostics', 'about'] as const;
+let wbArea: (typeof WB_AREAS)[number] = 'devices';
 
 function route() {
   const [area, kind, id] = location.hash.slice(1).split('/');
@@ -927,7 +1114,10 @@ function route() {
   document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
   $('calc').hidden = workbench || selected.size === 0;
   $('diag-status').textContent = '';
-  if (workbench) void checkBluetooth();
+  if (workbench) {
+    renderWorkbench();
+    void checkBluetooth();
+  }
   else if (!probeAbort) $('probe-status').textContent = '';
 }
 window.addEventListener('hashchange', () => {
@@ -946,10 +1136,12 @@ function renderAll() {
   renderProblem();
   renderLive();
   renderList();
+  renderWorkbench();
   route();
 }
 
 renderAll();
+void autoConnect();
 
 // A new version: say so below the header and offer to reload, so nobody needs a forced reload.
 let newBuild = '';
