@@ -43,6 +43,19 @@ Go through these steps one after another. Each one rules out a cause.
 
     Why no Bluetooth address (MAC)? Browsers do not give it to web pages, on purpose: it would identify a device across all websites. Instead you find the laser by its signal strength, as above.
 
+## Connect the laser by itself
+
+laserlog can connect the laser you used last as soon as it is switched on, without the chooser: **Workbench → Your devices → Connect a known laser by itself**. The browser has to remember lasers for that. In Chrome and Edge (computer and Android) this is still an experiment you switch on once:
+
+1. Open a new tab.
+2. Copy this address into the address bar and press Enter (web pages may not link it):
+   `chrome://flags/#enable-web-bluetooth-new-permissions-backend`
+3. At the entry **Use the new permissions backend for Web Bluetooth** choose **Enabled** on the right.
+4. Restart the browser with the button at the bottom.
+5. Connect the laser once more in laserlog, then switch on **Connect a known laser by itself**.
+
+From then on laserlog waits for the laser when it opens; the laser entry on the left says "Waiting for …" until it shows up. The Workbench says when the browser cannot do it.
+
 ## Report a problem
 
 In the Workbench, the *Diagnostics* card has links under **Report a problem**:

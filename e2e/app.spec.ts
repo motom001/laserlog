@@ -308,7 +308,16 @@ test('says honestly when the browser cannot connect a known laser by itself', as
   await page.addInitScript(installFakeLaser);
   await page.goto('/#workbench/devices');
   await expect(page.getByRole('switch', { name: /Bekannten Laser/ })).toBeDisabled();
-  await expect(page.locator('#auto-hint')).toContainText('chrome://flags');
+  await expect(page.locator('#auto-hint')).toContainText('noch nicht von selbst');
+  // chrome:// cannot be linked: the exact entry name and the address to copy, step by step.
+  await expect(page.getByText('Use the new permissions backend for Web Bluetooth')).toBeVisible();
+  await expect(page.locator('#auto-flag')).toHaveText('chrome://flags/#enable-web-bluetooth-new-permissions-backend');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Adresse kopieren' }).click();
+  await expect(page.getByText('Kopiert. Füge sie in die Adresszeile')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('chrome://flags/#enable-web-bluetooth-new-permissions-backend');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
 });
 
 test('saves everything as a laserlog file and loads it back, with undo', async ({ page }) => {

@@ -207,6 +207,20 @@
           </button>
         </div>
         <p id="auto-hint" class="hint"></p>
+        <!-- Chrome and Edge: the flag that allows it. Web pages cannot link to chrome://, so the address is there to copy. -->
+        <div id="auto-howto" hidden>
+          <ol class="steps">
+            <li data-t="autoStep1"></li>
+            <li><span data-t="autoStep2"></span>
+              <span class="copy-row"><code id="auto-flag">chrome://flags/#enable-web-bluetooth-new-permissions-backend</code>
+              <button id="auto-flag-copy" class="small" type="button" data-t="copyAddress"></button></span>
+              <span class="result" role="status"><span id="auto-flag-status"></span></span>
+            </li>
+            <li><span data-t="autoStep3"></span> <strong data-t="autoFlagName"></strong> <span data-t="autoStep4"></span></li>
+            <li data-t="autoStep5"></li>
+          </ol>
+          <p class="hint"><a id="auto-help" href="./help/guide/" data-t="autoHelp"></a></p>
+        </div>
       </section>
       <section class="card">
         <h2 data-t="devicesTitle"></h2>
