@@ -193,6 +193,13 @@ label { display: block; font-size: 0.8929rem; font-weight: 600; margin-bottom: 5
 .problem { color: var(--problem); font-size: 0.8929rem; margin-top: 5px; }
 .problem::before { content: "! "; font-weight: 700; }
 .hint { color: var(--muted); font-size: 0.8929rem; margin-top: 5px; }
+/* Support link as in the Ablago workbench: quiet, heart in red, note below. */
+.support { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.support .hint { flex-basis: 100%; margin-top: 0; }
+.support__heart { color: var(--problem); }
+@media (pointer: coarse) {
+  .support a { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
+}
 
 /*
  * Result at the button (Ablago "Ergebnis"): feedback appears where it was
