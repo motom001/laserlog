@@ -32,6 +32,9 @@ Im Aufmaß macht **Zeigen als: Skizze** aus der Liste einen Grundriss.
 4. **Komme nicht ran?** neben dem gewählten Wert bietet die Wege, die passen: in Teilen messen, über die Diagonale, die Gegenwand, indirekt (Pythagoras) oder vorerst schätzen.
 5. **Prüfen.** Sind alle offenen Werte da, führt laserlog durch die berechneten als Kontrollmaße. Ein Kontrollmaß verschiebt nichts, es zeigt die Abweichung: in der Toleranz gelb (±), darüber rot (!), mit der Abweichung in cm über dem Grundriss. Die Toleranz stellst du in der **Werkbank** unter *Deine Geräte*, *Skizzen prüfen* ein.
 
+6. **Fenster und Türen genauer:** antippen, dann **… genauer messen**. Es zeigt sich von vorn, mit Leibung, Rahmen und Glas in Breite und Höhe, Brüstungshöhe, Sturz (gerade, Stichbogen, Rundbogen), Leibungstiefe und Fensterbrett; bei einer Tür Leibung, Zarge außen, lichtes Innenmaß und Wandstärke. Der gewählte Wert leuchtet in der Ansicht auf. Ist das Glas nicht kleiner als der Rahmen oder der Rahmen nicht kleiner als die Leibung, wird es rot.
+7. **Weiter in openPlan3D:** **In openPlan3D öffnen** nimmt den Raum mit, um in 2D und 3D weiterzuplanen. Der Raum steckt nur im Link, nichts wird hochgeladen. **Als openPlan3D-Datei sichern** gibt dasselbe als Datei. Die ganze Skizze mit allen Werten steckt in der laserlog-Datei (Werkbank, *Deine Daten*).
+
 Zustände eines Werts: ✓ gemessen · ≈ aus der Skizze geschätzt · [ ] berechnet · ± gemessen, kleine Abweichung · ! passt nicht.
 
 ## Der Laser wird nicht gefunden

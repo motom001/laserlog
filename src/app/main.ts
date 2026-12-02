@@ -1574,6 +1574,8 @@ const sketchView = createSketchView({
   checks: () => state.checks,
   canMeasure: () => status === 'connected' && !!connection?.canMeasure,
   measure: () => $('measure').click(),
+  name: () => survey().name,
+  download,
 });
 /** Quick measure has no room, so no sketch. */
 function sketchShown() {

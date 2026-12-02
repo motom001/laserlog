@@ -11,6 +11,8 @@ import {
   corner,
   direction,
   derive,
+  detail as openDetail,
+  detailMeasures,
   helps,
   indirect,
   judge,
@@ -29,9 +31,14 @@ import {
   recordDiagonal,
   removeOpening,
   review,
+  setLintel,
+  toHandoff,
+  openPlanLink,
+  openPlanFileName,
   wallLength,
   wallOfKey,
   type Help,
+  type Lintel,
   type Measure,
   type Opening,
   type OpeningKind,
@@ -61,6 +68,9 @@ export interface SketchHost {
   /** A laser is connected that can be triggered from here. */
   canMeasure: () => boolean;
   measure: () => void;
+  /** Name of the survey, for the openPlan3D file. */
+  name: () => string;
+  download: (text: string, type: string, file: string) => void;
 }
 
 export interface SketchView {
@@ -119,6 +129,8 @@ export function createSketchView(host: SketchHost): SketchView {
   let history: (Sketch | undefined)[] = [];
   let fitted = false;
   let R: Review | undefined;
+  /** The window or door measured in detail, by id. */
+  let detailOpen: string | undefined;
 
   const tol = () => host.tolerance();
   const sketch = () => host.sketch();
@@ -154,8 +166,40 @@ export function createSketchView(host: SketchHost): SketchView {
       case 'height':
         return t('skHeight');
       default:
-        return `${openingName(m.opening!)}, ${m.detail!.id}`;
+        return `${openingName(m.opening!)}, ${detailName(m)}`;
     }
+  }
+  const DETAIL_TEXT: Record<OpeningKind, Record<string, TextKey>> = {
+    window: {
+      revealWidth: 'dReveal',
+      frameWidth: 'dFrame',
+      glassWidth: 'dGlass',
+      revealHeight: 'dReveal',
+      frameHeight: 'dFrame',
+      glassHeight: 'dGlass',
+      sill: 'dSill',
+      rise: 'dRise',
+      revealDepth: 'dRevealDepth',
+      ledgeDepth: 'dLedgeDepth',
+      ledgeLength: 'dLedgeLength',
+    },
+    door: {
+      revealWidth: 'dRevealShell',
+      frameWidth: 'dFrameOutside',
+      clearWidth: 'dClear',
+      revealHeight: 'dRevealShell',
+      frameHeight: 'dFrameOutside',
+      clearHeight: 'dClear',
+      wallThickness: 'dWallThickness',
+    },
+  };
+  const GROUP_TEXT = { width: 'groupWidth', height: 'groupHeight', depth: 'groupDepth' } as const;
+  /** "Window frame" alone in the list under its group; "Window frame, Height" where it stands alone. */
+  const detailShort = (m: Measure) => t(DETAIL_TEXT[m.opening!.kind][m.detail!.id]!);
+  function detailName(m: Measure): string {
+    const id = m.detail!.id;
+    const own = m.detail!.group === 'depth' || id === 'sill' || id === 'rise';
+    return own ? detailShort(m) : `${detailShort(m)}, ${t(GROUP_TEXT[m.detail!.group])}`;
   }
   const measureOf = (k: string | undefined) => (k ? R?.measures.find((m) => m.key === k) : undefined);
 
@@ -463,9 +507,14 @@ export function createSketchView(host: SketchHost): SketchView {
       $('sk-helps').hidden = true;
       $('sk-cant').setAttribute('aria-expanded', 'false');
     }
-    const opening = m?.opening && (m.kind === 'gap' || m.kind === 'width') ? m.opening : undefined;
+    const opening = m?.opening;
     $('sk-oprow').hidden = !opening || !!mode;
-    if (opening) $('sk-remove').textContent = t('skRemove', { name: openingName(opening) });
+    if (opening) {
+      $('sk-remove').textContent = t('skRemove', { name: openingName(opening) });
+      // In the detail view its own header leads back to the sketch.
+      $('sk-detail-open').hidden = detailOpen === opening.id;
+      $('sk-detail-open').textContent = t('skDetailOpen', { name: openingName(opening) });
+    }
     renderMode();
     if (m) {
       const value = document.createElement('span');
@@ -516,9 +565,178 @@ export function createSketchView(host: SketchHost): SketchView {
     const s = sketch();
     R = s ? review(s, tol()) : undefined;
     if (sel && !measureOf(sel)) sel = undefined;
+    if (detailOpen && !s?.openings.some((o) => o.id === detailOpen)) detailOpen = undefined;
     draw();
     panel();
+    renderDetail();
+    share();
   }
+
+  /* ---------- a window or door in detail: its view from the front ---------- */
+
+  function renderDetail() {
+    const el = $('sk-detail');
+    const s = sketch();
+    const o = s?.openings.find((q) => q.id === detailOpen);
+    el.hidden = !o;
+    if (!o) return;
+    const list = detailMeasures(o);
+    const V: Record<string, number> = Object.fromEntries(list.map((m) => [m.detail!.id, m.value]));
+    const on = (id: string) => sel === `detail:${o.id}:${id}`;
+    $('sk-detail-title').textContent = t('skDetailTitle', { name: openingName(o) });
+    $('sk-elevation-label').textContent = t('skElevation', { name: openingName(o) });
+    $('sk-lintel-box').hidden = o.kind !== 'window';
+    for (const b of $('sk-lintel').querySelectorAll<HTMLButtonElement>('[data-lintel]')) b.setAttribute('aria-pressed', String(b.dataset.lintel === o.lintel));
+
+    // The view: the opening from the front, the chosen value highlighted with its length.
+    const Wd = Math.max(240, el.clientWidth - 28);
+    const Hd = 230;
+    const win = o.kind === 'window';
+    const arch = win && o.lintel !== 'straight';
+    const outerB = win ? Math.max(V.revealWidth!, V.ledgeLength!) : V.frameWidth!;
+    const outerH = win ? V.sill! + V.revealHeight! + (arch ? (V.rise ?? 0) : 0) : V.frameHeight!;
+    const k = Math.min((Wd - 90) / (outerB + 0.3), (Hd - 30) / (outerH + 0.2));
+    const fx = Wd / 2;
+    const fy = Hd - 18;
+    const X = (m: number) => fx + m * k;
+    const Y = (m: number) => fy - m * k;
+    const line = (id: string) => (on(id) ? 'var(--accent)' : 'var(--text)');
+    const width = (id: string) => (on(id) ? 3 : 1.2);
+    const rect = (b: number, h: number, y0: number, ids: string[], fill = 'none') => {
+      const id = ids.find(on) ?? ids[0]!;
+      return `<rect x="${X(-b / 2)}" y="${Y(y0 + h)}" width="${b * k}" height="${h * k}" fill="${fill}" stroke="${line(id)}" stroke-width="${width(id)}"/>`;
+    };
+    const dimH = (b: number, y: number, id: string) =>
+      on(id) ? `<line x1="${X(-b / 2)}" y1="${Y(y)}" x2="${X(b / 2)}" y2="${Y(y)}" stroke="var(--accent)" stroke-width="2"/><text x="${fx}" y="${Y(y) - 6}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">${esc(short(V[id]!))}</text>` : '';
+    const dimV = (x: number, y0: number, y1: number, id: string) =>
+      on(id) ? `<line x1="${X(x)}" y1="${Y(y0)}" x2="${X(x)}" y2="${Y(y1)}" stroke="var(--accent)" stroke-width="2"/><text x="${X(x) + 6}" y="${(Y(y0) + Y(y1)) / 2 + 5}" font-size="14" font-weight="700" fill="var(--accent)">${esc(short(V[id]!))}</text>` : '';
+    let g = `<rect x="0" y="0" width="${Wd}" height="${Hd}" fill="var(--sink)"/><line x1="10" y1="${fy}" x2="${Wd - 10}" y2="${fy}" stroke="var(--text)" stroke-width="2"/>`;
+    if (win) {
+      const b0 = V.sill!;
+      const top = b0 + V.revealHeight!;
+      const lb = V.revealWidth!;
+      const head = arch ? ` Q ${fx} ${Y(top + 2 * V.rise!)} ${X(lb / 2)} ${Y(top)}` : ` L ${X(lb / 2)} ${Y(top)}`;
+      const reveal = on('revealWidth') || on('revealHeight');
+      g += `<path d="M ${X(-lb / 2)} ${Y(b0)} L ${X(-lb / 2)} ${Y(top)}${head} L ${X(lb / 2)} ${Y(b0)} Z" fill="var(--surface)" stroke="${reveal ? 'var(--accent)' : 'var(--text)'}" stroke-width="${reveal ? 3 : 1.5}"/>`;
+      g += rect(V.frameWidth!, V.frameHeight!, b0 + (V.revealHeight! - V.frameHeight!) / 2, ['frameWidth', 'frameHeight']);
+      g += rect(V.glassWidth!, V.glassHeight!, b0 + (V.revealHeight! - V.glassHeight!) / 2, ['glassWidth', 'glassHeight'], 'var(--accent-soft)');
+      g += `<rect x="${X(-V.ledgeLength! / 2)}" y="${Y(b0)}" width="${V.ledgeLength! * k}" height="${Math.max(4, 0.04 * k)}" fill="${on('ledgeLength') || on('ledgeDepth') ? 'var(--accent)' : 'var(--muted)'}"/>`;
+      g += dimH(lb, top + 0.02, 'revealWidth') + dimH(V.frameWidth!, b0 + (V.revealHeight! + V.frameHeight!) / 2 - 0.03, 'frameWidth') + dimH(V.glassWidth!, b0 + V.revealHeight! / 2, 'glassWidth') + dimH(V.ledgeLength!, b0 - 0.08, 'ledgeLength');
+      g += dimV(lb / 2 + 0.05, b0, top, 'revealHeight') + dimV(V.frameWidth! / 2 - 0.08, b0 + (V.revealHeight! - V.frameHeight!) / 2, b0 + (V.revealHeight! + V.frameHeight!) / 2, 'frameHeight');
+      g += dimV(0, b0 + (V.revealHeight! - V.glassHeight!) / 2, b0 + (V.revealHeight! + V.glassHeight!) / 2, 'glassHeight') + dimV(-lb / 2 - 0.12, 0, b0, 'sill');
+      if (arch) g += dimV(0.02, top, top + V.rise!, 'rise');
+    } else {
+      g += rect(V.frameWidth!, V.frameHeight!, 0, ['frameWidth', 'frameHeight']);
+      const reveal = on('revealWidth') || on('revealHeight');
+      g += `<rect x="${X(-V.revealWidth! / 2)}" y="${Y(V.revealHeight!)}" width="${V.revealWidth! * k}" height="${V.revealHeight! * k}" fill="none" stroke="${reveal ? 'var(--accent)' : 'var(--muted)'}" stroke-dasharray="5 4" stroke-width="${reveal ? 3 : 1.2}"/>`;
+      g += rect(V.clearWidth!, V.clearHeight!, 0, ['clearWidth', 'clearHeight'], 'var(--accent-soft)');
+      g += dimH(V.frameWidth!, V.frameHeight! + 0.02, 'frameWidth') + dimH(V.revealWidth!, V.revealHeight! - 0.06, 'revealWidth') + dimH(V.clearWidth!, V.clearHeight! / 2, 'clearWidth');
+      g += dimV(V.frameWidth! / 2 + 0.05, 0, V.frameHeight!, 'frameHeight') + dimV(V.revealWidth! / 2 - 0.02, 0, V.revealHeight!, 'revealHeight') + dimV(0, 0, V.clearHeight!, 'clearHeight');
+    }
+    const chosen = list.find((m) => m.key === sel);
+    if (chosen?.detail?.group === 'depth') g += `<text x="12" y="20" font-size="13" fill="var(--muted)">${esc(t('skDepthHidden'))}</text>`;
+    const svgEl = $('sk-elevation') as unknown as SVGSVGElement;
+    svgEl.setAttribute('viewBox', `0 0 ${Wd} ${Hd}`);
+    svgEl.innerHTML = g;
+
+    // The values, grouped by width, height and depth; the chosen one marked.
+    const rows = $('sk-detail-rows');
+    const keep = el.scrollTop;
+    const focused = rows.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
+    const out: HTMLElement[] = [];
+    let group = '';
+    for (const m of list) {
+      if (m.detail!.group !== group) {
+        group = m.detail!.group;
+        const h = document.createElement('p');
+        h.className = 'sk-detail__group';
+        h.textContent = t(GROUP_TEXT[m.detail!.group]);
+        out.push(h);
+      }
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sk-drow';
+      b.dataset.key = m.key;
+      b.setAttribute('aria-pressed', String(m.key === sel));
+      const name = document.createElement('span');
+      name.textContent = detailShort(m);
+      const value = document.createElement('span');
+      value.className = 'sk-drow__value';
+      value.style.color = COLOUR[m.state];
+      value.textContent = tagText(m.value, m.state);
+      const said = document.createElement('span');
+      said.className = 'visually-hidden';
+      said.textContent = `, ${stateText(m)}`;
+      b.append(name, value, said);
+      out.push(b);
+    }
+    rows.replaceChildren(...out);
+    el.scrollTop = keep;
+    if (focused) rows.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    const row = sel ? rows.querySelector<HTMLElement>(`[data-key="${CSS.escape(sel)}"]`) : null;
+    if (row && el.dataset.sel !== sel) {
+      const top = row.offsetTop;
+      const bottom = top + row.offsetHeight;
+      if (top < el.scrollTop + 10) el.scrollTop = top - 40;
+      else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight + 10;
+    }
+    el.dataset.sel = sel ?? '';
+  }
+  $('sk-detail-rows').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-key]');
+    if (b) select(b.dataset.key);
+  });
+  $('sk-lintel').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lintel]');
+    const s = sketch();
+    if (!b || !s || !detailOpen) return;
+    change(setLintel(s, detailOpen, b.dataset.lintel as Lintel));
+    render();
+  });
+  function closeDetail() {
+    const id = detailOpen;
+    detailOpen = undefined;
+    sel = id ? `width:${id}` : sel;
+    render();
+  }
+  $('sk-detail-close').addEventListener('click', closeDetail);
+  $('sk-detail-open').addEventListener('click', () => {
+    const s = sketch();
+    const o = measureOf(sel)?.opening;
+    if (!s || !o) return;
+    if (detailOpen === o.id) {
+      closeDetail();
+      return;
+    }
+    if (!o.detailed) change(openDetail(s, o.id));
+    detailOpen = o.id;
+    const list = detailMeasures(sketch()!.openings.find((q) => q.id === o.id)!);
+    sel = (list.find((m) => m.state === 'estimated') ?? list[0])!.key;
+    render();
+  });
+
+  /* ---------- on to openPlan3D ---------- */
+
+  let shared = '';
+  function share() {
+    const s = sketch();
+    $('sk-share').hidden = !s;
+    if (!s) return;
+    const plan = toHandoff(s, host.name());
+    const json = JSON.stringify(plan);
+    if (json === shared) return;
+    shared = json;
+    void openPlanLink(plan).then((link) => {
+      if (shared !== json) return;
+      const a = $<HTMLAnchorElement>('sk-openplan');
+      a.hidden = !link;
+      if (link) a.href = link;
+    });
+  }
+  $('sk-openplan-file').addEventListener('click', () => {
+    const s = sketch();
+    if (s) host.download(`${JSON.stringify(toHandoff(s, host.name()), null, 2)}\n`, 'application/json', openPlanFileName(host.name()));
+  });
 
   /* ---------- measuring ---------- */
 
@@ -538,8 +756,9 @@ export function createSketchView(host: SketchHost): SketchView {
     const nx = next(s, from, tol(), { checks: host.checks() });
     sel = nx;
     render();
+    const o = parseKey(from)?.kind === 'detail' ? measureOf(from)?.opening ?? s.openings.find((q) => from.includes(`:${q.id}:`)) : undefined;
     if (nx) focusOn(nx);
-    else toast(t('skAllMeasured'));
+    else toast(o ? t('skDetailDone', { name: openingName(o) }) : t('skAllMeasured'));
   }
   /** A value from the laser or typed in: for the help under way, else the chosen or next measure. */
   function take(v: number, how: string): boolean {
@@ -1005,6 +1224,7 @@ export function createSketchView(host: SketchHost): SketchView {
     const o = measureOf(sel)?.opening;
     if (!s || !o) return;
     change(removeOpening(s, o.id));
+    if (detailOpen === o.id) detailOpen = undefined;
     sel = undefined;
     render();
     toast(t('skRemoved', { name: openingName(o) }));
@@ -1035,6 +1255,8 @@ export function createSketchView(host: SketchHost): SketchView {
   return {
     open() {
       sel = undefined;
+      detailOpen = undefined;
+      shared = '';
       mode = null;
       history = [];
       stroke = null;

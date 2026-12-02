@@ -227,6 +227,24 @@
           </div>
           <p id="sk-hint" class="sk-hint" data-t="skStart"></p>
           <p id="sk-toast" class="sk-toast" role="status"></p>
+          <!-- A window or door measured in detail: its view from the front and its values. -->
+          <div id="sk-detail" class="sk-detail" role="group" aria-labelledby="sk-detail-title" hidden>
+            <div class="sk-detail__head">
+              <h3 id="sk-detail-title"></h3>
+              <button id="sk-detail-close" type="button" data-t="skBackToSketch"></button>
+            </div>
+            <svg id="sk-elevation" class="sk-elevation" role="img" aria-labelledby="sk-elevation-label"></svg>
+            <span id="sk-elevation-label" class="visually-hidden"></span>
+            <div id="sk-lintel-box" hidden>
+              <p id="sk-lintel-label" class="sk-detail__group" data-t="lintel"></p>
+              <div id="sk-lintel" class="view-switch" role="group" aria-labelledby="sk-lintel-label">
+                <button type="button" data-lintel="straight" data-t="lintelStraight"></button>
+                <button type="button" data-lintel="segmental" data-t="lintelSegmental"></button>
+                <button type="button" data-lintel="round" data-t="lintelRound"></button>
+              </div>
+            </div>
+            <div id="sk-detail-rows"></div>
+          </div>
         </div>
         <p id="sk-facts" class="sk-facts" hidden></p>
         <div class="sk-panel">
@@ -235,6 +253,7 @@
             <button id="sk-cant" class="sk-quiet" type="button" aria-expanded="false" aria-controls="sk-helps" data-t="skCant" hidden></button>
           </div>
           <div id="sk-oprow" class="sk-row" hidden>
+            <button id="sk-detail-open" type="button"></button>
             <button id="sk-remove" type="button"></button>
           </div>
           <div id="sk-helps" class="sk-helps" hidden></div>
@@ -255,6 +274,14 @@
             <button id="sk-example" type="button" data-t="skExample"></button>
             <button id="sk-undo" type="button" data-t="undo"></button>
             <button id="sk-redraw" type="button" data-t="skRedraw"></button>
+          </div>
+          <!-- On to openPlan3D (handoff format v1): by link, nothing uploaded, or as a file. -->
+          <div id="sk-share" class="sk-share" hidden>
+            <div class="sk-row">
+              <a id="sk-openplan" href="https://app.openplan3d.com/" target="_blank" rel="noopener" data-t="skOpenPlan"></a>
+              <button id="sk-openplan-file" type="button" data-t="skOpenPlanFile"></button>
+            </div>
+            <p class="hint" data-t="skOpenPlanHint"></p>
           </div>
         </div>
       </section>

@@ -763,3 +763,16 @@ button.tile { justify-content: flex-start; }
 .sk-main { margin-left: auto; }
 /* With the sketch, values show in the drawing: the laser card keeps only its state and connect. */
 .with-sketch #live, .with-sketch #pairhint { display: none; }
+/* A window or door in detail: over the drawing, its view from the front and its values. */
+.sk-detail { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 10px 14px 14px; background: var(--surface); }
+.sk-detail__head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sk-detail__head h3 { margin: 0; font-size: 1.1429rem; }
+.sk-detail__head button { margin-left: auto; }
+.sk-elevation { display: block; width: 100%; height: auto; max-height: min(230px, 30svh); border-radius: var(--radius); background: var(--sink); }
+.sk-detail__group { margin: 10px 0 2px; font-size: 0.9286rem; color: var(--muted); }
+#sk-lintel { margin: 4px 0 0; }
+.sk-drow { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font-weight: 400; }
+.sk-drow[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); border-color: var(--line); }
+.sk-drow__value { font-weight: 600; }
+.sk-share { padding-top: 6px; border-top: 1px solid var(--line); }
+.sk-share .hint { margin-top: 2px; }

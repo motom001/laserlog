@@ -572,3 +572,42 @@ test('has no accessibility violations in the sketch', async ({ page }) => {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('measures a window in detail and opens the room in openPlan3D', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Fenster, auf eine Wand ziehen' }).click();
+  await page.getByRole('button', { name: 'Fenster 1 genauer messen' }).click();
+  await expect(page.getByRole('heading', { name: 'Fenster 1 genauer' })).toBeVisible();
+  await expect(page.locator('#sk-what')).toContainText('Fenster 1, Leibung, Breite');
+  // The values go in one after the other; glass wider than the frame does not fit.
+  const value = page.getByLabel('Wert in m');
+  for (const v of ['1,135', '1,10', '1,20']) {
+    await value.fill(v);
+    await value.press('Enter');
+  }
+  await expect(page.locator('#sk-problem')).toContainText('Fenster 1: Ein inneres Maß ist nicht kleiner als das äußere');
+  await expect(page.getByRole('button', { name: /^Glasfläche.*passt nicht/ })).toBeVisible();
+  // A round arch: its rise follows from the width.
+  await page.getByRole('button', { name: 'Rundbogen' }).click();
+  await expect(page.getByRole('button', { name: 'Rundbogen' })).toHaveAttribute('aria-pressed', 'true');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Zur Skizze' }).click();
+  await expect(page.locator('#sk-detail')).toBeHidden();
+
+  // openPlan3D: a link with the room in it, and the same as a file.
+  const link = page.getByRole('link', { name: 'In openPlan3D öffnen' });
+  await expect(link).toHaveAttribute('href', /^https:\/\/app\.openplan3d\.com\/#\/import\/v1\/[A-Za-z0-9_-]+$/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Als openPlan3D-Datei sichern' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Aufma-1-openplan3d.json');
+  const plan = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8'));
+  expect(plan.openplanHandoffVersion).toBe(1);
+  expect(plan.walls).toHaveLength(6);
+  expect(plan.windows).toHaveLength(1);
+  expect(plan.windows[0].sillHeight).toBe(0.9);
+});

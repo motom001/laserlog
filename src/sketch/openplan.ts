@@ -104,3 +104,51 @@ export function toHandoff(s: Sketch, name: string, thickness = WALL_THICKNESS): 
 
 /** Clear wall lengths as laserlog measures them (for checks against the export). */
 export const clearLengths = (s: Sketch): number[] => s.corners.map((_, i) => wallLength(s, i));
+
+/* ---------- a link that opens the sketch in openPlan3D ---------- */
+// As DomusVox does it (packages/domusvox-openplan3d/src/link.ts, Apache-2.0) and openPlan3D
+// reads it (src/lib/utils/transferLink.ts): <origin>/#/import/v1/<payload>, the payload the
+// key-sorted compact JSON, raw DEFLATE, base64url without padding. The fragment never
+// reaches a server, so nothing is uploaded.
+
+export const OPENPLAN3D_APP = 'https://app.openplan3d.com';
+/** Longest payload openPlan3D takes, in characters; bigger plans go as a file. */
+export const LINK_LIMIT = 262_144;
+
+/** JSON with every object's keys in order and no spaces, as openPlan3D writes it. */
+export function sortedJson(value: unknown): string {
+  const sort = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(sort);
+    if (v && typeof v === 'object') {
+      return Object.fromEntries(
+        Object.keys(v)
+          .sort()
+          .map((k) => [k, sort((v as Record<string, unknown>)[k])]),
+      );
+    }
+    return v;
+  };
+  return JSON.stringify(sort(value));
+}
+
+function base64url(bytes: Uint8Array): string {
+  let text = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** The link that opens the plan in openPlan3D, or undefined when the browser cannot compress or the plan is too big. */
+export async function openPlanLink(plan: Handoff, origin = OPENPLAN3D_APP): Promise<string | undefined> {
+  if (typeof CompressionStream === 'undefined') return undefined;
+  const bytes = new TextEncoder().encode(sortedJson(plan));
+  const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const payload = base64url(new Uint8Array(await new Response(stream).arrayBuffer()));
+  if (payload.length > LINK_LIMIT) return undefined;
+  return `${origin.replace(/\/+$/, '')}/#/import/v1/${payload}`;
+}
+
+/** The file name openPlan3D gives a plan: `<name>-openplan3d.json`. */
+export function openPlanFileName(name: string): string {
+  const safe = name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `${safe || 'plan'}-openplan3d.json`;
+}
