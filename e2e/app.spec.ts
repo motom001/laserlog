@@ -364,3 +364,18 @@ test('saves everything as a laserlog file and loads it back, with undo', async (
 function isMobileLayout(page: import('@playwright/test').Page) {
   return (page.viewportSize()?.width ?? 1280) <= 820;
 }
+
+test('explains on an iPhone that no browser there can use Bluetooth, Chrome included', async ({ browser }) => {
+  const context = await browser.newContext({
+    locale: 'de-DE',
+    viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.88 Mobile/15E148 Safari/604.1',
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  const note = page.locator('#unsupported');
+  await expect(note).toContainText('Auf iPhone und iPad kann kein Browser Bluetooth');
+  await expect(note).toContainText('Bluefy');
+  await expect(note).toContainText('noch nicht mit laserlog getestet');
+  await context.close();
+});

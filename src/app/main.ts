@@ -13,7 +13,7 @@ import {
   type LaserMeterStatus,
 } from '../laser';
 import { version } from '../../package.json';
-import { describeBrowser, issueUrl, mailUrl } from './report';
+import { describeBrowser, isAppleMobile, issueUrl, mailUrl } from './report';
 import { freshUrl, watchForUpdates } from './update';
 import { setupColumns } from './columns';
 import {
@@ -190,6 +190,7 @@ function renderStatus() {
   const live = status === 'connected' || status === 'reconnecting';
   const busy = status === 'requesting' || status === 'connecting';
   $('unsupported').hidden = status !== 'unsupported';
+  $('unsupported').textContent = t(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) ? 'unsupportedIos' : 'unsupported');
   $('pairhint').hidden = status === 'unsupported' || live;
   if (status === 'error') ($('pairhint') as HTMLDetailsElement).open = true;
   $<HTMLButtonElement>('connect').hidden = live || status === 'unsupported';

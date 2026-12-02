@@ -73,3 +73,12 @@ export function describeBrowser(userAgent: string): string {
               : 'unknown system';
   return `${browser} on ${system}`;
 }
+
+/**
+ * iPhone, iPad or iPod: there every browser (Chrome, Edge, Firefox too) runs on
+ * Safari's engine, which has no Web Bluetooth. iPadOS reports itself as a Mac,
+ * so a Mac with a touch screen counts as an iPad.
+ */
+export function isAppleMobile(userAgent: string, maxTouchPoints = 0): boolean {
+  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+}
