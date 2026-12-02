@@ -266,6 +266,7 @@ details:not(.menu) > p { margin-top: 0.25rem; color: var(--muted); }
 .banner a { color: inherit; }
 .banner button,
 .banner button:hover:not(:disabled) { background: var(--banner-text); border-color: var(--banner-text); color: var(--banner); }
+.banner__buttons { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .banner button:focus-visible, .banner a:focus-visible { outline: var(--focus-width) solid var(--banner-text); outline-offset: 2px; }
 
 /*

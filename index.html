@@ -58,6 +58,13 @@
       <p><strong data-t="updateAvailable"></strong> <span data-t="updateHint"></span></p>
       <button id="update-reload" class="small" type="button" data-t="updateReload"></button>
     </div>
+    <div id="laser-problem" class="banner banner--problem" role="alert" hidden>
+      <p><strong id="laser-problem-title"></strong> <span id="laser-problem-text"></span> <a href="#workbench/laser" data-t="problemDetails"></a></p>
+      <span class="banner__buttons">
+        <button id="laser-reconnect" class="small" type="button" data-t="reconnect"></button>
+        <button id="laser-problem-ok" class="small" type="button" data-t="ok"></button>
+      </span>
+    </div>
   </div>
 
   <!--
@@ -109,7 +116,6 @@
         <h2 id="live-label" data-t="laser"></h2>
         <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
         <p id="unsupported" class="note" hidden data-t="unsupported"></p>
-        <p id="error" class="problem" hidden role="alert"></p>
         <output id="live" class="live" aria-live="polite"></output>
         <div class="buttons">
           <button id="connect" class="primary" type="button" data-t="connect"></button>

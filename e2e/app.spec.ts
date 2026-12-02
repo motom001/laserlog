@@ -221,3 +221,31 @@ test('moves and collapses the columns with the grips', async ({ page, isMobile }
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+test('shows a lost laser as a red banner below the header bar, in German, with Connect again', async ({ page }) => {
+  await page.addInitScript(installFakeLaser);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Laser verbinden' }).click();
+  await expect(page.locator('#status')).toHaveText('Verbunden mit UD 50C test');
+  await page.evaluate(() => (window as any).__laser.drop());
+  // laserlog tries four times with a growing pause (0.6 + 1.2 + 1.8 + 2.4 s) before it gives up.
+  const banner = page.getByRole('alert').filter({ hasText: 'Verbindung zum Laser verloren.' });
+  await expect(banner).toBeVisible({ timeout: 10_000 });
+  await expect(banner).toContainText('Schalte Bluetooth am Laser ein');
+  await expect(banner.getByRole('button', { name: 'Neu verbinden' })).toBeVisible();
+  await expect(page.locator('#status')).toHaveText('Getrennt');
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+  await banner.getByRole('button', { name: 'OK' }).click();
+  await expect(banner).toBeHidden();
+});
+
+test('says in the banner when the chosen device is not a supported laser', async ({ page }) => {
+  await page.addInitScript(installFakeLaser, { noService: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Laser verbinden' }).click();
+  const banner = page.locator('#laser-problem');
+  await expect(banner).toContainText('Dieses Gerät ist kein unterstützter Laser.');
+  await banner.getByRole('link', { name: 'Details in der Werkbank' }).click();
+  await expect(page.locator('#diag-log')).toContainText('no supported laser-meter service');
+});

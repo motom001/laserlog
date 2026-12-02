@@ -1,7 +1,9 @@
 // A fake Web Bluetooth laser meter (Universal Distance 50C profile) for browser tests.
 // window.__laser.emit(bytes) pushes a notification; writes are recorded in window.__laser.writes.
 // With { nameless: true } the browser reports no device name, as Chrome on Windows does for some lasers.
-export function installFakeLaser(options: { nameless?: boolean } = {}) {
+// With { noService: true } the chosen device offers no laser service.
+// window.__laser.drop() cuts the link for good, as when the laser switches itself off.
+export function installFakeLaser(options: { nameless?: boolean; noService?: boolean } = {}) {
   const listeners = new Set<(e: Event) => void>();
   const writes: number[][] = [];
   const requests: unknown[] = [];
@@ -23,24 +25,35 @@ export function installFakeLaser(options: { nameless?: boolean } = {}) {
     characteristic.value = new DataView(Uint8Array.from(bytes).buffer);
     for (const fn of listeners) fn({ target: characteristic } as unknown as Event);
   }
+  const deviceListeners = new Set<() => void>();
+  let reachable = true;
   const device = {
     name: options.nameless ? undefined : 'UD 50C test',
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener: (_: string, fn: () => void) => deviceListeners.add(fn),
+    removeEventListener: (_: string, fn: () => void) => deviceListeners.delete(fn),
     gatt: {
       connected: true,
-      connect: async () => ({
-        getPrimaryService: async (uuid: string) => {
-          if (uuid !== '0000fde8-0000-1000-8000-00805f9b34fb') throw new Error('not found');
-          return { getCharacteristic: async () => characteristic };
-        },
-        getPrimaryServices: async () => [
-          { uuid: '0000fde8-0000-1000-8000-00805f9b34fb', getCharacteristics: async () => [characteristic] },
-        ],
-      }),
+      connect: async () => {
+        if (!reachable) throw new DOMException('Bluetooth Device is no longer in range.', 'NetworkError');
+        return server;
+      },
       disconnect() {},
     },
   };
+  const server = {
+    getPrimaryService: async (uuid: string) => {
+      if (options.noService || uuid !== '0000fde8-0000-1000-8000-00805f9b34fb') throw new Error('not found');
+      return { getCharacteristic: async () => characteristic };
+    },
+    getPrimaryServices: async () => [
+      { uuid: '0000fde8-0000-1000-8000-00805f9b34fb', getCharacteristics: async () => [characteristic] },
+    ],
+  };
+  function drop() {
+    reachable = false;
+    device.gatt.connected = false;
+    for (const fn of deviceListeners) fn();
+  }
   const bluetooth = {
     requestDevice: async (o: unknown) => {
       requests.push(o);
@@ -49,5 +62,5 @@ export function installFakeLaser(options: { nameless?: boolean } = {}) {
     getAvailability: async () => true,
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth });
-  (window as unknown as { __laser: unknown }).__laser = { emit, writes, requests };
+  (window as unknown as { __laser: unknown }).__laser = { emit, writes, requests, drop };
 }
