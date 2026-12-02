@@ -365,7 +365,7 @@ function isMobileLayout(page: import('@playwright/test').Page) {
   return (page.viewportSize()?.width ?? 1280) <= 820;
 }
 
-test('explains on an iPhone that no browser there can use Bluetooth, Chrome included', async ({ browser }) => {
+test('shows the way to Bluetooth on an iPhone: Bluefy and this address, in two taps', async ({ browser }) => {
   const context = await browser.newContext({
     locale: 'de-DE',
     viewport: { width: 390, height: 844 },
@@ -373,9 +373,16 @@ test('explains on an iPhone that no browser there can use Bluetooth, Chrome incl
   });
   const page = await context.newPage();
   await page.goto('/');
-  const note = page.locator('#unsupported');
-  await expect(note).toContainText('Auf iPhone und iPad kann kein Browser Bluetooth');
-  await expect(note).toContainText('Bluefy');
-  await expect(note).toContainText('noch nicht mit laserlog getestet');
+  const way = page.locator('#ios-way');
+  await expect(way).toContainText('kostenlosen App Bluefy');
+  await expect(page.locator('#unsupported')).toBeHidden();
+  // Two taps: the App Store, then the address to paste in Bluefy.
+  await expect(page.getByRole('link', { name: 'Bluefy im App Store laden' })).toHaveAttribute('href', 'https://apps.apple.com/app/id1492822055');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Adresse dieser Seite kopieren' }).click();
+  await expect(way).toContainText('Kopiert. Jetzt Bluefy öffnen');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http:\/\/localhost:4173\//);
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
   await context.close();
 });

@@ -189,8 +189,10 @@ function renderStatus() {
   $('dot').dataset.state = status;
   const live = status === 'connected' || status === 'reconnecting';
   const busy = status === 'requesting' || status === 'connecting';
-  $('unsupported').hidden = status !== 'unsupported';
-  $('unsupported').textContent = t(isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) ? 'unsupportedIos' : 'unsupported');
+  const apple = isAppleMobile(navigator.userAgent, navigator.maxTouchPoints);
+  $('unsupported').hidden = status !== 'unsupported' || apple;
+  $('unsupported').textContent = t('unsupported');
+  $('ios-way').hidden = status !== 'unsupported' || !apple;
   $('pairhint').hidden = status === 'unsupported' || live;
   if (status === 'error') ($('pairhint') as HTMLDetailsElement).open = true;
   $<HTMLButtonElement>('connect').hidden = live || status === 'unsupported';
@@ -1005,6 +1007,20 @@ function showUndoAt(where: 'known' | 'backup', text: string, undo: (() => void) 
   };
 }
 
+$('ios-copy').addEventListener('click', async () => {
+  const el = $('ios-copy-status');
+  // The address without the per-build reload marker; Bluefy starts on the open survey.
+  const url = location.href.replace(/[?&]v=[^&#]*/, '');
+  try {
+    await navigator.clipboard.writeText(url);
+    el.textContent = t('pageCopied');
+    el.parentElement?.classList.add('result--good');
+    el.parentElement?.classList.remove('result--problem');
+  } catch {
+    el.textContent = url;
+    el.parentElement?.classList.remove('result--good');
+  }
+});
 $('auto-flag-copy').addEventListener('click', async () => {
   const el = $('auto-flag-status');
   try {

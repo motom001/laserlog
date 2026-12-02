@@ -11,7 +11,7 @@ laserlog ist eine Webseite, die direkt über **Bluetooth** mit deinem Laser-Entf
 - **Jeder Hersteller.** Jede Laser-Familie bekommt einen kleinen *Adapter*. Heute funktionieren Bosch-Laser, weitere folgen (siehe [Geräte](concept/03-devices.md)).
 - **Offene Daten.** Als Tabelle kopieren oder als CSV herunterladen und überall weiterverwenden.
 
-Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge** (Android, Windows, macOS, Linux, ChromeOS). Auf iPhone und iPad kann es kein Browser, auch Chrome und Edge nicht: Apple lässt dort jeden Browser mit der Technik von Safari laufen, und die hat kein Web Bluetooth. Dort tippst du Werte von Hand ein. Ein möglicher Ausweg ist ein Browser, der für Web Bluetooth gebaut ist, etwa *Bluefy – Web BLE Browser* aus dem App Store (keine Verbindung zu laserlog; noch nicht mit laserlog getestet).
+Der Preis dafür: Bluetooth aus einer Webseite klappt nur in **Chrome oder Edge** (Android, Windows, macOS, Linux, ChromeOS). Auf iPhone und iPad klappt Bluetooth in der kostenlosen App **Bluefy – Web BLE Browser** ([App Store](https://apps.apple.com/app/id1492822055), von PNN Soft, keine Verbindung zu laserlog): laden, dort app.laserlog.de öffnen und den Laser verbinden. Chrome, Edge und Safari können es dort nicht, weil Apple jeden Browser mit der Technik von Safari laufen lässt, und die hat kein Web Bluetooth. laserlog zeigt diesen Weg auf dem iPhone selbst, mit einem Knopf, der die Adresse kopiert.
 
 ## So startest du
 

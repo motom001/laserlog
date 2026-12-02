@@ -131,6 +131,17 @@
         <h2 id="live-label" data-t="laser"></h2>
         <p class="status-row only-narrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="status"></span></p>
         <p id="unsupported" class="note" hidden></p>
+        <!-- iPhone and iPad: the way that works, in two taps (Bluefy, then this address). -->
+        <div id="ios-way" class="note ios-way" hidden>
+          <p data-t="unsupportedIos"></p>
+          <ol class="steps">
+            <li><a id="ios-store" href="https://apps.apple.com/app/id1492822055" rel="noopener" data-t="iosStep1"></a></li>
+            <li><button id="ios-copy" class="small" type="button" data-t="iosStep2"></button>
+              <span class="result" role="status"><span id="ios-copy-status"></span></span></li>
+            <li data-t="iosStep3"></li>
+          </ol>
+          <p class="hint" data-t="iosNote"></p>
+        </div>
         <output id="live" class="live" aria-live="polite"></output>
         <div class="buttons">
           <button id="connect" class="primary only-narrow" type="button" data-t="connect"></button>
