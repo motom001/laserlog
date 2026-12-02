@@ -25,46 +25,23 @@
     <div class="appbar__menus">
       <a id="help" class="appbar__help" href="./help/guide/" data-t="help"></a>
       <!--
-        On a phone one line as in Ablago (rahmen.css, "Kompakter Kopf"): help, Import and export and
-        Display move into this one menu, a sheet from the bottom (src/app/main.ts, placeMenus()).
+        One menu on every screen (decision L17): help (on a phone, where the link above is hidden),
+        the quick ways out (copy, CSV, backup) and the way to the settings in the Workbench.
+        On a phone a sheet from the bottom, as Ablago's menus.
       -->
       <details class="menu" id="menu-more">
         <summary data-t="menuMore"></summary>
         <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel" id="menu-more-panel">
-          <a id="help-more" class="menu__item" href="./help/guide/"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="help"></span></a>
-          <div class="menu__separator"></div>
+        <div class="menu__panel">
+          <a id="help-more" class="menu__item only-phone" href="./help/guide/"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="help"></span></a>
+          <div class="menu__separator only-phone"></div>
           <p class="menu__group" data-t="menuExport"></p>
-          <div id="more-export"></div>
-          <div class="menu__separator"></div>
-          <div id="more-display"></div>
-        </div>
-      </details>
-      <details class="menu" id="menu-export">
-        <summary data-t="menuExport"></summary>
-        <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel" id="export-panel">
           <button id="copy-all" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="copy"></span></button>
           <button id="csv" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="csv"></span></button>
           <button id="menu-backup" class="menu__item" type="button"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="menuBackup"></span></button>
           <p class="result result--good" role="status"><span id="export-status"></span></p>
-        </div>
-      </details>
-      <details class="menu" id="menu-display">
-        <summary data-t="menuDisplay"></summary>
-        <div class="menu__scrim" aria-hidden="true"></div>
-        <div class="menu__panel" id="display-panel">
-          <p class="menu__group" id="language-label" data-t="language"></p>
-          <div role="group" aria-labelledby="language-label" id="language-options"></div>
           <div class="menu__separator"></div>
-          <p class="menu__group" id="unit-label" data-t="unit"></p>
-          <div role="group" aria-labelledby="unit-label" id="unit-options"></div>
-          <div class="menu__separator"></div>
-          <p class="menu__group" id="theme-label" data-t="theme"></p>
-          <div role="group" aria-labelledby="theme-label" id="theme-options"></div>
-          <div class="menu__separator"></div>
-          <p class="menu__group" id="text-size-label" data-t="textSize"></p>
-          <div role="group" aria-labelledby="text-size-label" id="text-size-options"></div>
+          <a id="menu-settings" class="menu__item" href="#workbench/settings"><span class="menu__check" aria-hidden="true"></span><span class="menu__label" data-t="settingsMore"></span></a>
         </div>
       </details>
     </div>
@@ -268,6 +245,7 @@
       <h1 id="workbench-title" class="column-title" data-t="areaWorkbench"></h1>
       <ul class="views">
         <li><a class="view" href="#workbench/devices" data-area="devices"><span data-t="wbDevices"></span></a></li>
+        <li><a class="view" href="#workbench/settings" data-area="settings"><span data-t="settingsTitle"></span></a></li>
         <li><a class="view" href="#workbench/data" data-area="data"><span data-t="dataTitle"></span></a></li>
         <li><a class="view" href="#workbench/diagnostics" data-area="diagnostics"><span data-t="diagTitle"></span></a></li>
         <li><a class="view" href="#workbench/about" data-area="about"><span data-t="aboutTitle"></span></a></li>
@@ -314,6 +292,31 @@
         <h2 data-t="devicesTitle"></h2>
         <p data-t="worksWith"></p>
         <p><a id="devices-link" href="./help/concept/03-devices/" data-t="devicesLink"></a></p>
+      </section>
+      </div>
+      <!-- Settings: how laserlog looks and counts, in one place (decision L17; before in the menu "Display"). -->
+      <div id="wb-settings" class="wb-area">
+      <section class="card settings" aria-labelledby="settings-title">
+        <h2 id="settings-title" data-t="settingsTitle"></h2>
+        <p class="hint" data-t="settingsIntro"></p>
+        <div class="settings-grid">
+          <div>
+            <h3 class="subhead" id="language-label" data-t="language"></h3>
+            <div role="group" aria-labelledby="language-label" id="language-options" class="choices"></div>
+          </div>
+          <div>
+            <h3 class="subhead" id="unit-label" data-t="unit"></h3>
+            <div role="group" aria-labelledby="unit-label" id="unit-options" class="choices"></div>
+          </div>
+          <div>
+            <h3 class="subhead" id="theme-label" data-t="theme"></h3>
+            <div role="group" aria-labelledby="theme-label" id="theme-options" class="choices"></div>
+          </div>
+          <div>
+            <h3 class="subhead" id="text-size-label" data-t="textSize"></h3>
+            <div role="group" aria-labelledby="text-size-label" id="text-size-options" class="choices"></div>
+          </div>
+        </div>
       </section>
       </div>
       <div id="wb-diagnostics" class="wb-area">

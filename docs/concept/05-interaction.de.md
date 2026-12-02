@@ -6,12 +6,13 @@ laserlog folgt demselben Aufbau wie Ablago und DomusVox: eine Kopfleiste auf jed
 
 | Links | Mitte | Rechts |
 | --- | --- | --- |
-| Logo, dann der Wechsel **Messen** · **Werkbank** | **Suche** über Projekte, Aufmaße, Räume und Notizen | Laser-Status, **Menü** mit Import und Export |
+| Logo, dann der Wechsel **Messen** · **Werkbank** | **Suche** über Projekte, Aufmaße, Räume und Notizen | Laser-Status, **Hilfe** und ein **Menü** mit Import und Export und dem Weg zu den Einstellungen |
 
 - **Messen** ist die tägliche Arbeit: Projekte, Aufmaße und das Aufmaß selbst.
-- **Werkbank** enthält das Einrichten: Geräte, Einheiten, Sprache und Darstellung, Sichern und Wiederherstellen, Musterprojekt.
+- **Werkbank** enthält das Einrichten: Geräte, **Einstellungen** (Sprache, Einheit, Aussehen, Schriftgröße; später mehr, etwa die Messtoleranz), Daten mit Sichern und Wiederherstellen, Musterprojekt.
 - **Messen** · **Werkbank** ist ein Umschalter (Ablagos Segmentknopf): ein Rahmen, die gewählte Seite gefüllt und umrandet.
-- **Am Handy** ist die Kopfleiste einzeilig wie in Ablago: Logo, der Umschalter und rechts ein **Menü**. Es öffnet sich als Blatt von unten mit Hilfe, Import und Export und Darstellung.
+- **Ein Menü** auf jeder Bildschirmbreite: Import und Export und „Einstellungen …“, das zu den Einstellungen in der Werkbank führt. Was man einmal einstellt, steht nicht neben dem, was man oft tut.
+- **Am Handy** ist die Kopfleiste einzeilig wie in Ablago: Logo, der Umschalter und rechts das **Menü**. Es öffnet sich als Blatt von unten und enthält dort auch die Hilfe.
 - Die Kopfleiste zeigt auch **Probleme**: Passen Maße nicht zusammen, erklärt eine rote Zeile, was nicht stimmt („Wand oben: 4,36 + 3,45 ≠ 7,83 gemessen“). Ein Tipp darauf springt zum Wert.
 - Eine **neue Version** meldet sich in einer Leiste unter der Kopfleiste mit dem Knopf „Seite neu laden“, damit niemand hart neu laden muss (wie in Ablago und DomusVox). Die Seite sieht beim Öffnen, alle fünf Minuten und beim Zurückkehren ins Fenster nach. Die Messungen bleiben erhalten.
 

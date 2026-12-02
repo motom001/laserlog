@@ -57,21 +57,22 @@ test('has no accessibility violations', async ({ page }) => {
   expect(result.violations).toEqual([]);
 });
 
-/** Display: its own menu, on a phone inside the one "Menü" (as in Ablago, the header bar stays one line). */
-async function openDisplay(page: import('@playwright/test').Page, isMobile: boolean) {
-  await page.getByText(isMobile ? 'Menü' : 'Darstellung', { exact: true }).click();
+/** Display: the settings in the workbench, reached from the one "Menü" at the top right. */
+async function openDisplay(page: import('@playwright/test').Page) {
+  await page.getByText('Menü', { exact: true }).click();
+  await page.getByRole('link', { name: 'Einstellungen …' }).click();
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 2 })).toBeVisible();
 }
 
-test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page, isMobile }) => {
+test('has Measure and Workbench in the header bar, with display options and delete all with undo', async ({ page }) => {
   await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('1,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
-  await openDisplay(page, isMobile);
+  await openDisplay(page);
   await page.getByRole('button', { name: 'Hoher Kontrast' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
   await expect(page.getByRole('button', { name: 'Hoher Kontrast' })).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: 'Werkbank' }).click();
+  await page.locator('#area-workbench').click();
   await expect(page.getByRole('heading', { name: 'Werkbank', level: 1 })).toBeVisible();
   await page.getByRole('link', { name: 'Deine Daten' }).click();
   await page.getByRole('button', { name: 'Alle Messungen löschen' }).click();
@@ -82,11 +83,11 @@ test('has Measure and Workbench in the header bar, with display options and dele
 });
 
 for (const theme of ['Dunkel', 'Hoher Kontrast']) {
-  test(`has no accessibility violations in "${theme}" with the Display menu open`, async ({ page, isMobile }) => {
+  test(`has no accessibility violations in "${theme}" in the settings`, async ({ page }) => {
     await page.goto('/#measure/survey');
     await page.getByLabel('Länge', { exact: true }).fill('2,5');
     await page.getByRole('button', { name: 'Hinzufügen' }).click();
-    await openDisplay(page, isMobile);
+    await openDisplay(page);
     await page.getByRole('button', { name: theme }).click();
     await expect(page.getByRole('button', { name: theme })).toHaveAttribute('aria-pressed', 'true');
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -204,8 +205,8 @@ test('opens on a start page as in Ablago and measures quickly without a project'
   await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
 });
 
-test('keeps the header bar in one line on a phone, with one menu for help, export and display', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'On wider screens the menus stand side by side.');
+test('keeps the header bar in one line on a phone, with one menu for help, export and settings', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'On wider screens help stands beside the menu.');
   await page.goto('/');
   const bar = await page.locator('.appbar').boundingBox();
   expect(bar!.height).toBeLessThan(80);
@@ -213,7 +214,7 @@ test('keeps the header bar in one line on a phone, with one menu for help, expor
   await expect(page.locator('#help-more')).toBeVisible();
   await expect(page.locator('#help')).toBeHidden();
   await expect(page.getByRole('button', { name: 'CSV herunterladen' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Hoher Kontrast' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Einstellungen …' })).toBeVisible();
 });
 
 test('deletes projects and surveys with undo, by button and by swiping', async ({ page }) => {
