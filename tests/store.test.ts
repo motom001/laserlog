@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BackupError, EMPTY, parseBackup, readSaved, rememberDevice, toBackup } from '../src/app/store';
+import { BackupError, EMPTY, parseBackup, readSaved, rememberDevice, safeLogo, toBackup } from '../src/app/store';
 
 const full = () => ({
   ...structuredClone(EMPTY),
@@ -32,6 +32,11 @@ describe('backup', () => {
     expect(code('not json')).toBe('json');
     expect(code('{"format":"other","data":{}}')).toBe('format');
     expect(code('{"format":"laserlog","version":99,"data":{}}')).toBe('version');
+  });
+  it('lets only small base64 images through as logo', () => {
+    expect(safeLogo('data:image/png;base64,iVBORw0KGgo=')).toBe('data:image/png;base64,iVBORw0KGgo=');
+    for (const bad of ['https://example.org/a.png', 'data:image/png,<svg>', 'data:image/gif;base64,R0lG', 42, 'data:image/png;base64,' + 'A'.repeat(500_000)])
+      expect(safeLogo(bad)).toBe('');
   });
   it('drops a logo that is not a small image', () => {
     expect(readSaved({ profile: { title: 'A', logo: 'javascript:alert(1)' } }).profile).toEqual({ title: 'A', logo: '' });

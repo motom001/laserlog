@@ -84,11 +84,20 @@ function sanitizeDevices(raw: unknown): KnownDevice[] {
   });
 }
 
+/**
+ * The logo only as a small base64 image data: URL (PNG, JPEG, SVG, WebP), else
+ * empty. Every way in (upload, storage, import) and the preview go through here,
+ * so no other URL can ever reach an <img src>. An SVG shown in <img> runs no scripts.
+ */
+export function safeLogo(url: unknown): string {
+  return typeof url === 'string' && url.length <= LOGO_MAX && /^data:image\/(png|jpeg|svg\+xml|webp);base64,[A-Za-z0-9+/=]+$/.test(url)
+    ? url
+    : '';
+}
+
 function sanitizeProfile(raw: unknown): Profile {
   const o = (raw ?? {}) as Record<string, unknown>;
-  const logo = str(o.logo);
-  const fine = /^data:image\/(png|jpeg|svg\+xml|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) && logo.length <= LOGO_MAX;
-  return { title: str(o.title).slice(0, 200), logo: fine ? logo : '' };
+  return { title: str(o.title).slice(0, 200), logo: safeLogo(o.logo) };
 }
 
 /** Read what was stored (or imported); anything malformed falls back to the default. */

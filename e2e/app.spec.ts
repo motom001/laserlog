@@ -317,6 +317,14 @@ test('saves everything as a laserlog file and loads it back, with undo', async (
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.goto('/#workbench/data');
   await page.getByLabel('Name oder Firma').fill('Meisterbetrieb');
+  // A 1 × 1 PNG as logo: shown as preview, kept, and removable.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const logoChooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Logo wählen' }).click();
+  await (await logoChooser).setFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByText('Logo gespeichert.')).toBeVisible();
+  await expect(page.locator('#logo-preview')).toBeVisible();
+  await expect(page.locator('#logo-preview')).toHaveAttribute('src', /^blob:/);
   await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Aufmaß · 1 Messung · 0 Geräte');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Alles als laserlog-Datei sichern' }).click()]);
   const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));

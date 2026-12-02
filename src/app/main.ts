@@ -24,6 +24,7 @@ import {
   parseBackup,
   readSaved,
   rememberDevice,
+  safeLogo,
   toBackup,
   type Saved,
   type TextSize,
@@ -958,12 +959,31 @@ function renderWorkbench() {
 
   const nameField = $<HTMLInputElement>('profile-name');
   if (document.activeElement !== nameField) nameField.value = state.profile.title;
-  const preview = $<HTMLImageElement>('logo-preview');
-  preview.hidden = !state.profile.logo;
-  if (state.profile.logo) preview.src = state.profile.logo;
-  else preview.removeAttribute('src');
+  showLogo(safeLogo(state.profile.logo));
   $('logo-remove').hidden = !state.profile.logo;
   $('data-summary').textContent = summary(state);
+}
+
+/**
+ * Show the logo as a blob: URL of its decoded bytes with a fixed image type,
+ * so the stored text never becomes an address in the page itself.
+ */
+const LOGO_TYPES = { png: 'image/png', jpeg: 'image/jpeg', 'svg+xml': 'image/svg+xml', webp: 'image/webp' } as const;
+let logoUrl = '';
+let logoShown = '';
+function showLogo(logo: string) {
+  if (logo === logoShown) return;
+  logoShown = logo;
+  const preview = $<HTMLImageElement>('logo-preview');
+  if (logoUrl) URL.revokeObjectURL(logoUrl);
+  logoUrl = '';
+  const match = /^data:image\/(png|jpeg|svg\+xml|webp);base64,/.exec(logo);
+  if (match) {
+    const bytes = Uint8Array.from(atob(logo.slice(match[0].length)), (c) => c.charCodeAt(0));
+    logoUrl = URL.createObjectURL(new Blob([bytes], { type: LOGO_TYPES[match[1] as keyof typeof LOGO_TYPES] }));
+    preview.src = logoUrl;
+  } else preview.removeAttribute('src');
+  preview.hidden = !logoUrl;
 }
 
 /** Result with Undo right below what was pressed (Ablago "Ergebnis am Knopf"). */
@@ -1012,7 +1032,9 @@ $('logo-file').addEventListener('change', () => {
   reader.onload = () => {
     const url = String(reader.result);
     if (url.length > LOGO_MAX) return result(t('logoTooBig'), false);
-    state.profile.logo = url;
+    const logo = safeLogo(url);
+    if (!logo) return result(t('logoWrongType'), false);
+    state.profile.logo = logo;
     save();
     renderWorkbench();
     result(t('logoSaved'), true);
