@@ -1,0 +1,44 @@
+name: "Device: please support my laser"
+description: "Your laser meter does not connect or shows no values. (Mein Laser wird nicht unterstützt.)"
+title: "Support <brand> <model>"
+labels: ["type:device", "persona:sam", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The more we know about your device, the faster we can add it.
+        Please **remove serial numbers and Bluetooth addresses** before posting.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model
+      placeholder: Leica DISTO D2
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome 140 on Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: Does the device appear in the list? Does it connect? Any error message?
+    validations:
+      required: true
+  - type: textarea
+    id: recording
+    attributes:
+      label: Recording (optional)
+      description: Services, characteristics and frames in hex together with the value on the display, e.g. from nRF Connect.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed serial numbers, Bluetooth addresses and other personal data.
+          required: true

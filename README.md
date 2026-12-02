@@ -1,3 +1,35 @@
-# laserlog
+<p align="center"><img src="docs/assets/logo/laserlog-wordmark.svg" alt="laserlog" width="260"></p>
 
-Free web app for Bluetooth laser distance meters. Apache-2.0.
+**Free web app for Bluetooth laser distance meters.** Measure with your laser, collect the values by room, add notes, calculate area and volume, copy or export as CSV. No app to install, no account, no subscription, no upload.
+
+**[Open laserlog](https://motom001.github.io/laserlog/)** · [Docs](https://motom001.github.io/laserlog/docs/) · [Deutsch](https://motom001.github.io/laserlog/docs/de/)
+
+## Works with
+
+- **Bosch** laser meters with Bluetooth, e.g. Universal Distance 50C, PLR 30 C / 50 C, GLM 50 C, GLM 100 C
+- Leica DISTO, Huepar and others are planned, see [Devices](docs/concept/03-devices.md). Your laser is missing? [Tell us](https://github.com/motom001/laserlog/issues/new?template=2-device.yml).
+
+Needs **Chrome or Edge** on Android, Windows, macOS, Linux or ChromeOS. Safari on iPhone/iPad has no Web Bluetooth; you can still type values in.
+
+laserlog is not affiliated with Bosch, Leica or any other manufacturer.
+
+## Develop
+
+```sh
+npm ci
+npm run dev        # app on http://localhost:5173
+npm test           # unit tests (protocol, calculations, export, texts)
+npm run test:e2e   # browser tests with a simulated laser and an accessibility check
+```
+
+- `src/laser/`: the reusable Bluetooth module, free of app code. One adapter per device family.
+- `src/app/`: the web app (TypeScript, no framework).
+- `docs/`: concept and website (MkDocs, English and German).
+
+## Deutsch
+
+laserlog ist eine kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth: messen, nach Raum sammeln, Notizen, Fläche und Volumen, Kopieren und CSV. Ohne Installation, ohne Konto, die Daten bleiben auf deinem Gerät. [Zur Doku auf Deutsch](https://motom001.github.io/laserlog/docs/de/).
+
+## Licence
+
+Apache-2.0, see [LICENSE](LICENSE). The Bosch adapter builds on MIT-licensed work by Janosch Tepesch, see [NOTICE](NOTICE).

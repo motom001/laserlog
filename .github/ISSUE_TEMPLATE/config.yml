@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Supported devices and browsers
+    url: https://motom001.github.io/laserlog/docs/concept/03-devices/
+    about: Check whether your laser and browser are supported.

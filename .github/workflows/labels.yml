@@ -1,0 +1,36 @@
+name: Labels
+
+# Syncs .github/labels.yml to the repository labels. Change labels in that file, not in the UI.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/labels.yml
+      - requirements-ci.txt
+      - scripts/sync_labels.py
+  pull_request:
+    paths:
+      - .github/labels.yml
+      - requirements-ci.txt
+      - scripts/sync_labels.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    name: Sync labels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-ci.txt
+      - name: Sync (dry run on pull requests)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/sync_labels.py ${{ github.event_name == 'pull_request' && '--dry-run' || '' }}

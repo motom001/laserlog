@@ -1,0 +1,24 @@
+# One grouped pull request per ecosystem and week; CI decides whether it can be merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Berlin }
+    commit-message: { prefix: deps, prefix-development: chore }
+    labels: ["type:chore"]
+    groups:
+      all: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Berlin }
+    commit-message: { prefix: ci }
+    labels: ["type:chore"]
+    groups:
+      all: { patterns: ["*"] }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Berlin }
+    commit-message: { prefix: chore }
+    labels: ["type:chore"]
+    groups:
+      all: { patterns: ["*"] }
