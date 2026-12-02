@@ -104,8 +104,10 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
     }
     const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scale')) || 1;
     const small = r.height <= 48 * scale && r.width <= 280 * scale;
-    let w = Math.max(r.width + 24, 64);
-    let h = Math.max(r.height + 24, 64);
+    // A small place (a button) gets a round light with room around it; a wide one (a line of text,
+    // a bar) only a narrow margin, so the ring does not lie over what stands next to it.
+    let w = small ? Math.max(r.width + 24, 64) : r.width + 12;
+    let h = small ? Math.max(r.height + 24, 64) : r.height + 12;
     if (small && r.width <= 48 * scale) w = h = Math.max(w, h);
     light.hidden = false;
     light.classList.toggle('tour__light--small', small);
