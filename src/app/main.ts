@@ -1,9 +1,16 @@
 import {
   connectLaserMeter,
+  createDiagnostics,
+  formatReport,
   isWebBluetoothAvailable,
+  logEvent,
+  probeLaserMeter,
+  type Environment,
   type LaserMeterConnection,
   type LaserMeterStatus,
 } from '../laser';
+import { version } from '../../package.json';
+import { describeBrowser, issueUrl, mailUrl } from './report';
 import { LANGUAGES, format, pickLanguage, type Lang, type TextKey } from './i18n';
 import {
   UNITS,
@@ -65,6 +72,9 @@ let lang: Lang = state.lang ?? pickLanguage(navigator.languages ?? [navigator.la
 let status: LaserMeterStatus = isWebBluetoothAvailable() ? 'idle' : 'unsupported';
 let connection: LaserMeterConnection | null = null;
 let lastMeters: number | null = null;
+/** Device, profile and frame log of the current or last connection, for the Workbench. */
+const diag = createDiagnostics();
+let bluetoothOn: boolean | null = null;
 const selected = new Set<string>();
 
 function save() {
@@ -90,6 +100,9 @@ function applyTexts() {
   }
   $<HTMLInputElement>('room').placeholder = t('roomPlaceholder');
   $<HTMLAnchorElement>('about').href = lang === 'de' ? './docs/de/' : './docs/';
+  const docs = lang === 'de' ? './docs/de/' : './docs/';
+  $<HTMLAnchorElement>('help').href = `${docs}help/`;
+  $<HTMLAnchorElement>('diag-help').href = `${docs}help/#${lang === 'de' ? 'problem-melden' : 'report-a-problem'}`;
   $<HTMLAnchorElement>('devices-link').href = lang === 'de' ? './docs/de/concept/03-devices/' : './docs/concept/03-devices/';
   const root = document.documentElement;
   if (state.theme === 'auto') root.removeAttribute('data-theme');
@@ -152,7 +165,8 @@ function renderChoices() {
 // Connection
 
 function renderStatus() {
-  const name = connection?.deviceName ?? '?';
+  // The status can switch to connected before connectLaserMeter returns, so read the name from the diagnostics too.
+  const name = connection?.deviceName ?? diag.deviceName ?? diag.adapterName ?? t('laser');
   const texts: Record<LaserMeterStatus, string> = {
     unsupported: t('statusIdle'),
     idle: t('statusIdle'),
@@ -176,6 +190,7 @@ function renderStatus() {
   $<HTMLButtonElement>('measure').disabled = status !== 'connected';
   $<HTMLButtonElement>('disconnect').hidden = !live;
   if (status === 'unsupported') ($('manual') as HTMLDetailsElement).open = true;
+  renderDiagnostics();
 }
 
 function showError(message: string | null) {
@@ -186,8 +201,12 @@ function showError(message: string | null) {
 
 async function connect() {
   showError(null);
+  // A new device: forget the old one, keep the log.
+  Object.assign(diag, { ...createDiagnostics(), events: diag.events });
   try {
     connection = await connectLaserMeter({
+      diagnostics: diag,
+      onDiagnostics: renderDiagnostics,
       onReading: (r) => addMeasurement(r.meters, 'laser'),
       onStatus: (s) => {
         status = s;
@@ -200,6 +219,7 @@ async function connect() {
   } catch (e) {
     // The chooser throws NotFoundError when the person cancels it: stay quiet.
     const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
+    logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     status = cancelled ? 'idle' : 'error';
     if (!cancelled) showError(e instanceof Error ? e.message : String(e));
     renderStatus();
@@ -398,7 +418,132 @@ function downloadCsv() {
 }
 
 // ---------------------------------------------------------------------------
+// Diagnostics (Workbench)
+
+function environment(): Environment {
+  return {
+    app: `laserlog ${version}`,
+    userAgent: navigator.userAgent,
+    secureContext: window.isSecureContext,
+    webBluetooth: isWebBluetoothAvailable(),
+    bluetoothAvailable: bluetoothOn,
+    status,
+    language: lang,
+  };
+}
+
+/** Ask the browser once whether a Bluetooth adapter is there and switched on. */
+async function checkBluetooth() {
+  try {
+    bluetoothOn = isWebBluetoothAvailable() ? await navigator.bluetooth.getAvailability() : false;
+  } catch {
+    bluetoothOn = null;
+  }
+  renderDiagnostics();
+}
+
+function renderDiagnostics() {
+  if ($('page-workbench').hidden) return;
+  const yn = (v: boolean | null) => t(v === null ? 'unknown' : v ? 'yes' : 'no');
+  const env = environment();
+  const facts: [TextKey, string][] = [
+    ['diagBrowser', env.userAgent],
+    ['diagSecure', yn(env.secureContext)],
+    ['diagWebBluetooth', yn(env.webBluetooth)],
+    ['diagBluetoothOn', yn(env.bluetoothAvailable)],
+    ['diagStatus', $('status').textContent ?? status],
+    ['diagDevice', diag.deviceName ?? (diag.adapterId ? t('diagDeviceHidden') : '–')],
+    ['diagFamily', diag.adapterName ?? '–'],
+    ['diagService', diag.service ?? '–'],
+    ['diagCharacteristic', diag.characteristic ?? '–'],
+    ['diagProperties', diag.properties.join(', ') || '–'],
+  ];
+  $('diag-facts').replaceChildren(
+    ...facts.map(([k, v]) => {
+      const pair = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = t(k);
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      pair.append(dt, dd);
+      return pair;
+    }),
+  );
+  $<HTMLButtonElement>('probe').disabled = !env.webBluetooth || probeAbort !== null;
+  const report = formatReport(env, diag);
+  const browser = describeBrowser(env.userAgent);
+  $<HTMLAnchorElement>('report-device').href = issueUrl('device', report, browser);
+  $<HTMLAnchorElement>('report-problem').href = issueUrl('problem', report, browser);
+  const mail = mailUrl(report);
+  $('report-mail-item').hidden = !mail;
+  if (mail) $<HTMLAnchorElement>('report-mail').href = mail;
+  // Newest first, so the last frame is visible without scrolling.
+  const logLines = report.slice(report.indexOf('\n  ') + 1).trimEnd().split('\n').map((l) => l.trim()).reverse();
+  $('diag-log').textContent = diag.events.length ? logLines.join('\n') : t('diagLogEmpty');
+}
+
+async function copyReport() {
+  const el = $('diag-status');
+  try {
+    await navigator.clipboard.writeText(formatReport(environment(), diag));
+    el.textContent = t('diagCopied');
+    el.parentElement?.classList.remove('result--problem');
+    el.parentElement?.classList.add('result--good');
+  } catch {
+    el.textContent = t('copyFailed');
+    el.parentElement?.classList.remove('result--good');
+    el.parentElement?.classList.add('result--problem');
+  }
+}
+
+let probeAbort: AbortController | null = null;
+
+/** "Laser not found?": show every device, list its services, record what it sends. */
+async function probe() {
+  const el = $('probe-status');
+  const setResult = (text: string, kind: 'good' | 'problem' | null) => {
+    el.textContent = text;
+    el.parentElement?.classList.toggle('result--good', kind === 'good');
+    el.parentElement?.classList.toggle('result--problem', kind === 'problem');
+  };
+  // One link at a time: the probe needs the laser free.
+  if (connection) {
+    await connection.disconnect();
+    connection = null;
+  }
+  Object.assign(diag, { ...createDiagnostics(), events: diag.events });
+  probeAbort = new AbortController();
+  $<HTMLButtonElement>('probe').disabled = true;
+  setResult(t('probeChoose'), null);
+  try {
+    await probeLaserMeter({
+      diagnostics: diag,
+      onDiagnostics: renderDiagnostics,
+      signal: probeAbort.signal,
+      onRecording: () => {
+        $('probe-stop').hidden = false;
+        setResult(t('probeRecording'), null);
+      },
+    });
+    setResult(t('probeDone'), 'good');
+  } catch (e) {
+    const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
+    logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
+    setResult(cancelled ? '' : t('errorPrefix', { message: e instanceof Error ? e.message : String(e) }), cancelled ? null : 'problem');
+  } finally {
+    probeAbort = null;
+    $<HTMLButtonElement>('probe').disabled = false;
+    $('probe-stop').hidden = true;
+    renderDiagnostics();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Wiring
+
+$('probe').addEventListener('click', () => void probe());
+$('probe-stop').addEventListener('click', () => probeAbort?.abort());
+$('diag-copy').addEventListener('click', () => void copyReport());
 
 $('connect').addEventListener('click', () => void connect());
 $('disconnect').addEventListener('click', () => {
@@ -469,6 +614,9 @@ function route() {
   $(workbench ? 'area-workbench' : 'area-measure').setAttribute('aria-current', 'page');
   document.body.classList.toggle('with-calc', !workbench && selected.size > 0);
   $('calc').hidden = workbench || selected.size === 0;
+  $('diag-status').textContent = '';
+  if (workbench) void checkBluetooth();
+  else if (!probeAbort) $('probe-status').textContent = '';
 }
 window.addEventListener('hashchange', route);
 $('calc-clear').addEventListener('click', () => {

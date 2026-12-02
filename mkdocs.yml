@@ -51,6 +51,7 @@ plugins:
           site_description: Kostenlose Web-App für Laser-Entfernungsmesser mit Bluetooth.
           nav_translations:
             Home: Start
+            Help: Hilfe
             Concept: Konzept
             Vision: Zielbild
             Personas and use cases: Personas und Anwendungsfälle
@@ -67,6 +68,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Help: help.md
   - Concept:
       - Vision: concept/01-vision.md
       - Personas and use cases: concept/02-personas-use-cases.md
