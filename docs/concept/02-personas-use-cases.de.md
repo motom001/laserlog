@@ -31,7 +31,7 @@ Jedes Issue nennt mindestens eine Persona. Anwendungsfälle folgen dem Muster *�
 | M10 | Hannah | Als Hannah wünsche ich mir Wandflächen abzüglich Türen und Fenster, damit ich die richtige Menge Farbe bestelle. | Room by room | offen |
 | M11 | Viktor | Als Viktor wünsche ich mir die Wohnfläche je Raum und gesamt, damit ich das Inserat richtig ausfülle. | Room by room | offen |
 | M13 | Hannah | Als Hannah wünsche ich mir, laserlog auf den Startbildschirm zu legen und offline im Keller zu nutzen, damit ich ohne mobile Daten messen kann. | Room by room | offen |
-| M14 | Ben | Als Ben wünsche ich mir, gemessene Längen an DomusVox oder openPlan3D zu schicken, damit mein Grundriss echte Maße bekommt. | Later | offen |
+| M14 | Ben | Als Ben wünsche ich mir, gemessene Längen an DomusVox oder openPlan3D zu schicken, damit mein Grundriss echte Maße bekommt. | Room by room | in Arbeit (#51, #52) |
 | M15 | Pia | Als Pia wünsche ich mir, das Bluetooth-Modul als Paket einzubinden, damit meine eigene App mit Lasern sprechen kann. | Later | offen |
 | M16 | Hannah | Als Hannah wünsche ich mir Projekte und mehrere Aufmaße je Projekt, damit jeder Kunde und jeder Raum seinen Platz hat. | Sketch and check | offen |
 | M17 | Hannah | Als Hannah wünsche ich mir, einen Raum grob mit dem Finger zu skizzieren und einen sauberen Umriss mit rechten Winkeln zu bekommen, damit ich vor Ort nicht wie ein Architekt zeichnen muss. | Sketch and check | offen |

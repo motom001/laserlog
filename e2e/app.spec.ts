@@ -778,3 +778,53 @@ test.describe('on a first visit', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
+
+test('takes a floor from DomusVox: one room per room, undo, and again', async ({ page }) => {
+  const { tripLink, FROM_DOMUSVOX } = await import('../src/sketch/domusvox');
+  const block = (x: number, y: number, dx: number, dy: number, size: number[], extra = {}) => ({
+    identifier: `b${x}${y}`,
+    dimensions: size,
+    transform: [dx, 0, dy, 0, 0, 1, 0, 0, -dy, 0, dx, 0, x, size[1]! / 2, y, 1],
+    story: 0,
+    category: {},
+    ...extra,
+  });
+  const trip = {
+    domusvoxRoundTrip: 1,
+    home: { id: 'h-test', name: 'Musterhaus' },
+    floor: { level: 0, name: 'Erdgeschoss' },
+    returnTo: 'http://nas.local:8080/plan-editor.html',
+    rooms: [
+      { id: 'kitchen', section: 0, outline: [[0, 0], [4.12, 0], [4.12, 3.12], [0, 3.12]] },
+      { id: 'bath', section: 1, outline: [[4.12, 0], [6.74, 0], [6.74, 3.12], [4.12, 3.12]] },
+    ],
+    plan: {
+      walls: [block(3.37, 0, 1, 0, [6.74, 2.6, 0.12]), block(6.74, 1.56, 0, 1, [3.12, 2.6, 0.12]), block(3.37, 3.12, -1, 0, [6.74, 2.6, 0.12]), block(0, 1.56, 0, -1, [3.12, 2.6, 0.12]), block(4.12, 1.56, 0, 1, [3.12, 2.6, 0.12])],
+      doors: [block(4.12, 1.5, 0, 1, [0.885, 2.01, 0.12])],
+      windows: [block(2, 0, 1, 0, [1.2, 1.3, 0.12], { sillHeight: 0.85 })],
+      sections: [{ displayName: 'Küche' }, { displayName: 'Bad' }],
+    },
+  };
+  const link = (await tripLink(trip, '/', FROM_DOMUSVOX))!;
+  await page.goto('/#measure');
+  await page.goto(link);
+  const banner = page.locator('#domusvox');
+  await expect(banner).toContainText('Etage „Erdgeschoss“ aus DomusVox: 2 Räume, bereit zum Messen.');
+  expect(new URL(page.url()).hash).not.toContain('domusvox');
+  const saved = () =>
+    page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('laserlog.v1') ?? '{}');
+      return { projects: s.projects.map((p: { name: string }) => p.name), surveys: s.surveys.map((x: { name: string; domusvoxRoom?: string }) => [x.name, x.domusvoxRoom]) };
+    });
+  await expect.poll(saved).toMatchObject({ projects: expect.arrayContaining(['Musterhaus · Erdgeschoss']), surveys: expect.arrayContaining([['Küche', 'kitchen'], ['Bad', 'bath']]) });
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+
+  // The same floor again: it opens what is there and offers to take it again.
+  await page.goto(link);
+  await expect(banner).toContainText('hast du schon');
+  await banner.getByRole('button', { name: 'Neu übernehmen' }).click();
+  await expect(banner).toContainText('2 Räume');
+  await banner.getByRole('button', { name: 'Rückgängig' }).click();
+  expect((await saved()).projects.filter((n: string) => n === 'Musterhaus · Erdgeschoss')).toHaveLength(1);
+});

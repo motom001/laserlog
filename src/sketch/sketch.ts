@@ -30,6 +30,11 @@ export interface Opening {
   detailed: boolean;
   /** Detail measures taken so far (see DETAILS), metres. */
   details: Record<string, number>;
+  /**
+   * Values known from elsewhere (a plan from DomusVox), by detail id: the estimate
+   * until they are measured. Never shown as measured.
+   */
+  known?: Record<string, number>;
   /** A door: the same door in another survey's sketch, or outside. */
   leadsTo?: { survey: string; opening: string } | 'outside';
 }
@@ -165,10 +170,10 @@ export const DETAILS: Record<OpeningKind, DetailDef[]> = {
     { id: 'revealWidth', group: 'width', estimate: (o) => o.width },
     { id: 'frameWidth', group: 'width', estimate: (o) => o.width - 0.03 },
     { id: 'glassWidth', group: 'width', estimate: (o) => o.width - 0.23 },
-    { id: 'revealHeight', group: 'height', estimate: () => 1.26 },
+    { id: 'revealHeight', group: 'height', estimate: (o) => o.known?.revealHeight ?? 1.26 },
     { id: 'frameHeight', group: 'height', estimate: () => 1.23 },
     { id: 'glassHeight', group: 'height', estimate: () => 1.03 },
-    { id: 'sill', group: 'height', estimate: () => 0.9 },
+    { id: 'sill', group: 'height', estimate: (o) => o.known?.sill ?? 0.9 },
     { id: 'rise', group: 'height', estimate: (o) => (o.lintel === 'round' ? o.width / 2 : 0.15) },
     { id: 'revealDepth', group: 'depth', estimate: () => 0.24 },
     { id: 'ledgeDepth', group: 'depth', estimate: () => 0.2 },
@@ -178,10 +183,10 @@ export const DETAILS: Record<OpeningKind, DetailDef[]> = {
     { id: 'revealWidth', group: 'width', estimate: (o) => o.width },
     { id: 'frameWidth', group: 'width', estimate: (o) => o.width + 0.1 },
     { id: 'clearWidth', group: 'width', estimate: (o) => o.width - 0.06 },
-    { id: 'revealHeight', group: 'height', estimate: () => 2.01 },
+    { id: 'revealHeight', group: 'height', estimate: (o) => o.known?.revealHeight ?? 2.01 },
     { id: 'frameHeight', group: 'height', estimate: () => 2.06 },
     { id: 'clearHeight', group: 'height', estimate: () => 1.97 },
-    { id: 'wallThickness', group: 'depth', estimate: () => WALL_THICKNESS },
+    { id: 'wallThickness', group: 'depth', estimate: (o) => o.known?.wallThickness ?? WALL_THICKNESS },
   ],
 };
 /** Inner to outer: each must be smaller than the next. */
@@ -840,6 +845,8 @@ export function sanitizeSketch(raw: unknown): Sketch | undefined {
     if (!num(q.wall) || q.wall < 0 || q.wall >= n || !Number.isInteger(q.wall) || !num(q.at) || !num(q.width) || q.width <= 0) continue;
     const details: Record<string, number> = {};
     for (const d of DETAILS[q.kind]) if (num(q.details?.[d.id])) details[d.id] = q.details[d.id]!;
+    const known: Record<string, number> = {};
+    for (const d of DETAILS[q.kind]) if (num(q.known?.[d.id]) && q.known[d.id]! > 0) known[d.id] = q.known[d.id]!;
     openings.push({
       id: q.id,
       number: num(q.number) ? q.number : openings.length + 1,
@@ -852,6 +859,7 @@ export function sanitizeSketch(raw: unknown): Sketch | undefined {
       lintel: q.lintel === 'segmental' || q.lintel === 'round' ? q.lintel : 'straight',
       detailed: q.detailed === true || Object.keys(details).length > 0,
       details,
+      ...(Object.keys(known).length ? { known } : {}),
       ...(q.kind === 'door' && q.leadsTo === 'outside'
         ? { leadsTo: 'outside' as const }
         : q.kind === 'door' && q.leadsTo && typeof q.leadsTo === 'object' && typeof q.leadsTo.survey === 'string' && /^[\w-]{1,60}$/.test(q.leadsTo.survey) && typeof q.leadsTo.opening === 'string' && /^[\w-]{1,40}$/.test(q.leadsTo.opening)

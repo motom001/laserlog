@@ -1,6 +1,8 @@
 // Pure data helpers: measurements, formatting, calculations and export.
 // No DOM access here, so everything is unit-tested under Node.
 
+import { sanitizeLink, type DomusVoxLink } from '../sketch/domusvox';
+
 export interface Measurement {
   id: string;
   /** Distance in metres as reported by the device or typed in. */
@@ -23,6 +25,8 @@ export interface Project {
   name: string;
   /** Creation time, ISO 8601. */
   at: string;
+  /** A floor that came from DomusVox (src/sketch/domusvox.ts), to send it back. */
+  domusvox?: DomusVoxLink;
 }
 
 /** A survey of a project, e.g. one per room or floor (middle column of Measure). */
@@ -32,6 +36,8 @@ export interface Survey {
   name: string;
   /** Creation time, ISO 8601. */
   at: string;
+  /** The room's id in DomusVox, when the floor came from there. */
+  domusvoxRoom?: string;
 }
 
 /**
@@ -73,7 +79,8 @@ export function sanitizeProjects(raw: unknown): Project[] {
   return raw.flatMap((r): Project[] => {
     const o = (r ?? {}) as Record<string, unknown>;
     if (typeof o.id !== 'string' || !o.id) return [];
-    return [{ id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString() }];
+    const link = o.domusvox === undefined ? undefined : sanitizeLink(o.domusvox);
+    return [{ id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString(), ...(link ? { domusvox: link } : {}) }];
   });
 }
 
@@ -88,6 +95,7 @@ export function sanitizeSurveys(raw: unknown): Survey[] {
       projectId: o.projectId,
       name: typeof o.name === 'string' ? o.name : '',
       at: typeof o.at === 'string' ? o.at : new Date().toISOString(),
+      ...(typeof o.domusvoxRoom === 'string' && o.domusvoxRoom.length <= 100 ? { domusvoxRoom: o.domusvoxRoom } : {}),
     }];
   });
 }
