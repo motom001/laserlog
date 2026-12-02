@@ -30,10 +30,16 @@ body:
     validations:
       required: true
   - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: "In laserlog: Workbench, Diagnostics, \"Laser not found? Narrow it down\", then \"Report on GitHub\". The report is filled in here."
+      render: text
+  - type: textarea
     id: recording
     attributes:
       label: Recording (optional)
-      description: Services, characteristics and frames in hex together with the value on the display, e.g. from nRF Connect.
+      description: Anything else you recorded, e.g. with nRF Connect, and the values on the display while the log was running.
       render: text
   - type: checkboxes
     id: privacy

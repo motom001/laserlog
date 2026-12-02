@@ -1,0 +1,42 @@
+name: "Problem: something does not work"
+description: "laserlog does not work as described. (Etwas funktioniert nicht.)"
+title: "<short title, e.g. Laser disconnects after a minute>"
+labels: ["type:bug", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Describe it from your point of view:
+        **As** <persona or you>, **I did** <...> **so that I** <...>, **and what matters to me is** <...>.
+        *Deutsch:* **Als** <Persona> **habe ich** <...>, **damit ich** <...>, **und dabei ist mir** <...> **wichtig**. German is fine.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      placeholder: I connected my Universal Distance 50C and pressed the button on the laser, but no value appeared.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome 142 on Windows
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: "In laserlog: Workbench, Diagnostics, \"Report on GitHub\". The report is filled in here."
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This issue contains no personal data (no addresses, names, photos, serial numbers or Bluetooth addresses).
+          required: true
