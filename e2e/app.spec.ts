@@ -250,3 +250,30 @@ test('says in the banner when the chosen device is not a supported laser', async
   await banner.getByRole('link', { name: 'Details in der Werkbank' }).click();
   await expect(page.locator('#diag-log')).toContainText('no supported laser-meter service');
 });
+
+test('has one place for the laser on the left, with its state as a dot and in words', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'On a phone the survey card keeps "Connect laser".');
+  await page.addInitScript(installFakeLaser);
+  await page.goto('/');
+  const entry = page.locator('#laser-entry');
+  await expect(entry).toHaveAccessibleName('Laser verbinden');
+  await expect(page.locator('#laser-entry-state')).toHaveText('Nicht verbunden');
+  await expect(page.locator('#connect')).toBeHidden();
+  await entry.click();
+  await expect(entry).toHaveAccessibleName('UD 50C test');
+  await expect(page.locator('#laser-entry-dot')).toHaveAttribute('data-state', 'connected');
+  await expect(page.getByRole('button', { name: 'Messen' })).toBeVisible();
+
+  // Pressed again: disconnect and the diagnostics.
+  await entry.click();
+  await expect(entry).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#laser-entry-disconnect').click();
+  await expect(page.locator('#laser-entry-state')).toHaveText('Getrennt');
+  await expect(entry).toHaveAccessibleName('Laser verbinden');
+
+  // With the left column collapsed, the survey card offers to connect again.
+  await page.getByRole('separator', { name: 'Projekte einklappen' }).click();
+  await expect(page.locator('#connect')).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+});

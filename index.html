@@ -72,9 +72,23 @@
     grips between the columns to move and collapse them; on a phone one column
     at a time, chosen by data-level, with a way back at the top.
   -->
+  <p id="laser-announce" class="visually-hidden" role="status"></p>
   <main id="page-measure" data-level="survey">
     <h1 class="visually-hidden" data-t="areaMeasure"></h1>
     <nav class="column left" aria-labelledby="projects-title">
+      <!-- The laser, always in view: one place to connect, with its state as a dot and in words (never colour alone). -->
+      <div class="laser-entry">
+        <h2 class="column-title" data-t="laser"></h2>
+        <button id="laser-entry" class="view" type="button" aria-describedby="laser-entry-state">
+          <span id="laser-entry-name" class="entry-name"></span>
+          <span id="laser-entry-dot" class="dot" aria-hidden="true"></span>
+        </button>
+        <p id="laser-entry-state" class="entry-state"></p>
+        <div id="laser-panel" class="laser-panel" hidden>
+          <button id="laser-entry-disconnect" class="small" type="button" data-t="disconnect"></button>
+          <a href="#workbench/laser" data-t="diagTitle"></a>
+        </div>
+      </div>
       <h2 id="projects-title" class="column-title" data-t="projects"></h2>
       <ul id="project-list" class="views"></ul>
       <div class="buttons">
@@ -114,15 +128,15 @@
       </form>
       <section class="card" aria-labelledby="live-label">
         <h2 id="live-label" data-t="laser"></h2>
-        <p class="status-row"><span id="dot" class="dot" aria-hidden="true"></span><span id="status" role="status"></span></p>
+        <p class="status-row only-narrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="status"></span></p>
         <p id="unsupported" class="note" hidden data-t="unsupported"></p>
         <output id="live" class="live" aria-live="polite"></output>
         <div class="buttons">
-          <button id="connect" class="primary" type="button" data-t="connect"></button>
+          <button id="connect" class="primary only-narrow" type="button" data-t="connect"></button>
           <button id="measure" class="primary" type="button" data-t="measure" hidden></button>
-          <button id="disconnect" type="button" data-t="disconnect" hidden></button>
+          <button id="disconnect" class="only-narrow" type="button" data-t="disconnect" hidden></button>
         </div>
-        <details id="pairhint">
+        <details id="pairhint" class="only-narrow">
           <summary data-t="pairHintTitle"></summary>
           <p data-t="pairHint"></p>
         </details>
