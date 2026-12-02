@@ -1,6 +1,8 @@
 // Pure data helpers: measurements, formatting, calculations and export.
 // No DOM access here, so everything is unit-tested under Node.
 
+import { sanitizeLink, type DomusVoxLink } from '../sketch/domusvox';
+
 export interface Measurement {
   id: string;
   /** Distance in metres as reported by the device or typed in. */
@@ -25,6 +27,8 @@ export interface Project {
   at: string;
   /** Free description, set under "Edit project" (not asked when creating). */
   note?: string;
+  /** A floor that came from DomusVox (src/sketch/domusvox.ts), to send it back. */
+  domusvox?: DomusVoxLink;
 }
 
 /** A room's rough size in metres, asked when it is created: length × width, or only the longest side. */
@@ -44,6 +48,8 @@ export interface Survey {
   note?: string;
   /** Rough size, so the first drawing has the right proportions (see sketch scaleTo). */
   size?: RoughSize;
+  /** The room's id in DomusVox, when the floor came from there. */
+  domusvoxRoom?: string;
 }
 
 /**
@@ -85,7 +91,8 @@ export function sanitizeProjects(raw: unknown): Project[] {
   return raw.flatMap((r): Project[] => {
     const o = (r ?? {}) as Record<string, unknown>;
     if (typeof o.id !== 'string' || !o.id) return [];
-    const p: Project = { id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString() };
+    const link = o.domusvox === undefined ? undefined : sanitizeLink(o.domusvox);
+    const p: Project = { id: o.id, name: typeof o.name === 'string' ? o.name : '', at: typeof o.at === 'string' ? o.at : new Date().toISOString(), ...(link ? { domusvox: link } : {}) };
     if (typeof o.note === 'string' && o.note) p.note = o.note;
     return [p];
   });
@@ -102,6 +109,7 @@ export function sanitizeSurveys(raw: unknown): Survey[] {
       projectId: o.projectId,
       name: typeof o.name === 'string' ? o.name : '',
       at: typeof o.at === 'string' ? o.at : new Date().toISOString(),
+      ...(typeof o.domusvoxRoom === 'string' && o.domusvoxRoom.length <= 100 ? { domusvoxRoom: o.domusvoxRoom } : {}),
     };
     if (typeof o.note === 'string' && o.note) s.note = o.note;
     const size = sanitizeSize(o.size);

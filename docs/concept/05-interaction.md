@@ -43,7 +43,7 @@ Complete openness: everything can leave laserlog and come back.
 | --- | --- | --- |
 | Create, rename, archive projects (e.g. one per customer or per flat). | The rooms of the selected project, with state: how many values are measured, any problems. | The room itself: a quick **list** of measurements, or a **sketch** with dimension chains. |
 
-The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the start page first; "☰ Navigation" leads to the list, where the open project shows its rooms below it as a tree; in a room "‹ Project" leads there. Side by side the open project's rooms stand below it in the left column too. A room was called a "survey" until the second hands-on test (2.12., L22); the data keep that name.
+The columns behave as in Ablago: a grip on each dividing line drags the width, a short click collapses the column into a labelled tab at the edge, a click on the tab opens it again. Arrow keys move a focused grip, Home restores the default width; widths are kept on the device. On a phone one column at a time: the start page first; "☰ Navigation" leads to the list, where the open project shows its rooms below it as a tree; in a room "‹ Project" leads there. Side by side the open project's rooms stand below it in the left column too. A room was called a "survey" until the second hands-on test (2.12., L23); the data keep that name.
 
 The Workbench uses the same columns: its areas on the left (devices and diagnostics, your data, about), the chosen area on the right.
 
@@ -51,7 +51,7 @@ The Workbench uses the same columns: its areas on the left (devices and diagnost
 
 Above the projects, the left column has two entries, as Ablago has "Start" and "New post" above its views:
 
-- **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column, without a heading (L22). Ways in come first: "New here? A short tour" always first and highlighted until the tour was taken once, connect the laser, "Create a first project" (later "+ New project") and, while nothing is made yet, "Try it without a laser" with a sample flat. On the first visit a box offers text size and look right there (buttons when wide, a select on a phone). Once something is measured, four tiles with one number each follow (laser, Quick measure, projects, measured today; the whole tile is a link) and the rooms measured last. A reading that arrives on the start page goes to Quick measure, which opens.
+- **Start** is where laserlog opens. As Ablago's start page it spans the middle and the right column, without a heading (L23). Ways in come first: "New here? A short tour" always first and highlighted until the tour was taken once, connect the laser, "Create a first project" (later "+ New project") and, while nothing is made yet, "Try it without a laser" with a sample flat. On the first visit a box offers text size and look right there (buttons when wide, a select on a phone). Once something is measured, four tiles with one number each follow (laser, Quick measure, projects, measured today; the whole tile is a link) and the rooms measured last. A reading that arrives on the start page goes to Quick measure, which opens.
 - **Quick measure** is for measuring without a project, like Ablago's inbox for new post. The values collect there; choose some (or none for all), pick a room and press "Assign", with undo right there. In the CSV export they stand under "Quick measure".
 
 ## The project overview
@@ -60,7 +60,7 @@ A tap on a project opens its overview (#49): "Export project" and "Edit project"
 
 ## Tours
 
-As in Ablago a tour lights its place and dims the rest, but its card is unmistakable (L22): inverted colours with an accent ring, "🧭 Tour" at the top, round buttons, and it never covers its place. The start tour opens from its tile on the start page (on a phone first the navigation, then the laser, allowing Bluetooth and choosing the laser with small pictures of what the browser shows, projects and rooms). The first room explains itself once (drawing, sketch or list, edit room, full screen, draw example), and so does the first shape (fits or draw again, pieces, tapping for details, measuring, the project when done). Before the first connection two short pages say what the browser will ask.
+As in Ablago a tour lights its place and dims the rest, but its card is unmistakable (L23): inverted colours with an accent ring, "🧭 Tour" at the top, round buttons, and it never covers its place. The start tour opens from its tile on the start page (on a phone first the navigation, then the laser, allowing Bluetooth and choosing the laser with small pictures of what the browser shows, projects and rooms). The first room explains itself once (drawing, sketch or list, edit room, full screen, draw example), and so does the first shape (fits or draw again, pieces, tapping for details, measuring, the project when done). Before the first connection two short pages say what the browser will ask.
 
 ## Create, edit and delete projects and rooms
 

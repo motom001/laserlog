@@ -941,7 +941,7 @@ dialog.name-dialog::backdrop { background: var(--scrim); }
 /*
  * The tour, unmistakable (second hands-on test, #47): the card in inverted colours with an
  * accent ring, "🧭 Tour" at the top, round buttons; the page behind it always dimmed.
- * A deliberate step away from Ablago's look (L22).
+ * A deliberate step away from Ablago's look (L23).
  */
 .tour__card { background: var(--text); color: var(--bg); border: 0; border-radius: 12px; box-shadow: 0 12px 48px rgb(0 0 0 / 50%), 0 0 0 3px var(--accent); }
 .tour__head { color: inherit; opacity: 0.8; }
