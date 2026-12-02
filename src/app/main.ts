@@ -576,6 +576,14 @@ async function copyReport() {
 
 let probeAbort: AbortController | null = null;
 
+/** Mark the step of the guide the person is at (1-based); null marks none. */
+function markStep(step: number | null) {
+  $('probe-steps').querySelectorAll('li').forEach((li, i) => {
+    if (i + 1 === step) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
+}
+
 /** "Laser not found?": show every device, list its services, record what it sends. */
 async function probe() {
   const el = $('probe-status');
@@ -593,6 +601,7 @@ async function probe() {
   probeAbort = new AbortController();
   $<HTMLButtonElement>('probe').disabled = true;
   setResult(t('probeChoose'), null);
+  markStep(4);
   try {
     await probeLaserMeter({
       diagnostics: diag,
@@ -601,13 +610,16 @@ async function probe() {
       onRecording: () => {
         $('probe-stop').hidden = false;
         setResult(t('probeRecording'), null);
+        markStep(6);
       },
     });
     setResult(t('probeDone'), 'good');
+    markStep(null);
   } catch (e) {
     const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
     logEvent(diag, { at: Date.now(), kind: cancelled ? 'info' : 'error', text: e instanceof Error ? `${e.name}: ${e.message}` : String(e) });
     setResult(cancelled ? '' : `${t('problemConnectTitle')} ${t('problemConnect')}`, cancelled ? null : 'problem');
+    markStep(null);
   } finally {
     probeAbort = null;
     $<HTMLButtonElement>('probe').disabled = false;

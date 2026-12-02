@@ -127,6 +127,7 @@ test('narrows down an unknown laser: lists its services and records what it send
   await page.goto('/#workbench/laser');
   await page.getByRole('button', { name: 'Eingrenzen' }).click();
   await expect(page.getByText('Aufnahme läuft')).toBeVisible();
+  await expect(page.locator('#probe-steps li[aria-current="step"]')).toContainText('Messen und melden');
   expect(await page.evaluate(() => (window as any).__laser.requests[0].acceptAllDevices)).toBe(true);
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_4998);
   await page.getByRole('button', { name: 'Aufnahme beenden' }).click();

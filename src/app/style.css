@@ -527,6 +527,11 @@ time { color: var(--muted); font-size: 0.8929rem; font-variant-numeric: tabular-
   background: var(--sink); border: 1px solid var(--line); border-radius: var(--radius);
   font: 0.8125rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
 }
+/* Steps of a guide; the current one gets the soft accent, as a chosen row does. */
+.steps { margin: 0.5rem 0 0; padding-inline-start: 1.5rem; }
+.steps li { padding: 4px 8px; border-radius: var(--radius); }
+.steps li + li { margin-top: 2px; }
+.steps li[aria-current="step"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .links { margin: 0.5rem 0 0; padding-inline-start: 1.2rem; }
 .links li + li { margin-top: 4px; }
 @media (pointer: coarse) {
