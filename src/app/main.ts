@@ -1918,7 +1918,8 @@ const sketchView = createSketchView({
   current: () => state.surveyId,
   size: () => (isQuick() ? undefined : survey().size),
   shaped: (shape) => setTimeout(() => startShapeTour(tours, shape), 300),
-  rooms: () => (isQuick() ? [] : surveysOf(survey().projectId).map((x) => ({ id: x.id, name: x.name, sketch: state.sketches[x.id] }))),
+  rooms: () => (isQuick() ? [] : surveysOf(survey().projectId).map((x) => ({ id: x.id, name: x.name, sketch: state.sketches[x.id], ...(x.domusvoxRoom ? { domusvoxRoom: x.domusvoxRoom } : {}) }))),
+  domusvox: () => (isQuick() ? undefined : project().domusvox),
   keepMany: (changed) => {
     for (const [id, s] of Object.entries(changed)) keepSketch(id, s);
     save();
@@ -2088,6 +2089,8 @@ async function takeFromDomusVox(): Promise<boolean> {
   const surveys = floorSurveys(p.id, trip, at);
   state.surveys.push(...(surveys.length ? surveys : [{ id: newId(), projectId: p.id, name: format(t('surveyDefault'), { n: 1 }), at }]));
   state.surveyId = surveys[0]?.id ?? state.surveys.at(-1)!.id;
+  // The rooms come drawn: they open as sketches.
+  if (surveys.length) state.surveyView = 'sketch';
   removed = null;
   settle();
   location.hash = `#measure/p/${p.id}`;
