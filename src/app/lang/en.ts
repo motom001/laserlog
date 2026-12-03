@@ -471,6 +471,7 @@ export const en = {
   dlgSizeHint: 'A rough guess is enough. One number will do too: then it is the longest side, and the sketch takes the shape from your drawing.',
   dlgLength: 'Length',
   dlgWidth: 'Width',
+  dlgNext: 'Next',
   dlgDeleteProject: 'Delete project',
   dlgDeleteRoom: 'Delete room',
   createdProject: '“{name}” created. Now the first room.',

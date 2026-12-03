@@ -2,6 +2,7 @@
 // delete with Undo, the calculator for chosen values, copy and CSV, and assigning the
 // values of Quick measure to a survey.
 
+import { keepKeyboard } from './keyboard';
 import { calculate, formatPower, groupByRoom, moveItems, newId, parseLength, QUICK, recentSurveys, roomsOf, toCsv, toTsv, type Measurement } from './model';
 import {
   $,
@@ -229,9 +230,12 @@ roomInput.addEventListener('input', () => {
   save();
 });
 
+// "Add" is the Enter key of the iPhone number pad: the keyboard stays up for the next value.
+const manualTyping = keepKeyboard($('manual-add'), $<HTMLInputElement>('manual-value'));
 $('manual-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $<HTMLInputElement>('manual-value');
+  if (manualTyping()) input.focus();
   const meters = parseLength(input.value, state.unit);
   const err = $('manual-error');
   if (meters === null) {

@@ -21,7 +21,7 @@ export interface NameDialog {
   /** With a description field (only when editing). */
   note?: { label: string; optional: string; value: string; placeholder: string };
   /** With the rough size before the name (rooms). */
-  size?: { label: string; optional: string; hint: string; length: string; width: string; unit: string; value?: RoughSize };
+  size?: { label: string; optional: string; hint: string; length: string; width: string; unit: string; next: string; value?: RoughSize };
   /** A delete button on the left (only when editing). */
   remove?: string;
 }
@@ -65,14 +65,31 @@ export function askName(o: NameDialog, decimal = ','): Promise<NameResult> {
     a.setAttribute('aria-label', o.size.length);
     b.setAttribute('aria-label', o.size.width);
     a.setAttribute('aria-describedby', `${id}-size-hint`);
+    // The iPhone number pad has no Enter key: on touch screens a "Next" button stands in for it.
+    const nextButton = el('button', { type: 'button', className: 'name-dialog__next' }, o.size.next);
     sizeBlock = el(
       'div',
       { className: 'name-dialog__size' },
       el('label', { htmlFor: a.id }, o.size.label, ' ', el('span', { className: 'optional' }, o.size.optional)),
-      el('div', { className: 'name-dialog__row' }, a, hidden('×'), b, el('span', {}, o.size.unit)),
+      el('div', { className: 'name-dialog__row' }, a, hidden('×'), b, el('span', {}, o.size.unit), nextButton),
       el('p', { id: `${id}-size-hint`, className: 'hint' }, o.size.hint),
     );
     fields.push(a, b);
+    const sizeA = a;
+    const sizeB = b;
+    let last: HTMLInputElement = sizeA;
+    sizeA.addEventListener('focus', () => (last = sizeA));
+    sizeB.addEventListener('focus', () => (last = sizeB));
+    const hold = (e: Event) => {
+      if (document.activeElement === sizeA || document.activeElement === sizeB) e.preventDefault();
+    };
+    nextButton.addEventListener('pointerdown', hold);
+    nextButton.addEventListener('mousedown', hold);
+    nextButton.addEventListener('click', () => {
+      const next = last === sizeA ? sizeB : name;
+      next.focus();
+      next.scrollIntoView({ block: 'center' });
+    });
   }
   fields.push(name);
   const chips = o.chips?.length
