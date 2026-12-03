@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   FROM_DOMUSVOX,
+  floorForDomusVox,
+  looseRooms,
   layout,
   openingHeight,
   place,
@@ -118,5 +120,53 @@ describe('a floor from DomusVox (#51)', () => {
     expect(safeReturn('data:text/html,hi')).toBeUndefined();
     expect(sanitizeLink({ ...trip(), returnTo: 'javascript:alert(1)' })?.returnTo).toBeUndefined();
     expect(sanitizeLink({ home: { id: '' }, floor: { level: 0, name: '' } })).toBeUndefined();
+  });
+});
+
+describe('the measured floor back to DomusVox (#52)', () => {
+  const link = sanitizeLink(trip())!;
+  const ends = (b: HandoffBlock) => {
+    const t = b.transform;
+    const h = b.dimensions[0] / 2;
+    return [
+      [t[12]! - t[0]! * h, t[14]! - t[2]! * h],
+      [t[12]! + t[0]! * h, t[14]! + t[2]! * h],
+    ].map(([x, y]) => `${x!.toFixed(3)},${y!.toFixed(3)}`);
+  };
+
+  it('gives back the same walls when nothing changed, with ids and the floor', () => {
+    const rooms = roomsFromTrip(trip(), (i) => `s${i}`).map((r, i) => ({ id: `s${i}`, name: r.name, sketch: r.sketch, domusvoxRoom: r.domusvoxId }));
+    const back = floorForDomusVox(link, rooms);
+    expect(back).toMatchObject({ domusvoxRoundTrip: 1, home: { id: 'h-test' }, floor: { level: 0 } });
+    expect(back.returnTo).toBeUndefined();
+    expect(back.rooms).toEqual([
+      { id: 'kitchen', section: 0 },
+      { id: 'bath', section: 1 },
+    ]);
+    expect(back.plan.sections?.map((s) => s.displayName)).toEqual(['Kitchen', 'Bath']);
+    const corners = new Set(back.plan.walls!.flatMap(ends));
+    for (const c of ['0.000,0.000', '4.120,0.000', '4.120,3.120', '0.000,3.120', '6.740,0.000', '6.740,3.120']) expect(corners).toContain(c);
+    expect(back.plan.doors).toHaveLength(1);
+    expect(back.plan.windows?.[0]).toMatchObject({ sillHeight: 0.85, dimensions: [1.2, 1.3, 0.12] });
+    expect(back.laserlog.rooms[0]).toMatchObject({ room: 'kitchen', height: 'estimated', walls: ['estimated', 'estimated', 'estimated', 'estimated'] });
+  });
+
+  it('takes the measures, says which are measured, and sends new rooms without an id', () => {
+    const made = roomsFromTrip(trip(), (i) => `s${i}`);
+    const kitchen = structuredClone(made[0]!.sketch);
+    kitchen.walls[0] = 4.12;
+    kitchen.corners[1]!.x = kitchen.corners[2]!.x = 0.06 + 4.12;
+    const loose = { id: 'new', name: 'Store', sketch: structuredClone(made[1]!.sketch) };
+    loose.sketch.openings = [];
+    const rooms = [
+      { id: 's0', name: 'Kitchen', sketch: kitchen, domusvoxRoom: 'kitchen' },
+      { id: 's1', name: 'Bath', sketch: made[1]!.sketch, domusvoxRoom: 'bath' },
+      loose,
+    ];
+    const back = floorForDomusVox(link, rooms);
+    expect(back.rooms.map((r) => r.id)).toEqual(['kitchen', 'bath']);
+    expect(back.plan.sections).toHaveLength(3);
+    expect(back.laserlog.rooms[0]!.walls[0]).toBe('measured');
+    expect(looseRooms(rooms).map((r) => r.id)).toEqual(['new']);
   });
 });

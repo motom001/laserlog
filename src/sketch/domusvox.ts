@@ -6,6 +6,7 @@
 import { add, intersect, scale, signedArea, sub, unit, type Point } from './geometry';
 import { WALL_THICKNESS, DEFAULT_HEIGHT, type Opening, type OpeningKind, type Sketch, SKETCH_VERSION } from './sketch';
 import type { Handoff, HandoffBlock } from './openplan';
+import { flatHandoff, layout } from './flat';
 
 export const ROUND_TRIP_VERSION = 1;
 export const FROM_DOMUSVOX = '#/domusvox/v1/';
@@ -206,6 +207,7 @@ export function roomsFromTrip(trip: RoundTrip, surveyId: (i: number) => string):
         height: { value: r3(own > 0 ? own : fallbackHeight), measured: false },
         later: [],
         counter: 1,
+        thicknesses: edgeWalls.map((w) => r3(w?.thickness ?? WALL_THICKNESS)),
       },
       edgeWalls,
       centre: pts,
@@ -277,4 +279,72 @@ export function roomsFromTrip(trip: RoundTrip, surveyId: (i: number) => string):
     ob.leadsTo = { survey: surveyId(a.room), opening: a.opening };
   }
   return out.map((r) => ({ domusvoxId: r.domusvoxId, name: r.name, sketch: r.sketch }));
+}
+
+/* ---------- back to DomusVox ---------- */
+
+export interface ProjectRoom {
+  id: string;
+  name: string;
+  sketch: Sketch | undefined;
+  /** The room's id in DomusVox, when it came from there. */
+  domusvoxRoom?: string;
+}
+
+/** How far each value of a room is measured, for DomusVox to show (it does not need it to take the floor). */
+export interface MeasureStates {
+  room?: string;
+  section: number;
+  walls: ('measured' | 'calculated' | 'estimated')[];
+  height: 'measured' | 'calculated' | 'estimated';
+  openings: { kind: OpeningKind; number: number; width: boolean; place: boolean }[];
+}
+
+/**
+ * The project's rooms as one floor for DomusVox: every sketched room where it lies (the
+ * first of each group where it was drawn, which for a floor from DomusVox is where
+ * DomusVox had it), DomusVox's room ids by section, and the measure states.
+ */
+export function floorForDomusVox(link: DomusVoxLink, rooms: readonly ProjectRoom[]): RoundTrip & { laserlog: { rooms: MeasureStates[] } } {
+  const sketches = Object.fromEntries(rooms.map((r) => [r.id, r.sketch]));
+  const order = rooms.map((r) => r.id);
+  const flat = layout(sketches, order);
+  const drawn = rooms.filter((r) => r.sketch && flat.placements[r.id]);
+  const plan = flatHandoff(sketches, flat, order, Object.fromEntries(rooms.map((r) => [r.id, r.name])));
+  const states: MeasureStates[] = drawn.map((r, section) => {
+    const s = r.sketch!;
+    return {
+      ...(r.domusvoxRoom ? { room: r.domusvoxRoom } : {}),
+      section,
+      walls: s.walls.map((w, i) => (w !== null ? 'measured' : s.derived[String(i)] ? 'calculated' : 'estimated')),
+      height: s.height.measured ? (s.height.via ? 'calculated' : 'measured') : 'estimated',
+      openings: s.openings.map((o) => ({ kind: o.kind, number: o.number, width: o.widthMeasured, place: o.gapMeasured })),
+    };
+  });
+  return {
+    domusvoxRoundTrip: ROUND_TRIP_VERSION,
+    home: link.home,
+    floor: link.floor,
+    rooms: drawn.flatMap((r, section) => (r.domusvoxRoom ? [{ id: r.domusvoxRoom, section }] : [])),
+    ...(link.turn ? { turn: link.turn } : {}),
+    plan: {
+      ...(plan ?? { walls: [], doors: [], windows: [], openings: [], objects: [], sections: [] }),
+      // The floor's own level, so DomusVox puts it where it came from.
+      walls: (plan?.walls ?? []).map((b) => ({ ...b, story: link.floor.level })),
+      doors: (plan?.doors ?? []).map((b) => ({ ...b, story: link.floor.level })),
+      windows: (plan?.windows ?? []).map((b) => ({ ...b, story: link.floor.level })),
+      sections: (plan?.sections ?? []).map((b) => ({ ...b, story: link.floor.level })),
+      stories: [{ index: link.floor.level, name: link.floor.name }],
+    },
+    laserlog: { rooms: states },
+  };
+}
+
+/** Rooms of the project that no door joins to the first: they go back where they were drawn. */
+export function looseRooms(rooms: readonly ProjectRoom[]): ProjectRoom[] {
+  const sketches = Object.fromEntries(rooms.map((r) => [r.id, r.sketch]));
+  const order = rooms.map((r) => r.id);
+  const flat = layout(sketches, order);
+  const first = order.find((id) => sketches[id]);
+  return rooms.filter((r) => r.sketch && first && flat.root[r.id] !== flat.root[first]);
 }
