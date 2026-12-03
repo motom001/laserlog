@@ -110,7 +110,7 @@ function showUndoAt(where: 'known' | 'backup', text: string, undo: (() => void) 
   };
 }
 
-$('ios-copy').addEventListener('click', async () => {
+async function copyPageAddress() {
   const el = $('ios-copy-status');
   // The address without the per-build reload marker; Bluefy starts on the open survey.
   const url = location.href.replace(/[?&]v=[^&#]*/, '');
@@ -123,8 +123,9 @@ $('ios-copy').addEventListener('click', async () => {
     el.textContent = url;
     el.parentElement?.classList.remove('result--good');
   }
-});
-$('auto-flag-copy').addEventListener('click', async () => {
+}
+$('ios-copy').addEventListener('click', () => void copyPageAddress());
+async function copyFlag() {
   const el = $('auto-flag-status');
   try {
     await navigator.clipboard.writeText($('auto-flag').textContent ?? '');
@@ -136,7 +137,8 @@ $('auto-flag-copy').addEventListener('click', async () => {
     el.parentElement?.classList.add('result--problem');
     el.parentElement?.classList.remove('result--good');
   }
-});
+}
+$('auto-flag-copy').addEventListener('click', () => void copyFlag());
 // Checking sketches: tolerance and checks (src/sketch, judge)
 
 function setSwitch(id: string, on: boolean) {
@@ -200,7 +202,7 @@ $('logo-file').addEventListener('change', () => {
   if (!['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp'].includes(file.type)) return result(t('logoWrongType'), false);
   const reader = new FileReader();
   reader.onload = () => {
-    const url = String(reader.result);
+    const url = typeof reader.result === 'string' ? reader.result : '';
     if (url.length > LOGO_MAX) return result(t('logoTooBig'), false);
     const logo = safeLogo(url);
     if (!logo) return result(t('logoWrongType'), false);
@@ -227,7 +229,7 @@ function saveBackup(): string {
 }
 $('backup-save').addEventListener('click', () => showUndoAt('backup', t('backupSaved', { file: saveBackup() }), null));
 $('backup-load').addEventListener('click', () => $('backup-file').click());
-$('backup-file').addEventListener('change', async () => {
+async function loadBackup() {
   const input = $<HTMLInputElement>('backup-file');
   const file = input.files?.[0];
   input.value = '';
@@ -241,7 +243,8 @@ $('backup-file').addEventListener('change', async () => {
     const code = e instanceof BackupError ? e.code : 'json';
     showUndoAt('backup', t(code === 'json' ? 'backupNotJson' : code === 'format' ? 'backupNotOurs' : 'backupNewer'), null, false);
   }
-});
+}
+$('backup-file').addEventListener('change', () => void loadBackup());
 
 /** Everything new at once (import, undo of an import); the Workbench stays where it is. */
 function replaceState(next: Saved) {

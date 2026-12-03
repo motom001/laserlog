@@ -72,13 +72,13 @@ export function renderList() {
   datalist.replaceChildren(...roomsOf(items).map((r) => new Option(r)));
 
   list.replaceChildren(
-    ...groupByRoom(items).map(({ room, items }) => {
+    ...groupByRoom(items).map(({ room, items: inRoom }) => {
       const section = document.createElement('section');
       section.className = 'group';
       const h = document.createElement('h3');
       h.textContent = room || t('noRoom');
       const ul = document.createElement('ul');
-      ul.append(...items.map(renderItem));
+      ul.append(...inRoom.map(renderItem));
       section.append(h, ul);
       return section;
     }),

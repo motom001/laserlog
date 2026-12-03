@@ -29,8 +29,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - name: Lint (oxlint, warnings show up as annotations)
-        run: npx oxlint --type-aware --format=github
+      # Warnings (size and complexity) show up as annotations. Their number may only go down:
+      # lower --max-warnings when one is fixed.
+      - name: Lint (oxlint)
+        run: npx oxlint --type-aware --format=github --max-warnings 23
       - run: npm test
 
   browser:
