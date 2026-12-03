@@ -24,6 +24,7 @@ npm run test:e2e   # browser tests with a simulated laser and an accessibility c
 ```
 
 - `src/laser/`: the reusable Bluetooth module, free of app code. One adapter per device family.
+- `src/sketch/`: the room sketch model (`sketch.ts` gathers room, review, record, openings, shafts, guide, sanitize), free of app code.
 - `src/app/`: the web app (TypeScript, no framework).
 - `docs/`: concept and website (MkDocs, English and German).
 
