@@ -65,9 +65,29 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   await expect(page.getByRole('button', { name: /^Breite Fenster 1,/ })).toBeVisible();
 
   // A shaft noticed while measuring: tapped onto the chosen wall, measured right away; Undo takes it out again.
+  // The view stays where it is, as for a door or a window.
   await page.getByRole('button', { name: /^Wand 2,/ }).press('Enter');
+  // Where Wand 1 sits in the drawing, after the frames have settled (the page itself may scroll).
+  const wall1 = () =>
+    page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              const label = [...document.querySelectorAll('#sketch [role="button"]')].find((e) =>
+                e.getAttribute('aria-label')?.startsWith('Wand 1,'),
+              )!;
+              const a = label.getBoundingClientRect();
+              const b = document.querySelector('#sk-svg')!.getBoundingClientRect();
+              done([a.x - b.x, a.y - b.y, a.width]);
+            }),
+          ),
+        ),
+    );
+  const before = await wall1();
   await page.getByRole('button', { name: 'Schacht, auf eine Wand ziehen' }).click();
   await expect(page.locator('#sk-toast')).toHaveText('Schacht 1 eingesetzt. Miss jetzt Breite und Tiefe.');
+  expect(await wall1()).toEqual(before);
   await expect(page.locator('#sk-what')).toContainText('Schacht 1, Tiefe');
   await expect(page.getByRole('button', { name: /^Wand 2a,/ })).toBeVisible();
   await page.getByLabel('Wert in m').fill('0,5');
