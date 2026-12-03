@@ -11,10 +11,10 @@
     "typescript/no-floating-promises": "error",
     "typescript/await-thenable": "error",
 
-    "typescript/no-misused-promises": "warn",
-    "typescript/no-base-to-string": "warn",
-    "eslint/no-shadow": "warn",
-    "eslint/no-unmodified-loop-condition": "warn",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-base-to-string": "error",
+    "eslint/no-shadow": "error",
+    "eslint/no-unmodified-loop-condition": "error",
 
     "eslint/max-lines": ["warn", { "max": 600, "skipBlankLines": true, "skipComments": true }],
     "eslint/max-lines-per-function": ["warn", { "max": 120, "skipBlankLines": true, "skipComments": true }],

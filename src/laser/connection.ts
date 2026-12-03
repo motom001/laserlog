@@ -219,6 +219,8 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     characteristic?.removeEventListener('characteristicvaluechanged', onValueChanged);
     characteristic = null;
     status('reconnecting');
+    // manualDisconnect is set by disconnect() while this loop waits.
+    // oxlint-disable-next-line eslint/no-unmodified-loop-condition
     for (let attempt = 1; attempt <= MAX_RECONNECT_ATTEMPTS && !manualDisconnect; attempt++) {
       try {
         await wait(RECONNECT_BASE_DELAY_MS * attempt);
@@ -237,13 +239,15 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     }
   }
 
-  device.addEventListener('gattserverdisconnected', handleDrop);
+  /** The listener for a dropped link; reconnecting runs on its own. */
+  const onDrop = () => void handleDrop();
+  device.addEventListener('gattserverdisconnected', onDrop);
 
   status('connecting');
   try {
     await establish();
   } catch (e) {
-    device.removeEventListener('gattserverdisconnected', handleDrop);
+    device.removeEventListener('gattserverdisconnected', onDrop);
     log('error', e instanceof Error ? `${e.name}: ${e.message}` : String(e));
     status('error');
     throw e;
@@ -266,7 +270,7 @@ export async function connectLaserMeter(opts: ConnectOptions): Promise<LaserMete
     },
     async disconnect() {
       manualDisconnect = true;
-      device.removeEventListener('gattserverdisconnected', handleDrop);
+      device.removeEventListener('gattserverdisconnected', onDrop);
       characteristic?.removeEventListener('characteristicvaluechanged', onValueChanged);
       characteristic = null;
       try {

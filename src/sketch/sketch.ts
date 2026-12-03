@@ -599,8 +599,8 @@ export function moveOpening(s0: Sketch, id: string, centre: number): Sketch {
   const o = s.openings.find((q) => q.id === id)!;
   o.at = at;
   o.gapMeasured = false;
-  const next = openingsOn(s, o.wall)[k + 1];
-  if (next) next.gapMeasured = false;
+  const following = openingsOn(s, o.wall)[k + 1];
+  if (following) following.gapMeasured = false;
   return s;
 }
 
