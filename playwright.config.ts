@@ -14,6 +14,8 @@ export default defineConfig({
           localStorage: [
             { name: 'laserlog.tour', value: 'seen' },
             { name: 'laserlog.sketchTour', value: 'seen' },
+            { name: 'laserlog.shapeTour', value: 'seen' },
+            { name: 'laserlog.connectExplained', value: 'seen' },
             { name: 'laserlog.v1', value: '{"surveyView":"list"}' },
           ],
         },

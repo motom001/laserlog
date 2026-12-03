@@ -19,6 +19,7 @@ import {
   shaftPart,
   wallLabel,
   recognise,
+  fitToSize,
   record,
   recordDiagonal,
   removeOpening,
@@ -410,5 +411,27 @@ describe('a shaft set into a wall', () => {
     expect(back?.labels).toEqual(r.sketch.labels);
     expect(back?.shafts).toBe(1);
     expect(sanitizeSketch({ ...r.sketch, labels: ['<b>'] })?.labels).toBeUndefined();
+  });
+});
+
+describe('a rough size typed before drawing (#48)', () => {
+  const box = (cs: { x: number; y: number }[]) => [Math.max(...cs.map((p) => p.x)) - Math.min(...cs.map((p) => p.x)), Math.max(...cs.map((p) => p.y)) - Math.min(...cs.map((p) => p.y))];
+  const drawn = { corners: [{ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 4, y: 3 }, { x: 1, y: 3 }], slanted: 0 };
+
+  it('gives the longer side the larger value, whichever is typed first', () => {
+    expect(box(fitToSize(drawn, 4, 6).corners)).toEqual([6, 4]);
+    expect(box(fitToSize(drawn, 6, 4).corners)).toEqual([6, 4]);
+    expect(fitToSize(drawn, 6, 4).corners[0]).toEqual({ x: 1, y: 1 });
+  });
+
+  it('takes one value as the longest side and keeps the proportions', () => {
+    expect(box(fitToSize(drawn, 7.5, null).corners)).toEqual([7.5, 5]);
+  });
+
+  it('keeps an L shape an L shape', () => {
+    const l = { corners: [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 4 }, { x: 0, y: 4 }], slanted: 0 };
+    const f = fitToSize(l, 8, 6).corners;
+    expect(box(f)).toEqual([8, 6]);
+    expect(f[3]).toEqual({ x: 4, y: 3 });
   });
 });

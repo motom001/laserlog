@@ -13,6 +13,10 @@ export interface TourStep {
   text: string;
   /** Where the place is, in words. */
   where?: string;
+  /** A small picture below the text, e.g. what the browser will show. */
+  extra?: () => HTMLElement;
+  /** One more sentence below the picture. */
+  after?: string;
 }
 
 export interface TourTexts {
@@ -58,7 +62,7 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
       <p class="tour__head"><span class="tour__name"></span><span class="tour__count"></span></p>
       <div class="tour__body" aria-live="polite">
         <h2 id="tour-title"></h2>
-        <div id="tour-text"><p class="tour__text"></p><p class="tour__where"></p><p class="tour__end"></p></div>
+        <div id="tour-text"><p class="tour__text"></p><div class="tour__extra"></div><p class="tour__after"></p><p class="tour__where"></p><p class="tour__end"></p></div>
       </div>
       <div class="tour__buttons">
         <div class="tour__aside">
@@ -75,7 +79,8 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
   const q = <T extends HTMLElement>(s: string) => dialog.querySelector<T>(s)!;
   const light = q('.tour__light');
   const card = q('.tour__card');
-  q('.tour__name').textContent = texts.heading;
+  // Unmistakably the tour, not the app (second hands-on test, #47): a compass and its name.
+  q('.tour__name').textContent = `🧭 ${texts.heading}`;
   q<HTMLButtonElement>('.tour__later').textContent = texts.later;
   q<HTMLButtonElement>('.tour__later').title = texts.laterTitle;
   q<HTMLButtonElement>('.tour__later').hidden = !auto;
@@ -99,24 +104,33 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
     }
     const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--scale')) || 1;
     const small = r.height <= 48 * scale && r.width <= 280 * scale;
-    let w = Math.max(r.width + 24, 64);
-    let h = Math.max(r.height + 24, 64);
+    // A small place (a button) gets a round light with room around it; a wide one (a line of text,
+    // a bar) only a narrow margin, so the ring does not lie over what stands next to it.
+    let w = small ? Math.max(r.width + 24, 64) : r.width + 12;
+    let h = small ? Math.max(r.height + 24, 64) : r.height + 12;
     if (small && r.width <= 48 * scale) w = h = Math.max(w, h);
     light.hidden = false;
     light.classList.toggle('tour__light--small', small);
     Object.assign(light.style, { left: `${r.left + r.width / 2 - w / 2}px`, top: `${r.top + r.height / 2 - h / 2}px`, width: `${w}px`, height: `${h}px` });
     q('.tour__where').classList.toggle('visually-hidden', !small);
-    // The card stays at the bottom; only when the place lies under it, it stands above the place.
+    // The card stays at the bottom; only when the place lies under it, it moves out of the way:
+    // above or below the place, wherever there is more room, and scrolls inside when it is long.
+    // It never covers its place (second hands-on test, #47).
     const bottom = narrow() ? 16 : 24;
-    const top = innerHeight - bottom - card.offsetHeight - 8;
     card.style.top = '';
     card.style.bottom = `${bottom}px`;
-    if (r.bottom > top && r.top < innerHeight - bottom && r.height <= top - 16) {
-      const above = innerHeight - r.top + 8;
-      if (innerHeight - above - card.offsetHeight >= 16) card.style.bottom = `${above}px`;
-      else {
+    card.style.maxHeight = '';
+    const top = innerHeight - bottom - card.offsetHeight - 8;
+    if (r.bottom > top && r.top < innerHeight - bottom) {
+      const above = r.top - 8 - 16;
+      const below = innerHeight - r.bottom - 8 - bottom;
+      if (above >= below) {
+        card.style.bottom = `${innerHeight - r.top + 8}px`;
+        card.style.maxHeight = `${Math.max(120, above)}px`;
+      } else {
         card.style.bottom = '';
-        card.style.top = '16px';
+        card.style.top = `${r.bottom + 8}px`;
+        card.style.maxHeight = `${Math.max(120, below)}px`;
       }
     }
   }
@@ -141,6 +155,10 @@ export function runTour(steps: TourStep[], texts: TourTexts, auto: boolean, end:
     q('.tour__count').textContent = texts.step(n + 1, shown.length);
     q('#tour-title').textContent = s.title;
     q('.tour__text').textContent = s.text;
+    q('.tour__extra').replaceChildren(...(s.extra ? [s.extra()] : []));
+    q('.tour__extra').hidden = !s.extra;
+    q('.tour__after').textContent = s.after ?? '';
+    q('.tour__after').hidden = !s.after;
     q('.tour__where').textContent = s.where ?? '';
     q('.tour__where').hidden = !s.where;
     q('.tour__end').textContent = last ? texts.end : '';

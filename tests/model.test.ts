@@ -17,6 +17,8 @@ import {
   sanitize,
   sanitizeProjects,
   sanitizeSurveys,
+  sanitizeSize,
+  roughSize,
   toCsv,
   toTsv,
   type Measurement,
@@ -159,5 +161,35 @@ describe('projects and surveys', () => {
   it('finds the next free default name', () => {
     expect(nextName('Aufmaß {n}', [])).toBe('Aufmaß 1');
     expect(nextName('Aufmaß {n}', ['Aufmaß 1', 'Aufmaß 2'])).toBe('Aufmaß 3');
+  });
+});
+
+describe('rough size and notes (#45)', () => {
+  it('reads two values as length × width and one as the longest side', () => {
+    expect(roughSize(5, 4)).toEqual({ a: 5, b: 4 });
+    expect(roughSize(null, 7)).toEqual({ a: 7, b: null });
+    expect(roughSize(8, null)).toEqual({ a: 8, b: null });
+    expect(roughSize(null, null)).toBeNull();
+  });
+
+  it('keeps only sensible sizes', () => {
+    expect(sanitizeSize({ a: 4.5, b: 3 })).toEqual({ a: 4.5, b: 3 });
+    expect(sanitizeSize({ a: 4.5, b: -1 })).toEqual({ a: 4.5, b: null });
+    expect(sanitizeSize({ a: 0 })).toBeNull();
+    expect(sanitizeSize({ a: 'x' })).toBeNull();
+    expect(sanitizeSize({ a: 5000 })).toBeNull();
+    expect(sanitizeSize(null)).toBeNull();
+  });
+
+  it('keeps note and size of projects and surveys', () => {
+    const at = '2026-12-02T10:00:00.000Z';
+    const [p] = sanitizeProjects([{ id: 'p1', name: 'Haus', at, note: 'Altbau' }]);
+    expect(p.note).toBe('Altbau');
+    const [s] = sanitizeSurveys([{ id: 's1', projectId: 'p1', name: 'Bad', at, note: 'Fliesen', size: { a: 3, b: 2 } }]);
+    expect(s.note).toBe('Fliesen');
+    expect(s.size).toEqual({ a: 3, b: 2 });
+    const [bare] = sanitizeSurveys([{ id: 's2', projectId: 'p1', name: 'Flur', at, size: { a: 'no' } }]);
+    expect(bare.size).toBeUndefined();
+    expect(bare.note).toBeUndefined();
   });
 });

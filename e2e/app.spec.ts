@@ -16,7 +16,7 @@ test('measures with a laser, groups by room and calculates the area', async ({ p
   // AutoSync must be switched on so the laser button sends values.
   expect(await page.evaluate(() => (window as any).__laser.writes)).toEqual([[0xc0, 0x55, 0x02, 0x01, 0x00, 0x1a]]);
 
-  await page.getByLabel('Raum').fill('Küche');
+  await page.getByLabel('Stelle').fill('Küche');
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_1887);
   await page.evaluate((f) => (window as any).__laser.emit(f), FRAME_4998);
   await expect(page.locator('#live')).toHaveText('4,998 m');
@@ -171,8 +171,11 @@ test('notices a new version and reloads under a fresh address', async ({ page })
 test('opens on a start page as in Ablago and measures quickly without a project', async ({ page }) => {
   await page.addInitScript(installFakeLaser);
   await page.goto('/');
-  // The first time: ways in instead of tiles.
-  await expect(page.getByText('Noch ist laserlog leer. So geht es los:')).toBeVisible();
+  // The first time: ways in, the tour first (second hands-on test, #44), and text size and look right here.
+  await expect(page.locator('#start-ways .tile').first()).toHaveText(/^\s*Neu hier\? Kurzer Rundgang/);
+  await expect(page.getByRole('button', { name: 'Erstes Projekt anlegen' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ohne Laser ausprobieren' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Gut lesbar?' })).toBeVisible();
   await page.locator('#way-connect').click();
   await expect(page.getByRole('link', { name: /Laser verbunden: UD 50C test/ })).toBeVisible();
 
@@ -186,22 +189,22 @@ test('opens on a start page as in Ablago and measures quickly without a project'
   // Assign the chosen one to a survey, with undo right there.
   await page.getByLabel('4,998 m auswählen').check();
   await page.getByRole('button', { name: 'Ausgewählte zuordnen' }).click();
-  await expect(page.getByText('1 Messung nach „Aufmaß 1“ verschoben.')).toBeVisible();
+  await expect(page.getByText('1 Messung nach „Raum 1“ verschoben.')).toBeVisible();
   await expect(page.getByLabel('4,998 m auswählen')).toHaveCount(0);
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByLabel('4,998 m auswählen')).toBeVisible();
   await page.getByRole('button', { name: 'Alle zuordnen' }).click();
-  await expect(page.getByText('2 Messungen nach „Aufmaß 1“ verschoben.')).toBeVisible();
+  await expect(page.getByText('2 Messungen nach „Raum 1“ verschoben.')).toBeVisible();
 
   // The start page: tiles with one number each and the surveys measured last.
   await page.goto('/#measure');
   await expect(page.locator('#start-tiles')).toContainText('Schnell messen✓ Nichts offen');
   await expect(page.locator('#start-tiles')).toContainText('Heute gemessen2');
-  await expect(page.locator('#recent-list')).toContainText('Aufmaß 1');
+  await expect(page.locator('#recent-list')).toContainText('Raum 1');
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
-  await page.getByRole('link', { name: /^Aufmaß 1/ }).click();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+  await page.getByRole('link', { name: /^Raum 1/ }).click();
+  await expect(page.getByRole('heading', { name: 'Raum 1', level: 2 })).toBeVisible();
 });
 
 test('keeps the header bar in one line on a phone, with only help at the right; export lives in the Workbench', async ({ page, isMobile }) => {
@@ -217,19 +220,65 @@ test('keeps the header bar in one line on a phone, with only help at the right; 
   await expect(page.getByRole('button', { name: 'Alles als laserlog-Datei sichern' })).toBeVisible();
 });
 
-test('deletes projects and surveys with undo, by button and by swiping', async ({ page }) => {
-  await page.goto('/#measure/projects');
-  await page.getByRole('button', { name: '+ Projekt' }).click();
-  await expect(page.getByRole('heading', { name: 'Projekt 2', level: 2 })).toBeVisible();
+test('creates projects and rooms with a name and a rough size, the first one straight away', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Erstes Projekt anlegen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Neues Projekt' });
+  await expect(page.getByLabel('Wie soll es heißen?')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Unsere Wohnung' }).click();
+  await dialog.getByRole('button', { name: 'Anlegen' }).click();
 
-  // The button in the head: the list shows what happened and Undo, with the keyboard on it.
-  await page.locator('#delete-project').click();
-  await expect(page.getByText('Projekt „Projekt 2“ gelöscht.')).toBeVisible();
+  // Straight on to the first room: the rough size before the name, Enter goes on from field to field.
+  const room = page.getByRole('dialog', { name: 'Der erste Raum' });
+  await expect(room).toContainText('In „Unsere Wohnung“.');
+  await expect(room.getByLabel('Länge')).toBeFocused();
+  await room.getByLabel('Länge').fill('5,5');
+  await room.getByLabel('Länge').press('Enter');
+  await expect(room.getByLabel('Breite')).toBeFocused();
+  await room.getByLabel('Breite').fill('4');
+  await room.getByLabel('Breite').press('Enter');
+  await room.getByRole('button', { name: 'Küche' }).click();
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+  await page.getByLabel('Welcher Raum ist es?').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Küche', level: 2 })).toBeVisible();
+
+  // The untouched default project took the name: only one project.
+  await page.goto('/#measure/projects');
+  await expect(page.locator('#project-list > li:not(.project-panel-row)')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /^Unsere Wohnung/ })).toBeVisible();
+  // Editing shows the description and the size typed before.
+  await page.getByRole('button', { name: 'Mehr zu Küche' }).click();
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
+  const edit = page.getByRole('dialog', { name: 'Raum bearbeiten' });
+  await expect(edit.getByLabel('Länge')).toHaveValue('5,5');
+  await expect(edit.getByLabel('Breite')).toHaveValue('4');
+  await edit.getByLabel('Beschreibung').fill('Fliesen neu');
+  await edit.getByRole('button', { name: 'Speichern' }).click();
+  await expect(edit).toHaveCount(0);
+  // The dialog's close event comes a moment after it closed.
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('laserlog.v1') ?? '{}').surveys?.[0])).toMatchObject({ name: 'Küche', note: 'Fliesen neu', size: { a: 5.5, b: 4 } });
+});
+
+test('deletes projects and rooms with undo, from the menu and by swiping', async ({ page }) => {
+  await page.goto('/#measure/projects');
+  // A second project; cancelled, its first room keeps "Raum 1".
+  await page.getByRole('button', { name: '+ Projekt' }).click();
+  await page.getByLabel('Wie soll es heißen?').fill('Haus');
+  await page.getByLabel('Wie soll es heißen?').press('Enter');
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page.getByRole('heading', { name: 'Raum 1', level: 2 })).toBeVisible();
+
+  // "⋯" behind the entry: the list shows what happened and Undo, with the keyboard on it.
+  await page.goto('/#measure/projects');
+  await page.getByRole('button', { name: 'Mehr zu Haus' }).click();
+  await page.getByRole('menuitem', { name: 'Löschen' }).click();
+  await expect(page.getByText('Projekt „Haus“ gelöscht.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeFocused();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(page.getByRole('link', { name: /^Projekt 2/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Haus/ })).toBeVisible();
 
-  // Swipe with a finger: to the left deletes, to the right adds a survey.
+  // Swipe with a finger: to the left deletes, to the right adds a room.
   await page.goto('/#measure/projects');
   const swipe = async (name: RegExp, dx: number) => {
     const link = page.getByRole('link', { name });
@@ -240,39 +289,47 @@ test('deletes projects and surveys with undo, by button and by swiping', async (
     await link.dispatchEvent('pointermove', { ...at, clientX: box.x + box.width / 2 + dx });
     await link.dispatchEvent('pointerup', { ...at, clientX: box.x + box.width / 2 + dx });
   };
-  await swipe(/^Projekt 2/, -180);
-  await expect(page.getByText('Projekt „Projekt 2“ gelöscht.')).toBeVisible();
+  await swipe(/^Haus/, -180);
+  await expect(page.getByText('Projekt „Haus“ gelöscht.')).toBeVisible();
   await swipe(/^Projekt 1/, 180);
-  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Raum 2', level: 2 })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
 
-test('keeps projects and surveys side by side in two columns, one at a time on a phone', async ({ page, isMobile }) => {
+test('keeps projects and rooms side by side in two columns, as a tree on a phone', async ({ page, isMobile }) => {
   await page.goto('/#measure/survey');
   await page.getByLabel('Länge', { exact: true }).fill('2,5');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Raum 1', level: 2 })).toBeVisible();
 
-  // A second survey in the same project starts empty; the first keeps its value.
+  // A second room in the same project starts empty; the first keeps its value.
   if (isMobile) await page.getByRole('link', { name: 'Projekt 1' }).click();
-  await page.getByRole('button', { name: '+ Aufmaß' }).click();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeVisible();
-  await expect(page.getByText('Noch keine Messungen')).toBeVisible();
-  await page.getByRole('button', { name: 'Umbenennen' }).last().click();
-  await page.getByLabel('Name des Aufmaßes').fill('Obergeschoss');
-  await page.getByLabel('Name des Aufmaßes').press('Enter');
+  await page.getByRole('button', { name: '+ Raum' }).click();
+  await page.getByLabel('Welcher Raum ist es?').fill('Obergeschoss');
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
   await expect(page.getByRole('heading', { name: 'Obergeschoss', level: 2 })).toBeVisible();
+  await expect(page.getByText('Noch keine Messungen')).toBeVisible();
+  await page.getByRole('button', { name: 'Raum bearbeiten' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Dachgeschoss');
+  await page.getByLabel('Name', { exact: true }).press('Enter');
+  await page.getByLabel('Beschreibung').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Dachgeschoss', level: 2 })).toBeVisible();
 
   if (isMobile) {
-    // One column at a time, with the way back at the top.
+    // One column at a time: the way back leads to the project's overview; "☰ Navigation" to
+    // the list, where the project is open as a tree.
     await page.getByRole('link', { name: 'Projekt 1' }).click();
-    await expect(page.getByRole('heading', { name: 'Obergeschoss', level: 2 })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Dachgeschoss', level: 2 })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Projekt 1', level: 2 })).toBeVisible();
+    await page.locator('#project-page .back').click();
+    await expect(page.getByRole('link', { name: /^Dachgeschoss/ })).toBeVisible();
   }
-  await page.getByRole('link', { name: /^Aufmaß 1/ }).click();
+  await page.getByRole('link', { name: /^Raum 1/ }).click();
   await expect(page.locator('#live')).toHaveText('2,500 m');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 1', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Raum 1', level: 2 })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -303,12 +360,13 @@ test('moves and collapses the columns with the grips', async ({ page, isMobile }
   await page.getByRole('button', { name: 'Projekte aufklappen' }).click();
   await expect(page.getByRole('heading', { name: 'Projekte' })).toBeVisible();
 
-  // Two columns: the project's surveys stand below it on the left, the survey takes the rest.
-  await expect(page.getByRole('separator', { name: 'Aufmaß einklappen' })).toHaveCount(0);
+  // Two columns: the project's rooms stand below it on the left, the room takes the rest.
+  await expect(page.getByRole('separator', { name: 'Raum einklappen' })).toHaveCount(0);
   await expect(page.locator('#page-measure .column.middle')).toBeHidden();
-  await page.locator('#page-measure .column.left').getByRole('button', { name: '+ Aufmaß' }).click();
-  await expect(page.getByRole('heading', { name: 'Aufmaß 2', level: 2 })).toBeAttached();
-  await expect(page.locator('#page-measure .column.left').getByRole('link', { name: /^Aufmaß 2/ })).toBeVisible();
+  await page.locator('#page-measure .column.left').getByRole('button', { name: '+ Raum' }).click();
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Raum 2', level: 2 })).toBeAttached();
+  await expect(page.locator('#page-measure .column.left').getByRole('link', { name: /^Raum 2/ })).toBeVisible();
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(result.violations).toEqual([]);
 });
@@ -435,7 +493,7 @@ test('saves everything as a laserlog file and loads it back, with undo', async (
   await expect(page.getByText('Logo gespeichert.')).toBeVisible();
   await expect(page.locator('#logo-preview')).toBeVisible();
   await expect(page.locator('#logo-preview')).toHaveAttribute('src', /^blob:/);
-  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Aufmaß · 1 Messung · 0 Geräte');
+  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Raum · 1 Messung · 0 Geräte');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Alles als laserlog-Datei sichern' }).click()]);
   const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
   const file = JSON.parse(text);
@@ -448,11 +506,11 @@ test('saves everything as a laserlog file and loads it back, with undo', async (
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'laserlog-Datei laden' }).click();
   await (await chooser).setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
-  await expect(page.locator('#backup-status')).toContainText('Geladen: 1 Projekt · 1 Aufmaß · 0 Messungen · 0 Geräte.');
+  await expect(page.locator('#backup-status')).toContainText('Geladen: 1 Projekt · 1 Raum · 0 Messungen · 0 Geräte.');
   await expect(page.getByLabel('Name oder Firma')).toHaveValue('Andere Firma');
   await page.locator('#backup-status').getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByLabel('Name oder Firma')).toHaveValue('Meisterbetrieb');
-  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Aufmaß · 1 Messung · 0 Geräte');
+  await expect(page.locator('#data-summary')).toHaveText('1 Projekt · 1 Raum · 1 Messung · 0 Geräte');
 
   const bad = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'laserlog-Datei laden' }).click();
@@ -512,9 +570,16 @@ test('sketches a room, measures it wall by wall with the laser and by hand, and 
   expect(Math.round(box.width)).toBe(size.width);
   expect(Math.round(box.height)).toBe(size.height);
   await expect(page.getByRole('button', { name: 'Übernehmen' })).toBeVisible();
+  // Only the pieces, a small ✕ and one slim line (second hands-on test, #48); setting in a piece keeps it.
+  await expect(page.getByRole('button', { name: 'Vollbild beenden' })).toHaveText(/✕/);
+  await expect(page.getByRole('button', { name: 'Beispiel zeichnen' })).toBeHidden();
+  await expect(page.locator('#sk-facts')).toBeHidden();
+  await page.getByRole('button', { name: 'Fenster, auf eine Wand ziehen' }).click();
+  await expect(page.locator('#sketch')).toHaveClass(/full/);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Vollbild', exact: true })).toBeVisible();
   await expect(page.locator('#sketch')).not.toHaveClass(/full/);
+  await page.locator('#sk-undo').click();
   await expect(page.locator('#sk-what')).toContainText('Noch 7 von 7 Maßen offen.');
 
   // The laser: a reading goes to the chosen wall, then laserlog takes the next one.
@@ -646,7 +711,7 @@ test('measures a window in detail and opens the room in openPlan3D', async ({ pa
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Als openPlan3D-Datei sichern' }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe('Aufma-1-openplan3d.json');
+  expect(file.suggestedFilename()).toBe('Raum-1-openplan3d.json');
   const plan = JSON.parse(await (await import('node:fs/promises')).readFile((await file.path())!, 'utf8'));
   expect(plan.openplanHandoffVersion).toBe(1);
   expect(plan.walls).toHaveLength(6);
@@ -680,18 +745,19 @@ test('puts rooms together into a flat, door to door, each room its own survey', 
 
   // The next room: its own survey in the same project, its own sketch and door.
   await page.locator('#add-survey').evaluate((b: HTMLButtonElement) => b.click());
-  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 2');
+  await page.getByRole('button', { name: 'Raum anlegen' }).click();
+  await expect(page.locator('#survey-title')).toHaveText('Raum 2');
   await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
   await page.getByRole('button', { name: 'Tür, auf eine Wand ziehen' }).click();
   await page.getByRole('button', { name: 'Wohin führt Tür 1?' }).click();
-  await expect(page.locator('#sk-leads-box')).toContainText('Aufmaß 1');
+  await expect(page.locator('#sk-leads-box')).toContainText('Raum 1');
   await page.locator('#sk-leads-box').getByRole('button', { name: /^Tür 1 frei/ }).click();
-  await expect(page.locator('#sk-toast')).toHaveText('Tür 1 führt zu Aufmaß 1, Tür 1. Die Räume sind zusammengesetzt.');
+  await expect(page.locator('#sk-toast')).toHaveText('Tür 1 führt zu Raum 1, Tür 1. Die Räume sind zusammengesetzt.');
   await expect(page.locator('#sk-facts')).toContainText('Verbunden:');
   await expect(page.locator('#sk-facts')).toContainText('in 2 Räumen');
   await expect(page.locator('#sk-problem')).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Aufmaß 1 öffnen' })).toBeVisible();
-  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Aufmaß 1');
+  await expect(page.getByRole('link', { name: 'Raum 1 öffnen' })).toBeVisible();
+  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Raum 1');
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations).toEqual([]);
 
@@ -704,78 +770,155 @@ test('puts rooms together into a flat, door to door, each room its own survey', 
   expect(plan.sections).toHaveLength(2);
 
   // The other room opens from the drawing, and its door knows where it leads; Undo lets both go.
-  await page.getByRole('link', { name: 'Aufmaß 1 öffnen' }).press('Enter');
-  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 1');
-  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Aufmaß 2');
-  await page.getByRole('link', { name: 'Aufmaß 2 öffnen' }).press('Enter');
-  await expect(page.locator('#survey-title')).toHaveText('Aufmaß 2');
+  await page.getByRole('link', { name: 'Raum 1 öffnen' }).press('Enter');
+  await expect(page.locator('#survey-title')).toHaveText('Raum 1');
+  await expect(page.locator('#sk-svg .sk-lead')).toHaveText('→ Raum 2');
+  await page.getByRole('link', { name: 'Raum 2 öffnen' }).press('Enter');
+  await expect(page.locator('#survey-title')).toHaveText('Raum 2');
 });
 
-/** A first visit: the tour starts by itself, and a survey opens as a sketch. */
+test('shows a project as an overview with its plan, its doors and export by format', async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#measure/survey');
+  await page.getByRole('button', { name: 'Skizze', exact: true }).click();
+  await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+  await page.getByRole('button', { name: 'Tür, auf eine Wand ziehen' }).click();
+  // A second room with a rough size only.
+  await page.locator('#add-survey').evaluate((b: HTMLButtonElement) => b.click());
+  const room = page.locator('dialog[open]');
+  await room.getByLabel('Länge').fill('4');
+  await room.getByLabel('Breite').fill('3');
+  await room.getByRole('button', { name: 'Küche' }).click();
+  await room.getByRole('button', { name: 'Raum anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Küche', level: 2 })).toBeVisible();
+
+  // A tap on the project: its overview.
+  if (isMobile) await page.getByRole('link', { name: 'Projekt 1' }).click();
+  else await page.getByRole('link', { name: /^Projekt 1/ }).click();
+  await expect(page.getByRole('heading', { name: 'Projekt 1', level: 2 })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Grundriss von Projekt 1' })).toBeVisible();
+  await expect(page.locator('#pp-links')).toContainText('Tür 1 → noch offen');
+  await expect(page.locator('#pp-links')).toContainText('Küchenoch nicht gezeichnet');
+  await expect(page.locator('#pp-rooms')).toContainText('≈ 4,00 × 3,00 m');
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Export asks for the format; a room alone too.
+  await page.getByRole('button', { name: 'Projekt exportieren' }).click();
+  const dialog = page.getByRole('dialog', { name: '„Projekt 1“ exportieren' });
+  await expect(dialog.getByRole('link', { name: /In openPlan3D öffnen/ })).toHaveAttribute('href', /^https:\/\/app\.openplan3d\.com\//);
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: /Tabelle \(CSV\)/ }).click();
+  expect((await download).suggestedFilename()).toBe('Projekt-1.csv');
+  await expect(dialog).toContainText('„Projekt-1.csv“ gesichert.');
+  await dialog.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('button', { name: 'Exportieren Küche' }).click();
+  const one = page.getByRole('dialog', { name: '„Küche“ exportieren' });
+  await expect(one).toContainText('Zeichne zuerst einen Raum.');
+  const json = page.waitForEvent('download');
+  await one.getByRole('button', { name: /laserlog-Datei/ }).click();
+  const file = JSON.parse(await (await import('node:fs/promises')).readFile((await (await json).path())!, 'utf8'));
+  expect(file.data.surveys.map((x: { name: string }) => x.name)).toEqual(['Küche']);
+  await one.getByRole('button', { name: 'Schließen' }).click();
+  await page.getByRole('link', { name: 'Öffnen Küche' }).click();
+  await expect(page.getByRole('heading', { name: 'Küche', level: 2 })).toBeVisible();
+
+  // Side by side a second tap on the open project folds its rooms away.
+  if (!isMobile) {
+    await page.getByRole('link', { name: /^Projekt 1/ }).click();
+    await expect(page.locator('#project-list').getByRole('link', { name: /^Küche/ })).toBeVisible();
+    await page.getByRole('link', { name: /^Projekt 1/ }).click();
+    await expect(page.locator('#project-list').getByRole('link', { name: /^Küche/ })).toBeHidden();
+  }
+});
+
+/** A first visit: the tours (second hands-on test, #47) and the pages before connecting. */
 test.describe('on a first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('takes a tour as in Ablago, opens surveys as a sketch, and offers the tour again', async ({ page }) => {
+  test('takes the start tour from its tile, then the room and the floor plan tour', async ({ page, isMobile }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const tour = page.getByRole('dialog', { name: 'Zurück zum Anfang' });
-    await expect(tour).toBeVisible();
-    await expect(tour).toContainText('Rundgang: laserlog im Überblick');
-    await expect(page.getByRole('button', { name: 'Später' })).toBeVisible();
+    // Nothing opens by itself; the tour is the first tile, highlighted until it was taken.
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const tile = page.getByRole('link', { name: /Neu hier\? Kurzer Rundgang/ });
+    await expect(tile).toHaveClass(/tile--main/);
+    await tile.click();
+    const first = page.getByRole('dialog', { name: isMobile ? 'Die Navigation' : 'Dein Laser' });
+    await expect(first).toBeVisible();
+    await expect(first).toContainText('🧭 Rundgang');
+    await expect(page.getByRole('button', { name: 'Später' })).toBeHidden();
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations).toEqual([]);
-
-    // Through every step to the sketch, which opens a survey on the way, then done.
-    // Each click waits for the next step to show, so a step is never passed by.
-    for (let i = 0; i < 12 && !(await page.getByRole('dialog', { name: 'Jedes Aufmaß als Skizze' }).isVisible()); i++) {
+    for (let i = 0; i < 8 && !(await page.getByRole('button', { name: 'Fertig' }).isVisible()); i++) {
       const count = await page.locator('.tour__count').textContent();
       await page.getByRole('button', { name: 'Weiter' }).click();
       await expect(page.locator('.tour__count')).not.toHaveText(count ?? '');
     }
-    await expect(page.getByRole('button', { name: 'Skizze', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: 'Weiter' }).click();
+    // The list is still empty: the last step shows how it will look.
+    await expect(page.getByRole('dialog', { name: 'Alles an einem Ort' })).toContainText('So sieht das dann aus');
+    await page.getByRole('button', { name: 'Fertig' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(tile).not.toHaveClass(/tile--main/);
+
+    // The first room: its tour comes by itself, once.
+    await page.getByRole('button', { name: 'Erstes Projekt anlegen' }).click();
+    await page.getByRole('button', { name: 'Anlegen', exact: true }).click();
+    await page.getByRole('button', { name: 'Raum anlegen' }).click();
+    const roomTour = page.getByRole('dialog', { name: 'Hier entsteht dein Raum' });
+    await expect(roomTour).toBeVisible();
+    await expect(roomTour).toContainText('Rundgang · Dein Raum');
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Weiter' }).click();
+    await expect(page.getByRole('dialog', { name: 'Zum Schluss: erst mal ausprobieren?' })).toBeVisible();
     await page.getByRole('button', { name: 'Fertig' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // Seen: it does not come again by itself; a survey shows as a sketch, and an empty
-    // sketch explains itself once.
-    await page.goto('/#measure/survey');
-    await expect(page.locator('#sketch')).toBeVisible();
-    await expect(page.locator('#list-section')).toBeHidden();
-    const sketchTour = page.getByRole('dialog', { name: 'Den Raum zeichnen' });
-    await expect(sketchTour).toBeVisible();
-    await expect(sketchTour).toContainText('Rundgang: die Skizze');
-    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Weiter' }).click();
-    await expect(page.getByRole('dialog', { name: 'Mehr Platz' })).toBeVisible();
-    await page.getByRole('button', { name: 'Fertig' }).click();
+    // The first shape: what comes next, starting with "Fits" or "Draw again".
+    await page.getByRole('button', { name: 'Beispiel zeichnen' }).click();
+    const shapeTour = page.getByRole('dialog', { name: 'Erkannt: L-Form' });
+    await expect(shapeTour).toBeVisible();
+    await expect(shapeTour).toContainText('Rundgang · Dein Grundriss');
+    await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.reload();
     await page.waitForTimeout(600);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     // Again from below the sketch.
     await page.getByRole('button', { name: 'Skizze erklären' }).click();
-    await expect(sketchTour).toBeVisible();
+    await expect(roomTour).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Again from the start page, without "Later"; Esc ends it.
     await page.goto('/#measure');
     await page.getByRole('link', { name: 'Rundgang', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: isMobile ? 'Die Navigation' : 'Dein Laser' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Später' })).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
-  test('offers the tour again next time after "Later"', async ({ page }) => {
+  test('says what the browser will ask before the first connection, in two short pages', async ({ page }) => {
+    await page.addInitScript(installFakeLaser);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Später' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole('dialog', { name: 'Zurück zum Anfang' })).toBeVisible();
-    await page.getByRole('button', { name: 'Überspringen' }).click();
-    await page.reload();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.locator('#way-connect').click();
+    const one = page.getByRole('dialog', { name: 'Gleich fragt dein Browser' });
+    await expect(one).toBeVisible();
+    await expect(one).toContainText('Schritt 1 von 2');
+    await expect(one.getByRole('heading', { name: 'Gleich fragt dein Browser' })).toBeFocused();
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations).toEqual([]);
+    await one.getByRole('button', { name: 'Weiter' }).click();
+    const two = page.getByRole('dialog', { name: 'Deinen Laser wählen' });
+    await expect(two).toContainText('Unbekanntes Gerät');
+    await two.getByRole('button', { name: 'Zurück' }).click();
+    await expect(one).toBeVisible();
+    await one.getByRole('button', { name: 'Weiter' }).click();
+    await two.getByRole('button', { name: 'Verbinden' }).click();
+    await expect(page.getByRole('link', { name: /Laser verbunden: UD 50C test/ })).toBeVisible();
+    // Once is enough.
+    expect(await page.evaluate(() => localStorage.getItem('laserlog.connectExplained'))).toBe('seen');
   });
 });
 
