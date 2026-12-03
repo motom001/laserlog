@@ -46,8 +46,8 @@ export function sketchPlace(ctx: Ctx) {
       }
       ctx.change(r.sketch);
       ctx.sel = `wall:${r.first}`;
+      // The view stays where it is, as for a door or a window (#61).
       ctx.render();
-      ctx.focusOn(ctx.sel);
       ctx.toast(t('skShaftPlaced', { n: r.shaft }));
       return;
     }
