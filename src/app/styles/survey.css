@@ -1,0 +1,128 @@
+/* The survey head, full screen for the sketch, toasts. Part of style.css. */
+/* The survey's head in one line: Sketch | List, then Rename and Delete; side by side its name is on the left already. */
+#survey-column .column-head .view-switch { margin: 0; }
+#survey-column .column-head .head-buttons { margin-left: auto; }
+#survey-column.name-on-left #survey-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* The sketch takes the whole width of the survey column. */
+#survey-column.with-sketch > * { max-width: none; }
+
+/* Full screen for the sketch: the drawing fills the screen, the panel stays below it and scrolls. */
+.sk-full { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.sk-hint { right: 140px; }
+.sketch.full {
+  position: fixed; inset: 0; z-index: 40; margin: 0; border: 0; border-radius: 0;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.sketch.full .sk-stage { flex: 1; height: auto; min-height: 0; }
+.sketch.full .sk-panel { max-height: 42vh; max-height: 42dvh; overflow-y: auto; }
+body.sketch-full { overflow: hidden; }
+body.sketch-full .banners { position: fixed; top: 0; left: 0; right: 0; z-index: 41; }
+
+/*
+ * Second hands-on test (2.12., #44–#46): "+ Project" at the height of the heading, "⋯"
+ * behind each entry, the first-visit box on the start page and the small name dialogs.
+ */
+.column-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.with-more { position: relative; }
+.with-more > a { padding-right: 48px; }
+.with-more > .more {
+  position: absolute; top: 50%; right: 4px; z-index: 2; transform: translateY(-50%);
+  min-width: 36px; min-height: 36px; padding: 0; border-color: transparent; background: none; color: var(--muted);
+  font-size: 1.1rem; line-height: 1;
+}
+.with-more > .more:hover, .with-more > .more[aria-expanded="true"] { color: var(--text); }
+.swipe[data-swipe] > .more { visibility: hidden; }
+@media (pointer: coarse) {
+  .with-more > .more { min-width: 44px; min-height: 44px; }
+  /* At least 16 px in fields, so an iPhone does not zoom in. */
+  input:not([type="checkbox"]), select { font-size: max(16px, 1rem); }
+}
+.entry-menu {
+  position: absolute; z-index: 50; display: flex; flex-direction: column; min-width: 180px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.entry-menu button { justify-content: flex-start; border: 0; background: none; font-weight: 400; }
+.entry-menu button:hover:not(:disabled) { background: var(--sink); }
+.entry-menu .danger, .name-dialog .danger { color: var(--problem); }
+
+.first-set {
+  position: relative; display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; padding: 14px 52px 14px 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.first-set__close { position: absolute; top: 6px; right: 6px; border-color: transparent; background: none; color: var(--muted); }
+.first-set__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.first-set__label { min-width: 5.5rem; font-weight: 600; }
+.first-set__seg { margin: 0; flex-wrap: wrap; }
+.first-set__select { display: none; }
+.first-set__note { margin: 0; }
+@media (max-width: 767px) {
+  .first-set__row { flex-wrap: nowrap; }
+  .first-set__seg { display: none; }
+  .first-set__select { display: block; flex: 1 1 auto; min-width: 0; }
+}
+
+dialog.name-dialog {
+  width: min(28rem, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; overflow: auto;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius-card);
+  box-shadow: 0 12px 40px var(--shadow);
+}
+dialog.name-dialog::backdrop { background: var(--scrim); }
+.name-dialog__body { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 16px; }
+.name-dialog h2 { margin: 0; font-size: 1.1429rem; }
+.name-dialog .hint { margin: 0 0 4px; }
+.name-dialog label { margin-top: 6px; font-weight: 600; }
+.name-dialog .optional { font-weight: 400; color: var(--muted); }
+.name-dialog__size { display: flex; flex-direction: column; gap: 6px; }
+.name-dialog__row { display: flex; align-items: center; gap: 8px; }
+.name-dialog__row input { flex: 1 1 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-weight: 400; }
+@media (pointer: coarse) {
+  .chip { min-height: 40px; }
+}
+.name-dialog__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.name-dialog__buttons .spacer { flex: 1 1 auto; }
+
+/*
+ * Full screen, calm (second hands-on test, #48): only the pieces at the top, a small ✕ and
+ * one slim line below: what comes next, the value, Take (with a laser: press the measure key).
+ */
+.sketch.full .sk-full { min-width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.sketch.full .sk-full__icon, .sketch.full .sk-zoom, .sketch.full .sk-hint, .sketch.full .sk-ask,
+.sketch.full .sk-facts, .sketch.full .sk-problem, .sketch.full .sk-share, .sketch.full #sk-cant,
+.sketch.full .sk-panel > .sk-row:not(.sk-row--what, #sk-oprow, #sk-form) { display: none; }
+.sketch.full .sk-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-height: none; padding: 8px 12px; overflow: visible; }
+.sketch.full .sk-panel > .sk-row--what { flex: 1 1 8rem; min-width: 0; margin: 0; }
+.sketch.full .sk-what { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.sketch.full .sk-what > :not(:first-child) { display: none; }
+.sketch.full #sk-form { flex: 1 1 14rem; margin: 0; flex-wrap: nowrap; }
+.sketch.full #sk-oprow, .sketch.full .sk-helps, .sketch.full .sk-mode { flex: 1 1 100%; }
+/* Toasts stand above the slim line, never under the pieces or the line. */
+.sketch.full .sk-toast { top: auto; bottom: 12px; }
+.sketch.full .sk-tools { right: 64px; }
+.sketch.full #sk-oprow { flex-wrap: wrap; gap: 6px; }
+.sketch.full #sk-oprow button { min-height: 40px; padding: 4px 10px; font-size: 0.8929rem; }
+.sketch.full .sk-tools__label, .sketch.full .sk-piece__grip { display: none; }
+.sketch.full .sk-tools { padding: 4px; }
+.sketch.full .sk-pieces { flex-wrap: wrap; gap: 4px; }
+.sketch.full .sk-piece { min-height: 40px; padding: 4px 8px; }
+
+/*
+ * The tour, unmistakable (second hands-on test, #47): the card in inverted colours with an
+ * accent ring, "🧭 Tour" at the top, round buttons; the page behind it always dimmed.
+ * A deliberate step away from Ablago's look (L23).
+ */
+.tour__card { background: var(--text); color: var(--bg); border: 0; border-radius: 12px; box-shadow: 0 12px 48px rgb(0 0 0 / 50%), 0 0 0 3px var(--accent); }
+.tour__head { color: inherit; opacity: 0.8; }
+.tour__name { font-weight: 600; }
+.tour__where, .tour__after { color: inherit; opacity: 0.85; }
+.tour__end { border-top-color: color-mix(in srgb, currentColor 30%, transparent); }
+.tour__card button { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 55%, transparent); border-radius: 999px; padding-inline: 16px; }
+.tour__card button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); border-color: currentColor; }
+.tour__card button.primary { background: var(--bg); color: var(--text); border-color: var(--bg); }
+.tour__card button.primary:hover:not(:disabled) { background: var(--bg); filter: var(--button-hover); }
+.tour__card :focus-visible { outline-color: var(--bg); }
+.tour__extra { color: var(--text); }
+.tour__extra:not([hidden]) { margin: 0 0 8px; }
