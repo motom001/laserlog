@@ -474,6 +474,7 @@ export const de: Texts = {
   dlgSizeHint: 'Grob geschätzt reicht. Eine Zahl genügt auch: Dann ist es die längste Seite, und die Form nimmt die Skizze aus deiner Zeichnung.',
   dlgLength: 'Länge',
   dlgWidth: 'Breite',
+  dlgNext: 'Weiter',
   dlgDeleteProject: 'Projekt löschen',
   dlgDeleteRoom: 'Raum löschen',
   createdProject: '„{name}“ angelegt. Jetzt der erste Raum.',

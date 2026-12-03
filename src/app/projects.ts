@@ -19,6 +19,7 @@ const sizeTexts = () => ({
   hint: t('dlgSizeHint'),
   length: t('dlgLength'),
   width: t('dlgWidth'),
+  next: t('dlgNext'),
   unit: 'm',
 });
 const isDefault = (name: string, key: 'projectDefault' | 'surveyDefault') => Object.values(LANGUAGES).some((x) => name === format(x[key], { n: 1 }));

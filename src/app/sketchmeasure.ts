@@ -16,6 +16,7 @@ import {
   type Help,
 } from '../sketch';
 import { type SketchMeasure, $, HELP_TEXT, type Ctx } from './sketchctx';
+import { keepKeyboard } from './keyboard';
 
 export function sketchMeasure(ctx: Ctx): SketchMeasure {
   const { host } = ctx;
@@ -182,18 +183,27 @@ export function sketchMeasure(ctx: Ctx): SketchMeasure {
     }
   }
 
+  // "Take" is the Enter key of the iPhone number pad: the keyboard stays up for the next value.
+  const typing = keepKeyboard($('sk-take'), $<HTMLInputElement>('sk-value'));
   $('sk-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = $<HTMLInputElement>('sk-value');
+    const wasTyping = typing();
     const v = host.parse(input.value);
     if (v === null || !(v > 0.05 && v < 100)) {
       ctx.toast(t('skInvalid'));
       input.setAttribute('aria-invalid', 'true');
+      if (wasTyping) input.focus();
       return;
     }
     input.removeAttribute('aria-invalid');
     input.value = '';
     if (!take(v, t('skHowTyped')) && !ctx.sel) ctx.toast(t('skPickFirst'));
+    // On to the next value with the keyboard still up; when all is measured it may go.
+    if (wasTyping) {
+      if (ctx.sel || ctx.mode) input.focus();
+      else input.blur();
+    }
   });
   $('sk-measure').addEventListener('click', () => host.measure());
 

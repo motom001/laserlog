@@ -77,6 +77,11 @@ dialog.name-dialog::backdrop { background: var(--scrim); }
 .name-dialog__size { display: flex; flex-direction: column; gap: 6px; }
 .name-dialog__row { display: flex; align-items: center; gap: 8px; }
 .name-dialog__row input { flex: 1 1 0; }
+/* Stands in for the Enter key the iPhone number pad lacks: only on touch screens, while typing the size. */
+.name-dialog__next { display: none; flex: none; }
+@media (pointer: coarse) {
+  .name-dialog__row:focus-within .name-dialog__next { display: inline-flex; }
+}
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-weight: 400; }
 @media (pointer: coarse) {
