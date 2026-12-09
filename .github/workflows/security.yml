@@ -24,21 +24,44 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
       security-events: write
     strategy:
       fail-fast: false
       matrix:
         language: [javascript-typescript, actions]
     steps:
+      # Pull requests that only touch documentation or images skip the scan
+      # (the job still passes, so the required check stays green). main, the
+      # weekly run and manual runs always scan everything. Fails open: on any
+      # error the scan runs.
+      - name: Does the pull request change code?
+        id: changes
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate --jq '.[].filename'); then
+            code=$(printf '%s\n' "$files" | grep -Evc '(\.md|\.png|\.jpg|\.svg)$|^docs/|^LICENSE$|^NOTICE$|^$' || true)
+            if [ "$code" = 0 ]; then
+              echo "Documentation only, CodeQL skipped"
+              echo "code=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.changes.outputs.code != 'false'
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: steps.changes.outputs.code != 'false'
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: security-extended
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: steps.changes.outputs.code != 'false'
         with:
           category: /language:${{ matrix.language }}
 
